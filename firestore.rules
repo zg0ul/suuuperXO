@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{roomId} {
+      allow read: if request.auth != null &&
+        (resource.data.hostUid == request.auth.uid || resource.data.guestUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /players/{uid}/results/{matchId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "suuuperxo-functions",
+  "private": true,
+  "main": "lib/src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test lib/test/game_rules.test.js",
+    "test:emulator": "npm run build && node --test lib/test/*.emulator.test.js",
+    "lint": "eslint src test --max-warnings 0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "eslint": "10.16.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "8.74.0"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  }
+}
