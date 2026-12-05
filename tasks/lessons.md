@@ -1,0 +1,8 @@
+# Engineering lessons
+
+## Flutter UI conventions
+
+- Agree on widget file ownership, localization, and design tokens before adding screens. A clean analyzer run alone does not enforce project-specific UI conventions.
+- Keep one concrete widget per Dart file. Its `State` and private painter may live beside it. Put player-facing strings in the generated ARB catalog and use placeholders for dynamic values. Keep typography and spacing on shared tokens.
+- Exercise the UI convention checks in CI and verify that they reject violations before relying on them for new work.
+- Snapshot untracked source before a scripted refactor. Use Dart’s syntax tree to move declarations and validate every output before writing it.
