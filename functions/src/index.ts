@@ -16,6 +16,7 @@ import {
 } from './matches.js';
 
 export { finalizeRoomDeadline, scheduleRoomDeadline, sweepRoomDeadlines } from './deadlines.js';
+export { capBilling } from './billing.js';
 
 function authenticatedUid(request: CallableRequest<unknown>): string {
   if (!request.auth) throw new HttpsError('unauthenticated', 'unauthenticated');

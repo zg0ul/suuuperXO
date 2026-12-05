@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test lib/test/game_rules.test.js",
+    "test": "npm run build && node --test lib/test/game_rules.test.js lib/test/billing.test.js",
     "test:emulator": "npm run build && node --test lib/test/*.emulator.test.js",
     "lint": "eslint src test --max-warnings 0"
   },
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
-    "firebase-functions": "^7.4.0"
+    "firebase-functions": "^7.4.0",
+    "google-auth-library": "^11.3.4"
   }
 }
