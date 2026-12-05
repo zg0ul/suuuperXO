@@ -16,9 +16,12 @@ analyzer:
     - "**/generated_plugin_registrant.dart"
     - "android/**"
     - "ios/Flutter/**"
-  strong-mode:
-    implicit-casts: false
-    implicit-dynamic: false
+    - build/**
+    - ios/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   errors:
     # Treat missing required parameters as errors
     missing_required_param: error
@@ -32,7 +35,7 @@ analyzer:
 linter:
   rules:
     # FORMATTING & STYLE
-    prefer_single_quotes: false              # Use single quotes for strings
+    prefer_single_quotes: true
     require_trailing_commas: true           # Always require trailing commas
     curly_braces_in_flow_control_structures: true
     sort_pub_dependencies: false
@@ -73,7 +76,8 @@ linter:
     prefer_spread_collections: true        # Use spread operator
     
     # ASYNC PROGRAMMING
-    unawaited_futures: true                 # Flag unawaited async calls
+    discarded_futures: true
+    unawaited_futures: true
     
     # FLUTTER SPECIFIC
     use_build_context_synchronously: true   # Avoid using BuildContext across async gaps
