@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
+import 'package:suuuperxo/firebase_options.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 
 class FirebaseRoomClient implements RoomClient {
@@ -19,6 +20,9 @@ class FirebaseRoomClient implements RoomClient {
 
   static const _activeRoomPrefix = 'rooms.active.';
   static const _emulatorHost = String.fromEnvironment('FIREBASE_EMULATOR_HOST');
+
+  /// Must match `REGION` in functions/src/options.ts.
+  static const _functionsRegion = 'europe-west1';
 
   /// Dev-only HTTPS origin (e.g. a tunnel) in front of the Functions emulator.
   /// iOS refuses to attach auth tokens to plain-HTTP non-loopback hosts, so a
@@ -42,7 +46,7 @@ class FirebaseRoomClient implements RoomClient {
   /// Initializes Firebase lazily and signs in anonymously only when no user exists.
   static Future<RoomClient> connect() async {
     final emulator = _emulatorHost.trim();
-    final options = emulator.isEmpty ? null : _demoOptions;
+    final options = emulator.isEmpty ? DefaultFirebaseOptions.currentPlatform : _demoOptions;
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(options: options);
     }
@@ -57,7 +61,7 @@ class FirebaseRoomClient implements RoomClient {
     }
 
     final firestore = FirebaseFirestore.instance;
-    final functions = FirebaseFunctions.instance;
+    final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
     final origin = _functionsOrigin.trim();
     if (emulator.isNotEmpty) {
       final host = _hostOnly(emulator);
@@ -77,7 +81,7 @@ class FirebaseRoomClient implements RoomClient {
     final uri = Uri.parse(origin.endsWith('/') ? origin : '$origin/');
     if (uri.scheme != 'https') throw ArgumentError.value(origin, 'FUNCTIONS_ORIGIN', 'must use https');
     // Emulator path layout: /<project>/<region>/<function>.
-    return uri.resolve('$projectId/us-central1/');
+    return uri.resolve('$projectId/$_functionsRegion/');
   }
 
   /// Codes meaning the restored account no longer exists server-side, so a fresh

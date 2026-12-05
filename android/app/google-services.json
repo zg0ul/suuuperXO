@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "9303332921",
+    "project_id": "suuuperxo-dev",
+    "storage_bucket": "suuuperxo-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:9303332921:android:76a85f705a4660520395e8",
+        "android_client_info": {
+          "package_name": "com.zg0ul.suuuperXO.suuuperxo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCYXEHal9H14eeM5cw_KRIaiTMsaVr5Dv8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

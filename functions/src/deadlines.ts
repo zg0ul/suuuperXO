@@ -3,6 +3,7 @@ import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onTaskDispatched } from 'firebase-functions/v2/tasks';
 import { HttpsError } from 'firebase-functions/v2/https';
+import { REGION } from './options.js';
 import { db, type RoomRecord } from './rooms.js';
 import { expireRoom, finalizeDeadline } from './matches.js';
 
@@ -61,7 +62,7 @@ export const scheduleRoomDeadline = onDocumentUpdated('rooms/{roomId}', async (e
   const scheduled = deadlineScheduleForUpdate(before, after);
   if (scheduled) {
     await getFunctions()
-      .taskQueue<DeadlineTask>('finalizeRoomDeadline')
+      .taskQueue<DeadlineTask>(`locations/${REGION}/functions/finalizeRoomDeadline`)
       .enqueue(scheduled.data, { scheduleTime: scheduled.scheduleTime });
   }
 });

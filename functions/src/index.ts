@@ -1,3 +1,5 @@
+// Imported first so global options apply before any function is defined.
+import './options.js';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 import {
   createRoom as createRoomCommand,
