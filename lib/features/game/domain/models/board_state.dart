@@ -7,7 +7,7 @@ part 'board_state.g.dart';
 enum BoardStatus { active, wonByPlayerOne, wonByPlayerTwo, tied }
 
 @freezed
-class BoardState with _$BoardState {
+abstract class BoardState with _$BoardState {
   const factory BoardState({
     required List<CellState> cells, // Always 9 cells
     required BoardStatus status,

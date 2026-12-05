@@ -1,37 +1,230 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:math';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/shared/widgets/app_btn.dart';
+import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
+import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
-class GameScreen extends ConsumerWidget {
-  const GameScreen({super.key});
+part 'game_screen_parts/player_indicator.dart';
+part 'game_screen_parts/speed_timer.dart';
+part 'game_screen_parts/menu_modal.dart';
+part 'game_screen_parts/win_overlay.dart';
+part 'game_screen_parts/stat_chip.dart';
+
+String _playerName(BuildContext context, GameParams params, Player player) => switch (player) {
+  Player.playerOne => params.p1Name ?? context.l10n.playerNumber(1),
+  Player.playerTwo => params.p2Name ?? (params.vsBot ? context.l10n.bot : context.l10n.playerNumber(2)),
+};
+
+class GameScreen extends HookConsumerWidget {
+  final GameParams params;
+
+  const GameScreen({super.key, required this.params});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gameState = ref.watch(gameControllerProvider);
+    final controller = ref.read(gameControllerProvider.notifier);
+    final settings = ref.watch(appSettingsProvider);
+    final showMenu = useState(false);
+    final showWin = useState(false);
+    final timer = useState(15);
+
+    final xColor = settings.xColor;
+    final oColor = settings.oColor;
+    final isSpeed = params.mode == GameMode.speed;
+
+    final curColor = gameState.currentPlayer == Player.playerOne ? xColor : oColor;
+
+    // Speed timer
+    useEffect(() {
+      if (!isSpeed || gameState.result != GameResult.inProgress) return null;
+      timer.value = 15;
+      final t = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (timer.value <= 1) {
+          timer.value = 15;
+          // Skip turn by triggering a forced state update via reset
+        } else {
+          timer.value--;
+        }
+      });
+      return t.cancel;
+    }, [gameState.currentPlayer, isSpeed, gameState.result]);
+
+    // Win overlay delay
+    useEffect(() {
+      if (gameState.result != GameResult.inProgress) {
+        final t = Timer(const Duration(milliseconds: 600), () => showWin.value = true);
+        return t.cancel;
+      }
+      return null;
+    }, [gameState.result]);
+
+    final canUndo = controller.canUndo;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('SuuuperXO')),
-      body: Column(
+      backgroundColor: AppTheme.bg,
+      body: Stack(
         children: [
-          // In GameScreen
-          Text('Current Player: ${gameState.currentPlayer == Player.playerOne ? "X" : "O"}'),
+          const MetaBgWidget(opacity: 0.03),
+          SafeArea(
+            child: Column(
+              children: [
+                // Top bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+                  child: Row(
+                    children: [
+                      _PlayerIndicator(
+                        name: _playerName(context, params, Player.playerOne),
+                        avatarSeed: params.p1Avatar,
+                        color: xColor,
+                        active: gameState.currentPlayer == Player.playerOne,
+                        symbol: 'X',
+                        reverse: false,
+                      ),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isSpeed && gameState.result == GameResult.inProgress)
+                              _SpeedTimer(timer: timer.value, color: curColor)
+                            else
+                              Text(
+                                context.l10n.matchTurn(
+                                  gameState.boards.fold(
+                                        0,
+                                        (sum, b) => sum + b.cells.where((c) => c.owner != null).length,
+                                      ) +
+                                      1,
+                                ),
+                                style: GoogleFonts.jetBrainsMono(
+                                  fontSize: AppTypography.labelSmall,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            const SizedBox(height: AppSpacing.s4),
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: curColor,
+                                boxShadow: [BoxShadow(color: curColor.withValues(alpha: 0.6), blurRadius: 8)],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _PlayerIndicator(
+                        name: _playerName(context, params, Player.playerTwo),
+                        avatarSeed: params.p2Avatar,
+                        color: oColor,
+                        active: gameState.currentPlayer == Player.playerTwo,
+                        symbol: 'O',
+                        reverse: true,
+                      ),
+                    ],
+                  ),
+                ),
 
-          if (gameState.result != GameResult.inProgress) ...[
-            Text('Winner: ${gameState.result}', style: const TextStyle(fontSize: 24)),
-            ElevatedButton(
-              onPressed: () {
-                ref.read(gameControllerProvider.notifier).resetGame();
-              },
-              child: const Text('Reset Game'),
+                // Board
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.s8),
+                      child: MetaBoardWidget(
+                        game: gameState,
+                        lastMove: controller.lastMove,
+                        onMove: controller.makeMove,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Bottom controls
+                if (gameState.result == GameResult.inProgress)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s10, AppSpacing.s20, AppSpacing.s16),
+                    child: Row(
+                      children: [
+                        TextButton(
+                          onPressed: canUndo ? controller.undoMove : null,
+                          child: Text(
+                            context.l10n.undoMove,
+                            style: GoogleFonts.spaceGrotesk(
+                              fontSize: AppTypography.bodySmall,
+                              color: canUndo ? AppTheme.textSecondary : AppTheme.textSecondary.withValues(alpha: 0.3),
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        GestureDetector(
+                          onTap: () => showMenu.value = true,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppTheme.border),
+                            ),
+                            child: Text(
+                              context.l10n.menu,
+                              style: GoogleFonts.spaceGrotesk(
+                                fontSize: AppTypography.bodySmall,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-          ],
-
-          Expanded(
-            child: Center(child: MetaBoardWidget(boards: gameState.boards)),
           ),
+
+          // Menu modal
+          if (showMenu.value)
+            _MenuModal(
+              onDismiss: () => showMenu.value = false,
+              onRestart: () {
+                controller.resetGame();
+                showMenu.value = false;
+                showWin.value = false;
+              },
+              onQuit: () => context.go('/home'),
+            ),
+
+          // Win overlay
+          if (showWin.value && gameState.result != GameResult.inProgress)
+            _WinOverlay(
+              gameState: gameState,
+              params: params,
+              xColor: xColor,
+              oColor: oColor,
+              onPlayAgain: () {
+                controller.resetGame();
+                showWin.value = false;
+              },
+              onMenu: () => context.go('/home'),
+            ),
         ],
       ),
     );

@@ -1,0 +1,238 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/features/rooms/domain/room_client.dart';
+import 'package:suuuperxo/features/rooms/domain/room_models.dart';
+
+class FirebaseRoomClient implements RoomClient {
+  FirebaseRoomClient._({
+    required this.uid,
+    required SharedPreferences preferences,
+    required this._firestore,
+    required this._functions,
+    required this._functionsBase,
+  }) : _preferences = preferences,
+       _activeRoomId = preferences.getString(_roomKey(uid));
+
+  static const _activeRoomPrefix = 'rooms.active.';
+  static const _emulatorHost = String.fromEnvironment('FIREBASE_EMULATOR_HOST');
+
+  /// Dev-only HTTPS origin (e.g. a tunnel) in front of the Functions emulator.
+  /// iOS refuses to attach auth tokens to plain-HTTP non-loopback hosts, so a
+  /// physical iPhone cannot call the emulator over the LAN without it.
+  static const _functionsOrigin = String.fromEnvironment('FUNCTIONS_ORIGIN');
+
+  final SharedPreferences _preferences;
+  final FirebaseFirestore _firestore;
+  final FirebaseFunctions _functions;
+  final Uri? _functionsBase;
+  @override
+  final String uid;
+  String? _activeRoomId;
+  Future<void> _activeRoomWrite = Future.value();
+
+  @override
+  String? get activeRoomId => _activeRoomId;
+
+  static String _roomKey(String uid) => '$_activeRoomPrefix$uid';
+
+  /// Initializes Firebase lazily and signs in anonymously only when no user exists.
+  static Future<RoomClient> connect() async {
+    final emulator = _emulatorHost.trim();
+    final options = emulator.isEmpty ? null : _demoOptions;
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(options: options);
+    }
+
+    final auth = FirebaseAuth.instance;
+    if (emulator.isNotEmpty) await auth.useAuthEmulator(_hostOnly(emulator), 9099);
+    final User user;
+    try {
+      user = await _signedInUser(auth);
+    } on FirebaseAuthException catch (error) {
+      throw RoomFailure(error.code);
+    }
+
+    final firestore = FirebaseFirestore.instance;
+    final functions = FirebaseFunctions.instance;
+    final origin = _functionsOrigin.trim();
+    if (emulator.isNotEmpty) {
+      final host = _hostOnly(emulator);
+      firestore.useFirestoreEmulator(host, 8080);
+      if (origin.isEmpty) functions.useFunctionsEmulator(host, 5001);
+    }
+    return FirebaseRoomClient._(
+      uid: user.uid,
+      preferences: await SharedPreferences.getInstance(),
+      firestore: firestore,
+      functions: functions,
+      functionsBase: origin.isEmpty ? null : _functionsBaseUri(origin, Firebase.app().options.projectId),
+    );
+  }
+
+  static Uri _functionsBaseUri(String origin, String projectId) {
+    final uri = Uri.parse(origin.endsWith('/') ? origin : '$origin/');
+    if (uri.scheme != 'https') throw ArgumentError.value(origin, 'FUNCTIONS_ORIGIN', 'must use https');
+    // Emulator path layout: /<project>/<region>/<function>.
+    return uri.resolve('$projectId/us-central1/');
+  }
+
+  /// Codes meaning the restored account no longer exists server-side, so a fresh
+  /// guest session is the only way forward. `user-disabled` is deliberately absent:
+  /// replacing a disabled account would bypass the ban.
+  static const _goneAccountCodes = {'user-not-found', 'user-token-expired', 'invalid-user-token'};
+
+  /// Returns a usable user, replacing a restored session whose account was deleted.
+  ///
+  /// Without this check the stale user keeps failing every callable with an opaque
+  /// `unknown` error. Network failures keep the session so offline launches don't
+  /// discard the player's identity.
+  static Future<User> _signedInUser(FirebaseAuth auth) async {
+    final restored = auth.currentUser;
+    if (restored != null) {
+      try {
+        await restored.reload();
+        return restored;
+      } on FirebaseAuthException catch (error) {
+        if (!_goneAccountCodes.contains(error.code)) rethrow;
+        await auth.signOut();
+      }
+    }
+    final user = (await auth.signInAnonymously()).user;
+    if (user == null) throw const RoomFailure('unauthenticated');
+    return user;
+  }
+
+  static FirebaseOptions get _demoOptions => FirebaseOptions(
+    // Fake, but shaped like a real key: Android Firebase Installations (used by
+    // Functions) rejects keys not matching `A[\w-]{38}`, failing every callable
+    // with `unknown` even though the Auth emulator accepts any value.
+    apiKey: 'AIzaSyDemoKeyForLocalFirebaseEmulator00',
+    appId: kIsWeb
+        ? '1:1234567890:web:1234567890abcdef'
+        : switch (defaultTargetPlatform) {
+            TargetPlatform.iOS || TargetPlatform.macOS => '1:1234567890:ios:1234567890abcdef',
+            _ => '1:1234567890:android:1234567890abcdef',
+          },
+    messagingSenderId: '1234567890',
+    projectId: 'demo-suuuperxo',
+  );
+
+  static String _hostOnly(String configuredHost) {
+    final uri = Uri.parse('http://${configuredHost.trim()}');
+    if (uri.host.isEmpty) throw ArgumentError.value(configuredHost, 'FIREBASE_EMULATOR_HOST');
+    return uri.host;
+  }
+
+  @override
+  Future<void> saveActiveRoom(String? roomId) => _writeActiveRoom(roomId);
+
+  @override
+  Future<void> clearActiveRoom(String roomId) => _writeActiveRoom(null, expectedRoom: roomId);
+
+  Future<void> _writeActiveRoom(String? roomId, {String? expectedRoom}) {
+    final write = _activeRoomWrite.then((_) async {
+      if (expectedRoom != null && _activeRoomId != expectedRoom) return;
+      final key = _roomKey(uid);
+      final saved = roomId == null ? await _preferences.remove(key) : await _preferences.setString(key, roomId);
+      if (!saved) throw const RoomFailure('local-storage');
+      _activeRoomId = roomId;
+    });
+    _activeRoomWrite = write.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return write;
+  }
+
+  @override
+  Stream<RoomUpdate> watchRoom(String roomId) =>
+      _firestore.collection('rooms').doc(roomId).snapshots(includeMetadataChanges: true).map((document) {
+        final data = document.data();
+        if (!document.exists || data == null) throw const RoomFailure('not-found');
+        return RoomUpdate(snapshot: RoomSnapshot.fromWire(data), fromCache: document.metadata.isFromCache);
+      });
+
+  @override
+  Future<int> getRoomClock(String roomId) async {
+    final result = await _call('getRoomClock', {'roomId': roomId});
+    final serverNowMs = result['serverNowMs'];
+    if (serverNowMs is! int) throw const FormatException('Invalid room clock response');
+    return serverNowMs;
+  }
+
+  @override
+  Future<int?> previewRoom(String code) async {
+    final result = await _call('previewRoom', {'code': code});
+    if (result['mode'] == 'classic') return null;
+    final turnSeconds = result['turnSeconds'];
+    if (result['mode'] != 'speed' || turnSeconds is! int) {
+      throw const FormatException('Invalid room preview response');
+    }
+    return turnSeconds;
+  }
+
+  @override
+  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds}) =>
+      _receipt('createRoom', {'commandId': commandId, 'turnSeconds': turnSeconds});
+
+  @override
+  Future<RoomReceipt> joinRoom({required String commandId, required String code}) =>
+      _receipt('joinRoom', {'commandId': commandId, 'code': code});
+
+  @override
+  Future<RoomReceipt> startMatch({required String commandId, required String roomId}) =>
+      _receipt('startMatch', {'commandId': commandId, 'roomId': roomId});
+
+  @override
+  Future<RoomReceipt> submitMove({
+    required String commandId,
+    required String roomId,
+    required String matchId,
+    required int expectedVersion,
+    required int board,
+    required int cell,
+  }) => _receipt('submitMove', {
+    'commandId': commandId,
+    'roomId': roomId,
+    'matchId': matchId,
+    'expectedVersion': expectedVersion,
+    'board': board,
+    'cell': cell,
+  });
+
+  @override
+  Future<RoomReceipt> resign({required String commandId, required String roomId, required String matchId}) =>
+      _receipt('resign', {'commandId': commandId, 'roomId': roomId, 'matchId': matchId});
+
+  @override
+  Future<RoomReceipt> voteRematch({
+    required String commandId,
+    required String roomId,
+    required String matchId,
+    required bool accept,
+  }) => _receipt('voteRematch', {'commandId': commandId, 'roomId': roomId, 'matchId': matchId, 'accept': accept});
+
+  @override
+  Future<RoomReceipt> leaveRoom({required String commandId, required String roomId}) =>
+      _receipt('leaveRoom', {'commandId': commandId, 'roomId': roomId});
+
+  Future<RoomReceipt> _receipt(String name, Map<String, Object?> data) async =>
+      RoomReceipt.fromWire(await _call(name, data));
+
+  Future<Map<String, Object?>> _call(String name, Map<String, Object?> data) async {
+    try {
+      final options = HttpsCallableOptions(timeout: const Duration(seconds: 12));
+      final base = _functionsBase;
+      final callable = base == null
+          ? _functions.httpsCallable(name, options: options)
+          : _functions.httpsCallableFromUri(base.resolve(name), options: options);
+      final result = await callable.call<Map<String, dynamic>>(data);
+      return Map<String, Object?>.from(result.data);
+    } on FirebaseFunctionsException catch (error) {
+      if (kDebugMode) debugPrint(error.message);
+      final reason = error.message;
+      throw RoomFailure(reason != null && RegExp(r'^[a-z]+(?:_[a-z]+)+$').hasMatch(reason) ? reason : error.code);
+    }
+  }
+}

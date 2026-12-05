@@ -6,24 +6,23 @@ part of 'game_state.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$GameStateImpl _$$GameStateImplFromJson(Map<String, dynamic> json) =>
-    _$GameStateImpl(
-      boards: (json['boards'] as List<dynamic>)
-          .map((e) => BoardState.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      currentPlayer: $enumDecode(_$PlayerEnumMap, json['currentPlayer']),
-      nextBoardIndex: (json['nextBoardIndex'] as num?)?.toInt(),
-      status: $enumDecode(_$GameStatusEnumMap, json['status']),
-      result: $enumDecode(_$GameResultEnumMap, json['result']),
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      lastMoveAt: json['lastMoveAt'] == null
-          ? null
-          : DateTime.parse(json['lastMoveAt'] as String),
-      mode: $enumDecode(_$GameModeEnumMap, json['mode']),
-      isOnline: json['isOnline'] as bool? ?? false,
-    );
+_GameState _$GameStateFromJson(Map<String, dynamic> json) => _GameState(
+  boards: (json['boards'] as List<dynamic>)
+      .map((e) => BoardState.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  currentPlayer: $enumDecode(_$PlayerEnumMap, json['currentPlayer']),
+  nextBoardIndex: (json['nextBoardIndex'] as num?)?.toInt(),
+  status: $enumDecode(_$GameStatusEnumMap, json['status']),
+  result: $enumDecode(_$GameResultEnumMap, json['result']),
+  createdAt: DateTime.parse(json['createdAt'] as String),
+  lastMoveAt: json['lastMoveAt'] == null
+      ? null
+      : DateTime.parse(json['lastMoveAt'] as String),
+  mode: $enumDecode(_$GameModeEnumMap, json['mode']),
+  isOnline: json['isOnline'] as bool? ?? false,
+);
 
-Map<String, dynamic> _$$GameStateImplToJson(_$GameStateImpl instance) =>
+Map<String, dynamic> _$GameStateToJson(_GameState instance) =>
     <String, dynamic>{
       'boards': instance.boards,
       'currentPlayer': _$PlayerEnumMap[instance.currentPlayer]!,

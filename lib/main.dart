@@ -1,21 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
+import 'package:suuuperxo/app/router.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
 void main() {
-  runApp(const ProviderScope(child: MyApp()));
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light),
+  );
+  runApp(const ProviderScope(child: SuuuperXOApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SuuuperXOApp extends StatelessWidget {
+  const SuuuperXOApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SuuuperXO',
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.green)),
-      home: const GameScreen(),
+    return MaterialApp.router(
+      onGenerateTitle: (context) => context.l10n.appTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.theme,
+      routerConfig: appRouter,
     );
   }
 }

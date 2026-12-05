@@ -1,4 +1,3 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
@@ -49,6 +48,10 @@ class GameRepository {
   /// - [makeMove] for applying validated moves
   /// - [GameState.nextBoardIndex] for the board constraint mechanism
   bool isValidMove(GameState state, int boardIndex, int cellIndex) {
+    // Reject malformed coordinates before any list access.
+    if (boardIndex < 0 || boardIndex >= state.boards.length) return false;
+    if (cellIndex < 0 || cellIndex >= state.boards[boardIndex].cells.length) return false;
+
     // Check 1: Verify game is in progress
     // A finished or abandoned game cannot accept new moves
     if (state.status != GameStatus.playing || state.result != GameResult.inProgress) {
@@ -70,6 +73,7 @@ class GameRepository {
     // Check 4: Enforce nextBoardIndex constraint (Ultimate Tic Tac Toe rule)
     // "Where you play determines where your opponent plays next"
     if (state.nextBoardIndex != null) {
+      if (state.nextBoardIndex! < 0 || state.nextBoardIndex! >= state.boards.length) return false;
       final targetBoard = state.boards[state.nextBoardIndex!];
 
       // Only enforce the constraint if the target board is still playable

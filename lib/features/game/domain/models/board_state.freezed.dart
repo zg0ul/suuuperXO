@@ -1,6 +1,6 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'board_state.dart';
@@ -9,191 +9,286 @@ part of 'board_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-  'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models',
-);
-
-BoardState _$BoardStateFromJson(Map<String, dynamic> json) {
-  return _BoardState.fromJson(json);
-}
 
 /// @nodoc
 mixin _$BoardState {
-  List<CellState> get cells =>
-      throw _privateConstructorUsedError; // Always 9 cells
-  BoardStatus get status => throw _privateConstructorUsedError;
+
+ List<CellState> get cells; BoardStatus get status;
+/// Create a copy of BoardState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$BoardStateCopyWith<BoardState> get copyWith => _$BoardStateCopyWithImpl<BoardState>(this as BoardState, _$identity);
 
   /// Serializes this BoardState to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
 
-  /// Create a copy of BoardState
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $BoardStateCopyWith<BoardState> get copyWith =>
-      throw _privateConstructorUsedError;
+
+@override
+bool operator ==(Object other) {
+  final _this = this as BoardState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BoardState&&const DeepCollectionEquality().equals(other.cells, _this.cells)&&(identical(other.status, _this.status) || other.status == _this.status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as BoardState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.cells),_this.status);
+}
+
+@override
+String toString() {
+  final _this = this as BoardState;
+  return 'BoardState(cells: ${_this.cells}, status: ${_this.status})';
+}
+
+
 }
 
 /// @nodoc
-abstract class $BoardStateCopyWith<$Res> {
-  factory $BoardStateCopyWith(
-    BoardState value,
-    $Res Function(BoardState) then,
-  ) = _$BoardStateCopyWithImpl<$Res, BoardState>;
-  @useResult
-  $Res call({List<CellState> cells, BoardStatus status});
-}
+abstract mixin class $BoardStateCopyWith<$Res>  {
+  factory $BoardStateCopyWith(BoardState value, $Res Function(BoardState) _then) = _$BoardStateCopyWithImpl;
+@useResult
+$Res call({
+ List<CellState> cells, BoardStatus status
+});
 
+
+
+
+}
 /// @nodoc
-class _$BoardStateCopyWithImpl<$Res, $Val extends BoardState>
+class _$BoardStateCopyWithImpl<$Res>
     implements $BoardStateCopyWith<$Res> {
-  _$BoardStateCopyWithImpl(this._value, this._then);
+  _$BoardStateCopyWithImpl(this._self, this._then);
 
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
+  final BoardState _self;
+  final $Res Function(BoardState) _then;
 
-  /// Create a copy of BoardState
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? cells = null, Object? status = null}) {
-    return _then(
-      _value.copyWith(
-            cells: null == cells
-                ? _value.cells
-                : cells // ignore: cast_nullable_to_non_nullable
-                      as List<CellState>,
-            status: null == status
-                ? _value.status
-                : status // ignore: cast_nullable_to_non_nullable
-                      as BoardStatus,
-          )
-          as $Val,
-    );
-  }
+/// Create a copy of BoardState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? cells = null,Object? status = null,}) {
+  return _then(BoardState(
+cells: null == cells ? _self.cells : cells // ignore: cast_nullable_to_non_nullable
+as List<CellState>,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as BoardStatus,
+  ));
 }
 
-/// @nodoc
-abstract class _$$BoardStateImplCopyWith<$Res>
-    implements $BoardStateCopyWith<$Res> {
-  factory _$$BoardStateImplCopyWith(
-    _$BoardStateImpl value,
-    $Res Function(_$BoardStateImpl) then,
-  ) = __$$BoardStateImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({List<CellState> cells, BoardStatus status});
 }
 
-/// @nodoc
-class __$$BoardStateImplCopyWithImpl<$Res>
-    extends _$BoardStateCopyWithImpl<$Res, _$BoardStateImpl>
-    implements _$$BoardStateImplCopyWith<$Res> {
-  __$$BoardStateImplCopyWithImpl(
-    _$BoardStateImpl _value,
-    $Res Function(_$BoardStateImpl) _then,
-  ) : super(_value, _then);
 
-  /// Create a copy of BoardState
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({Object? cells = null, Object? status = null}) {
-    return _then(
-      _$BoardStateImpl(
-        cells: null == cells
-            ? _value._cells
-            : cells // ignore: cast_nullable_to_non_nullable
-                  as List<CellState>,
-        status: null == status
-            ? _value.status
-            : status // ignore: cast_nullable_to_non_nullable
-                  as BoardStatus,
-      ),
-    );
-  }
+/// Adds pattern-matching-related methods to [BoardState].
+extension BoardStatePatterns on BoardState {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _BoardState value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _BoardState() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _BoardState value)  $default,){
+final _that = this;
+switch (_that) {
+case _BoardState():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _BoardState value)?  $default,){
+final _that = this;
+switch (_that) {
+case _BoardState() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<CellState> cells,  BoardStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _BoardState() when $default != null:
+return $default(_that.cells,_that.status);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<CellState> cells,  BoardStatus status)  $default,) {final _that = this;
+switch (_that) {
+case _BoardState():
+return $default(_that.cells,_that.status);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<CellState> cells,  BoardStatus status)?  $default,) {final _that = this;
+switch (_that) {
+case _BoardState() when $default != null:
+return $default(_that.cells,_that.status);case _:
+  return null;
+
+}
+}
+
 }
 
 /// @nodoc
 @JsonSerializable()
-class _$BoardStateImpl implements _BoardState {
-  const _$BoardStateImpl({
-    required final List<CellState> cells,
-    required this.status,
-  }) : _cells = cells;
 
-  factory _$BoardStateImpl.fromJson(Map<String, dynamic> json) =>
-      _$$BoardStateImplFromJson(json);
+class _BoardState implements BoardState {
+  const _BoardState({required  List<CellState> cells, required this.status}): _cells = cells;
+  factory _BoardState.fromJson(Map<String, dynamic> json) => _$BoardStateFromJson(json);
 
-  final List<CellState> _cells;
-  @override
-  List<CellState> get cells {
-    if (_cells is EqualUnmodifiableListView) return _cells;
-    // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(_cells);
-  }
+ final  List<CellState> _cells;
+@override List<CellState> get cells {
+  if (_cells is EqualUnmodifiableListView) return _cells;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_cells);
+}
 
-  // Always 9 cells
-  @override
-  final BoardStatus status;
+@override final  BoardStatus status;
 
-  @override
-  String toString() {
+/// Create a copy of BoardState
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$BoardStateCopyWith<_BoardState> get copyWith => __$BoardStateCopyWithImpl<_BoardState>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$BoardStateToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BoardState&&const DeepCollectionEquality().equals(other.cells, _cells)&&(identical(other.status, status) || other.status == status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_cells),status);
+}
+
+@override
+String toString() {
     return 'BoardState(cells: $cells, status: $status)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$BoardStateImpl &&
-            const DeepCollectionEquality().equals(other._cells, _cells) &&
-            (identical(other.status, status) || other.status == status));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(
-    runtimeType,
-    const DeepCollectionEquality().hash(_cells),
-    status,
-  );
-
-  /// Create a copy of BoardState
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$BoardStateImplCopyWith<_$BoardStateImpl> get copyWith =>
-      __$$BoardStateImplCopyWithImpl<_$BoardStateImpl>(this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$BoardStateImplToJson(this);
-  }
 }
 
-abstract class _BoardState implements BoardState {
-  const factory _BoardState({
-    required final List<CellState> cells,
-    required final BoardStatus status,
-  }) = _$BoardStateImpl;
 
-  factory _BoardState.fromJson(Map<String, dynamic> json) =
-      _$BoardStateImpl.fromJson;
-
-  @override
-  List<CellState> get cells; // Always 9 cells
-  @override
-  BoardStatus get status;
-
-  /// Create a copy of BoardState
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$BoardStateImplCopyWith<_$BoardStateImpl> get copyWith =>
-      throw _privateConstructorUsedError;
 }
+
+/// @nodoc
+abstract mixin class _$BoardStateCopyWith<$Res> implements $BoardStateCopyWith<$Res> {
+  factory _$BoardStateCopyWith(_BoardState value, $Res Function(_BoardState) _then) = __$BoardStateCopyWithImpl;
+@override @useResult
+$Res call({
+ List<CellState> cells, BoardStatus status
+});
+
+
+
+
+}
+/// @nodoc
+class __$BoardStateCopyWithImpl<$Res>
+    implements _$BoardStateCopyWith<$Res> {
+  __$BoardStateCopyWithImpl(this._self, this._then);
+
+  final _BoardState _self;
+  final $Res Function(_BoardState) _then;
+
+/// Create a copy of BoardState
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? cells = null,Object? status = null,}) {
+  return _then(_BoardState(
+cells: null == cells ? _self._cells : cells // ignore: cast_nullable_to_non_nullable
+as List<CellState>,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as BoardStatus,
+  ));
+}
+
+
+}
+
+// dart format on

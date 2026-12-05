@@ -6,22 +6,46 @@ part of 'game_repository.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$gameRepositoryHash() => r'37944d77c53c165ad015872f1872a09511bf45cc';
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
 
-/// See also [gameRepository].
 @ProviderFor(gameRepository)
-final gameRepositoryProvider = AutoDisposeProvider<GameRepository>.internal(
-  gameRepository,
-  name: r'gameRepositoryProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$gameRepositoryHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+final gameRepositoryProvider = GameRepositoryProvider._();
 
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-typedef GameRepositoryRef = AutoDisposeProviderRef<GameRepository>;
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
+final class GameRepositoryProvider
+    extends $FunctionalProvider<GameRepository, GameRepository, GameRepository>
+    with $Provider<GameRepository> {
+  GameRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'gameRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$gameRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<GameRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  GameRepository create(Ref ref) {
+    return gameRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GameRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GameRepository>(value),
+    );
+  }
+}
+
+String _$gameRepositoryHash() => r'37944d77c53c165ad015872f1872a09511bf45cc';

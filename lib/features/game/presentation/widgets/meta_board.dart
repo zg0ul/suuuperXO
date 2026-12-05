@@ -1,35 +1,107 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 
 class MetaBoardWidget extends ConsumerWidget {
-  final List<BoardState> boards;
-  const MetaBoardWidget({super.key, required this.boards});
+  final GameState game;
+  final ({int boardIdx, int cellIdx})? lastMove;
+  final void Function(int boardIndex, int cellIndex)? onMove;
+
+  const MetaBoardWidget({super.key, required this.game, this.lastMove, this.onMove});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return GridView.builder(
-      shrinkWrap: true, // makes gridview size itself to its children instead of expanding
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3),
-      itemCount: boards.length,
-      padding: const EdgeInsets.all(16),
-      itemBuilder: (context, index) {
-        final row = index ~/ 3;
-        final col = index % 3;
-        return Container(
-          decoration: BoxDecoration(
-            border: Border(
-              top: row > 0 ? const BorderSide(color: Colors.black) : BorderSide.none,
-              left: col > 0 ? const BorderSide(color: Colors.black) : BorderSide.none,
-              right: col < 2 ? const BorderSide(color: Colors.black) : BorderSide.none,
-              bottom: row < 2 ? const BorderSide(color: Colors.black) : BorderSide.none,
-            ),
+    final settings = ref.watch(appSettingsProvider);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.maxWidth.clamp(0.0, constraints.maxHeight);
+        final boardSize = size / 3;
+
+        return SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            children: [
+              // Outer grid overlay
+              CustomPaint(
+                size: Size(size, size),
+                painter: _OuterGridPainter(),
+              ),
+
+              // 9 small boards
+              for (int i = 0; i < 9; i++) _buildSmallBoard(i, size, boardSize, settings),
+            ],
           ),
-          child: SmallBoardWidget(board: boards[index], boardIndex: index),
         );
       },
     );
   }
+
+  Widget _buildSmallBoard(int bIdx, double size, double boardSize, AppSettings settings) {
+    final bRow = bIdx ~/ 3;
+    final bCol = bIdx % 3;
+    final isActive = game.status == GameStatus.playing &&
+        game.result == GameResult.inProgress &&
+        (game.activeBoard == null || game.activeBoard == bIdx) &&
+        game.boards[bIdx].status == BoardStatus.active;
+
+    return Positioned(
+      left: bCol * boardSize + 1,
+      top: bRow * boardSize + 1,
+      width: boardSize - 2,
+      height: boardSize - 2,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(settings.roundedBoards ? 6 : 2),
+          border: isActive
+              ? Border.all(color: AppTheme.amber.withValues(alpha: 0.53), width: 2)
+              : Border.all(color: Colors.transparent, width: 1),
+        ),
+        child: SmallBoardWidget(
+          board: game.boards[bIdx],
+          boardIndex: bIdx,
+          isActive: isActive,
+          boardSize: boardSize - 2,
+          roundedStyle: settings.roundedBoards,
+          lastMove: lastMove,
+          onMove: onMove,
+        ),
+      ),
+    );
+  }
+}
+
+class _OuterGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final third = size.width / 3;
+    for (int i = 1; i < 3; i++) {
+      canvas.drawLine(Offset(third * i, 0), Offset(third * i, size.height), paint);
+      canvas.drawLine(Offset(0, third * i), Offset(size.width, third * i), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_OuterGridPainter old) => false;
+}
+
+extension on GameState {
+  int? get activeBoard {
+    final index = nextBoardIndex;
+    if (index == null || index < 0 || index >= boards.length) return index;
+    return boards[index].status == BoardStatus.active ? index : null;
+  }
+
 }

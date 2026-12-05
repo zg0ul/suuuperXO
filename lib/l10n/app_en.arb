@@ -1,0 +1,244 @@
+{
+  "@@locale": "en",
+  "appTitle": "SuuuperXO",
+  "countValue": "{count}",
+  "@countValue": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "winPercentage": "{percentage}%",
+  "@winPercentage": {
+    "placeholders": {
+      "percentage": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "prototypeRemoveAdsPrice": "$2.99",
+  "tutorialCellThree": "Cell 3",
+  "tutorialBoardThree": "Board 3",
+  "routeNotFound": "Route not found: {route}",
+  "@routeNotFound": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultDark": "Default Dark",
+  "arcticWhite": "Arctic White",
+  "forest": "Forest",
+  "neonArcade": "Neon Arcade",
+  "settings": "Settings",
+  "sound": "SOUND",
+  "soundEffects": "Sound Effects",
+  "music": "Music",
+  "gameplay": "GAMEPLAY",
+  "showValidMoveHints": "Show valid move hints",
+  "roundedBoardStyle": "Rounded board style",
+  "appearance": "APPEARANCE",
+  "theme": "Theme",
+  "colorBlindMode": "Color-blind mode",
+  "account": "ACCOUNT",
+  "playerOne": "Player One",
+  "editProfile": "Edit profile",
+  "signInWithGoogle": "Sign in with Google",
+  "about": "ABOUT",
+  "version": "Version",
+  "prototypeVersion": "1.0.0",
+  "rateTheApp": "Rate the App",
+  "privacyPolicy": "Privacy Policy",
+  "contact": "Contact",
+  "classic": "Classic",
+  "speed": "Speed",
+  "wild": "Wild",
+  "tournament": "Tournament",
+  "ultimateStrategyTag": "ULTIMATE STRATEGY",
+  "playVsBot": "Play vs Bot",
+  "practiceYourStrategy": "Practice your strategy",
+  "classicDescription": "No time limits. Pure strategy.",
+  "speedDescription": "15 seconds per turn. Think fast.",
+  "wildDescription": "Power-ups change everything.",
+  "tournamentDescription": "8-player bracket.",
+  "selectMode": "Select Mode",
+  "comingSoon": "SOON",
+  "midnightSakura": "Midnight Sakura",
+  "obsidianGold": "Obsidian Gold",
+  "shop": "Shop",
+  "removeAds": "Remove Ads",
+  "removeAdsDescription": "One-time purchase. Clean forever.",
+  "themes": "THEMES",
+  "owned": "Owned",
+  "playerNumber": "Player {player}",
+  "@playerNumber": {
+    "placeholders": {
+      "player": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "difficulty": "DIFFICULTY",
+  "easy": "Easy",
+  "medium": "Medium",
+  "hard": "Hard",
+  "impossible": "Impossible",
+  "bot": "Bot",
+  "playerSetup": "Player Setup",
+  "startGame": "Start Game →",
+  "matchTurn": "Turn {turn}",
+  "@matchTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "undoMove": "↩ Undo",
+  "menu": "Menu",
+  "restart": "Restart",
+  "quitToMenu": "Quit to Menu",
+  "matchDraw": "It's a draw!",
+  "matchWon": "{player} wins!",
+  "@matchWon": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "matchDuration": "{turns, plural, one{in 1 turn} other{in {turns} turns}}",
+  "@matchDuration": {
+    "placeholders": {
+      "turns": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "boards": "Boards",
+  "playAgain": "Play Again",
+  "mainMenu": "Main Menu",
+  "botHard": "Bot (Hard)",
+  "today": "Today",
+  "alexK": "Alex K.",
+  "yesterday": "Yesterday",
+  "botMedium": "Bot (Medium)",
+  "apr21": "Apr 21",
+  "samP": "Sam P.",
+  "apr20": "Apr 20",
+  "botImpossible": "Bot (Impossible)",
+  "apr19": "Apr 19",
+  "stats": "Stats",
+  "strategistLevel8": "Strategist · Level 8",
+  "gamesPlayed": "Games Played",
+  "wins": "Wins",
+  "losses": "Losses",
+  "winStreak": "Win Streak",
+  "boardsCaptured": "Boards Captured",
+  "avgTurns": "Avg Turns",
+  "last10Games": "Last 10 Games",
+  "tenGamesAgo": "10 games ago",
+  "latest": "Latest",
+  "recentMatches": "Recent Matches",
+  "matchDetails": "{turns, plural, one{1 turn} other{{turns} turns}} · {date}",
+  "@matchDetails": {
+    "placeholders": {
+      "turns": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "win": "WIN",
+  "ultimateStrategy": "Ultimate Strategy",
+  "tutorialForcedBoardTitle": "Every move sets the\nnext battleground",
+  "tutorialForcedBoardBody": "Playing in cell 3 forces your opponent to board 3. Every decision ripples forward.",
+  "tutorialMetaBoardTitle": "Capture three boards\nin a row to win",
+  "tutorialMetaBoardBody": "Win local boards to control the meta-board. Three in a row takes the match.",
+  "tutorialPracticeTitle": "Simple to learn.\nHard to master.",
+  "skip": "Skip",
+  "startPlaying": "Start Playing",
+  "tutorialNext": "Next →",
+  "home": "Home",
+  "play": "Play",
+  "logoWordmark": "Suuuper",
+  "winAbbreviation": "W",
+  "lossAbbreviation": "L",
+  "playTogether": "Play Together",
+  "playTogetherDescription": "Invite a friend or share this device",
+  "privateRoom": "Private Room",
+  "hostRoom": "Create Room",
+  "joinRoom": "Join Room",
+  "sameDevice": "Same Device",
+  "resumeRoom": "Resume Room",
+  "noRoomToResume": "There’s no room to resume.",
+  "roomCode": "Room Code",
+  "roomRules": "Room Rules",
+  "roomUntimed": "Classic · No turn limit",
+  "roomTimed": "Speed · {seconds} seconds per turn",
+  "@roomTimed": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "roomWaiting": "Waiting for your friend",
+  "roomGuestReady": "Your friend joined",
+  "roomWaitingForHost": "Waiting for the host to start",
+  "copyRoomCode": "Copy Code",
+  "roomCodeCopied": "Room code copied",
+  "roomStart": "Start Match",
+  "roomUnavailable": "Private rooms are unavailable right now. Try again.",
+  "roomInvalidCode": "Check the room code and try again.",
+  "roomExpired": "This room code has expired. Ask your friend for a new code.",
+  "roomFull": "This room already has two players.",
+  "roomForbidden": "This room is unavailable to your guest session.",
+  "roomRateLimited": "Too many attempts. Try again shortly.",
+  "roomOutOfDate": "The match changed. Checking for the latest board.",
+  "roomUnexpected": "Couldn’t complete that action. Try again.",
+  "roomReconnect": "Reconnect",
+  "roomCheckingConnection": "Connecting to the room…",
+  "roomReconnecting": "Reconnecting…",
+  "roomSending": "Waiting for confirmation…",
+  "roomRetry": "Retry",
+  "roomTurnYou": "Your turn",
+  "roomTurnOpponent": "Your friend’s turn",
+  "roomSeconds": "{seconds} s",
+  "@roomSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "roomResign": "Resign",
+  "roomConfirmResign": "Resign this match?",
+  "roomResignMessage": "Your friend will win the match.",
+  "cancel": "Cancel",
+  "roomLeave": "Leave Room",
+  "roomClosed": "The room is closed.",
+  "roomYouWon": "You won",
+  "roomFriendWon": "Your friend won",
+  "roomExpiredMatch": "This match expired.",
+  "roomTimeout": "The turn timer ran out.",
+  "roomResigned": "The match ended by resignation.",
+  "roomRematch": "Rematch",
+  "roomDeclineRematch": "Decline",
+  "roomRematchWaiting": "Waiting for your friend to accept…",
+  "roomFriendWantsRematch": "Your friend wants a rematch.",
+  "roomRematchDeclined": "The rematch was declined.",
+  "roomResumeUnavailable": "You can play now, but this room couldn’t be saved for later."
+}

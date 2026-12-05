@@ -1,0 +1,245 @@
+import 'dart:async';
+
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/features/rooms/domain/room_client.dart';
+import 'package:suuuperxo/features/rooms/domain/room_models.dart';
+import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
+
+enum RoomError {
+  unavailable,
+  invalidCode,
+  expiredInvite,
+  full,
+  forbidden,
+  tooManyAttempts,
+  outOfDate,
+  unexpected;
+
+  static RoomError from(Object failure) => switch (failure) {
+    RoomFailure(code: 'unavailable' || 'deadline-exceeded' || 'network-request-failed' || 'cancelled') => unavailable,
+    RoomFailure(code: 'invalid_code') => invalidCode,
+    RoomFailure(code: 'expired_invite') => expiredInvite,
+    RoomFailure(code: 'room_full') => full,
+    RoomFailure(code: 'forbidden' || 'permission-denied' || 'unauthenticated' || 'user-disabled') => forbidden,
+    RoomFailure(code: 'rate_limited') => tooManyAttempts,
+    RoomFailure(code: 'stale_version' || 'deadline_passed') => outOfDate,
+    _ => unexpected,
+  };
+}
+
+typedef RoomViewState = ({
+  RoomSnapshot? snapshot,
+  bool fresh,
+  bool busy,
+  bool canRetry,
+  bool canMove,
+  RoomError? error,
+  int? remainingSeconds,
+});
+
+typedef _RoomAction = Future<RoomReceipt> Function(String commandId);
+
+class RoomController extends Notifier<RoomViewState> {
+  RoomController(this._roomId);
+
+  final String _roomId;
+  late RoomClient _client;
+  final Stopwatch _clock = Stopwatch();
+  StreamSubscription<RoomUpdate>? _subscription;
+  Timer? _ticker;
+  RoomSnapshot? _latest;
+  RoomError? _error;
+  ({String id, _RoomAction action})? _unconfirmed;
+  int? _receiptRevision;
+  int? _serverTimeMs;
+  int _subscriptionId = 0;
+  bool _fresh = false;
+  bool _sending = false;
+
+  RoomViewState get view => state;
+
+  @override
+  RoomViewState build() {
+    _client = ref.watch(roomClientProvider).requireValue;
+    ref.onDispose(() {
+      _subscriptionId++;
+      unawaited(_subscription?.cancel());
+      _ticker?.cancel();
+    });
+    _subscribe();
+    return _view();
+  }
+
+  void reconnect() {
+    _subscribe();
+    _emit();
+  }
+
+  void _subscribe() {
+    final subscriptionId = ++_subscriptionId;
+    unawaited(_subscription?.cancel());
+    _fresh = false;
+    _serverTimeMs = null;
+    _ticker?.cancel();
+    _ticker = null;
+    _subscription = _client
+        .watchRoom(_roomId)
+        .listen(
+          (update) {
+            if (_subscriptionId == subscriptionId) _receive(update);
+          },
+          onError: (Object error) {
+            if (_subscriptionId != subscriptionId) return;
+            _fresh = false;
+            _error = RoomError.from(error);
+            _emit();
+          },
+        );
+  }
+
+  void _receive(RoomUpdate update) {
+    if (update.snapshot.revision < (_latest?.revision ?? 0)) return;
+    _latest = update.snapshot;
+    _fresh = !update.fromCache;
+    if (_fresh && update.snapshot.phase == RoomPhase.closed && _client.activeRoomId == _roomId) {
+      unawaited(_clearActiveRoom());
+    }
+    if (_fresh && _receiptRevision != null && update.snapshot.revision >= _receiptRevision!) {
+      _receiptRevision = null;
+    }
+    if (_fresh && (_error == RoomError.unavailable || _error == RoomError.outOfDate) && _unconfirmed == null) {
+      _error = null;
+    }
+    if (_latest?.phase == RoomPhase.playing && _latest?.match?.deadlineMs != null) {
+      if (_fresh && _serverTimeMs == null && _ticker == null) {
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _emit());
+        unawaited(_syncClock());
+      }
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+    _emit();
+  }
+
+  Future<void> _clearActiveRoom() async {
+    try {
+      await _client.clearActiveRoom(_roomId);
+    } on Exception {
+      if (!ref.mounted) return;
+      _error = RoomError.unexpected;
+      _emit();
+    }
+  }
+
+  Future<void> _syncClock() async {
+    final subscriptionId = _subscriptionId;
+    try {
+      final serverTime = await _client.getRoomClock(_roomId);
+      if (!ref.mounted || subscriptionId != _subscriptionId) return;
+      _serverTimeMs = serverTime;
+      _clock
+        ..reset()
+        ..start();
+      _emit();
+    } on Exception {
+      if (!ref.mounted || subscriptionId != _subscriptionId) return;
+      _fresh = false;
+      _error = RoomError.unavailable;
+      _ticker?.cancel();
+      _ticker = null;
+      _emit();
+    }
+  }
+
+  Future<void> start() => _run((id) => _client.startMatch(commandId: id, roomId: _roomId));
+
+  Future<void> move(int board, int cell) async {
+    final match = _latest?.match;
+    if (!view.canMove || match == null) return;
+    await _run(
+      (id) => _client.submitMove(
+        commandId: id,
+        roomId: _roomId,
+        matchId: match.id,
+        expectedVersion: match.version,
+        board: board,
+        cell: cell,
+      ),
+    );
+  }
+
+  Future<void> resign() async {
+    final match = _latest?.match;
+    if (match == null) return;
+    await _run((id) => _client.resign(commandId: id, roomId: _roomId, matchId: match.id));
+  }
+
+  Future<void> voteRematch({required bool accept}) async {
+    final match = _latest?.match;
+    if (match == null) return;
+    await _run((id) => _client.voteRematch(commandId: id, roomId: _roomId, matchId: match.id, accept: accept));
+  }
+
+  Future<void> leave() => _run((id) => _client.leaveRoom(commandId: id, roomId: _roomId));
+
+  Future<void> retry() async {
+    final command = _unconfirmed;
+    if (command != null && !_sending) await _send(command);
+  }
+
+  Future<void> _run(_RoomAction action) async {
+    if (!_fresh || view.busy || _unconfirmed != null) return;
+    await _send((id: newRoomCommandId(), action: action));
+  }
+
+  Future<void> _send(({String id, _RoomAction action}) command) async {
+    _sending = true;
+    _unconfirmed = command;
+    _error = null;
+    _emit();
+    try {
+      final receipt = await command.action(command.id);
+      if (!ref.mounted) return;
+      _unconfirmed = null;
+      if (!_fresh || receipt.revision > (_latest?.revision ?? 0)) _receiptRevision = receipt.revision;
+    } on Exception catch (failure) {
+      if (!ref.mounted) return;
+      _error = RoomError.from(failure);
+      if (_error != RoomError.unavailable) _unconfirmed = null;
+      if (_error == RoomError.outOfDate) reconnect();
+    } finally {
+      _sending = false;
+      if (ref.mounted) _emit();
+    }
+  }
+
+  void _emit() => state = _view();
+
+  RoomViewState _view() {
+    final match = _latest?.match;
+    final deadline = match?.deadlineMs;
+    final serverTime = _serverTimeMs;
+    final turnSeconds = _latest?.turnSeconds;
+    final remaining = deadline == null || serverTime == null || turnSeconds == null
+        ? null
+        : ((deadline - serverTime - _clock.elapsedMilliseconds) / 1000).ceil().clamp(0, turnSeconds);
+    final busy = _sending || _receiptRevision != null;
+    return (
+      snapshot: _latest,
+      fresh: _fresh,
+      busy: busy,
+      canRetry: !_sending && _unconfirmed != null,
+      canMove:
+          _fresh &&
+          !busy &&
+          _unconfirmed == null &&
+          _latest?.phase == RoomPhase.playing &&
+          match != null &&
+          (deadline == null || remaining != null && remaining > 0) &&
+          match.playerFor(_client.uid) == match.game.currentPlayer,
+      error: _error,
+      remainingSeconds: remaining,
+    );
+  }
+}

@@ -6,10 +6,10 @@ part of 'cell_state.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CellStateImpl _$$CellStateImplFromJson(Map<String, dynamic> json) =>
-    _$CellStateImpl(owner: $enumDecodeNullable(_$PlayerEnumMap, json['owner']));
+_CellState _$CellStateFromJson(Map<String, dynamic> json) =>
+    _CellState(owner: $enumDecodeNullable(_$PlayerEnumMap, json['owner']));
 
-Map<String, dynamic> _$$CellStateImplToJson(_$CellStateImpl instance) =>
+Map<String, dynamic> _$CellStateToJson(_CellState instance) =>
     <String, dynamic>{'owner': _$PlayerEnumMap[instance.owner]};
 
 const _$PlayerEnumMap = {
