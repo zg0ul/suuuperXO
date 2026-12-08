@@ -26,7 +26,7 @@ class SetupScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(markColorsProvider);
+    final marks = ref.watch(accentColorsProvider);
     final xColor = marks.x;
     final oColor = marks.o;
 

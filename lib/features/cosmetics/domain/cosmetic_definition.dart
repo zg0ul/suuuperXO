@@ -143,6 +143,13 @@ class BoardThemeDefinition extends CosmeticDefinition {
   /// Border around the board(s) the player may move in.
   final Color activeBorder;
 
+  /// X/O for app chrome (logo, player indicators, buttons) on the dark app surfaces; defaults to the board
+  /// marks. Light boards need their own: marks tuned for a light board are unreadable on dark chrome.
+  final Color? chromeX;
+  final Color? chromeO;
+  Color get accentX => chromeX ?? x;
+  Color get accentO => chromeO ?? o;
+
   const BoardThemeDefinition({
     required super.id,
     required this.preview,
@@ -151,5 +158,7 @@ class BoardThemeDefinition extends CosmeticDefinition {
     this.ink = const Color(0xFFFFFFFF),
     this.activeFill = const Color(0x2FFFB347),
     this.activeBorder = const Color(0x87FFB347),
+    this.chromeX,
+    this.chromeO,
   }) : super(category: CosmeticCategory.boardTheme);
 }

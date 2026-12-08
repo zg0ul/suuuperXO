@@ -6,7 +6,7 @@ class _RemoveAdsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(markColorsProvider);
+    final marks = ref.watch(accentColorsProvider);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s18),
       margin: const EdgeInsets.only(bottom: AppSpacing.s20),

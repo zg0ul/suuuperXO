@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/router.dart';
+import 'package:suuuperxo/core/legal/font_licenses.dart';
 import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Space Grotesk / JetBrains Mono (older screens) are bundled in assets/google_fonts; nothing is fetched at runtime.
   GoogleFonts.config.allowRuntimeFetching = false;
+  registerFontLicenses();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light),
   );
