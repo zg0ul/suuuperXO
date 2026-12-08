@@ -28,18 +28,21 @@ class TabChip extends StatelessWidget {
           curve: Curves.easeOut,
           constraints: const BoxConstraints(minHeight: AppSpacing.s40),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20, vertical: AppSpacing.s8),
-          alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected ? AppTheme.yellow : AppTheme.cardRaised,
             borderRadius: BorderRadius.circular(AppSpacing.s20),
             border: Border.all(color: selected ? AppTheme.ink : Colors.transparent, width: 2),
           ),
-          child: Text(
-            label,
-            style: AppTypography.style(
-              AppTypography.bodyLarge,
-              weight: FontWeight.w600,
-              color: selected ? AppTheme.ink : AppTheme.muted,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: AppTypography.style(
+                AppTypography.bodyLarge,
+                weight: FontWeight.w600,
+                color: selected ? AppTheme.ink : AppTheme.muted,
+              ),
             ),
           ),
         ),
