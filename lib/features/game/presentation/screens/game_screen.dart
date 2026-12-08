@@ -33,6 +33,14 @@ String _playerName(BuildContext context, GameParams params, Player player) => sw
   Player.playerTwo => params.p2Name ?? (params.vsBot ? context.l10n.bot : context.l10n.playerNumber(2)),
 };
 
+int _movesPlayed(GameState g) => g.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length);
+
+/// The mover may pick any open board (no constraint, or sent to a finished board), after the opening move.
+bool _isFreeMove(GameState g, int moves) =>
+    g.result == GameResult.inProgress &&
+    moves > 0 &&
+    (g.nextBoardIndex == null || g.boards[g.nextBoardIndex!].status != BoardStatus.active);
+
 class GameScreen extends HookConsumerWidget {
   final GameParams params;
 
@@ -51,22 +59,25 @@ class GameScreen extends HookConsumerWidget {
     final oColor = settings.oColor;
     final isSpeed = params.mode == GameMode.speed;
 
+    final moves = _movesPlayed(gameState);
+    final inProgress = gameState.result == GameResult.inProgress;
+    final showTimer = isSpeed && inProgress && !controller.isBotTurn;
+
     final curColor = gameState.currentPlayer == Player.playerOne ? xColor : oColor;
 
-    // Speed timer
+    // Speed timer: only the mover's clock runs (not while the bot thinks); expiry loses the game.
     useEffect(() {
-      if (!isSpeed || gameState.result != GameResult.inProgress) return null;
       timer.value = 15;
+      if (!showTimer) return null;
       final t = Timer.periodic(const Duration(seconds: 1), (_) {
         if (timer.value <= 1) {
-          timer.value = 15;
-          // Skip turn by triggering a forced state update via reset
+          controller.timeOut();
         } else {
           timer.value--;
         }
       });
       return t.cancel;
-    }, [gameState.currentPlayer, isSpeed, gameState.result]);
+    }, [gameState.currentPlayer, showTimer, moves]);
 
     // Win overlay waits for the macro line to draw and be read.
     useEffect(() {
@@ -105,17 +116,11 @@ class GameScreen extends HookConsumerWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (isSpeed && gameState.result == GameResult.inProgress)
+                            if (showTimer)
                               _SpeedTimer(timer: timer.value, color: curColor)
                             else
                               Text(
-                                context.l10n.matchTurn(
-                                  gameState.boards.fold(
-                                        0,
-                                        (sum, b) => sum + b.cells.where((c) => c.owner != null).length,
-                                      ) +
-                                      1,
-                                ),
+                                context.l10n.matchTurn(inProgress ? moves + 1 : moves),
                                 style: GoogleFonts.jetBrainsMono(
                                   fontSize: AppTypography.labelSmall,
                                   color: AppTheme.textSecondary,
@@ -144,6 +149,20 @@ class GameScreen extends HookConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+
+                // Free-move hint (fixed height so the board does not jump)
+                SizedBox(
+                  height: AppSpacing.s20,
+                  child: _isFreeMove(gameState, moves)
+                      ? Text(
+                          context.l10n.freeMoveHint,
+                          style: GoogleFonts.spaceGrotesk(
+                            fontSize: AppTypography.bodySmall,
+                            color: AppTheme.textSecondary,
+                          ),
+                        )
+                      : null,
                 ),
 
                 // Board
@@ -219,6 +238,7 @@ class GameScreen extends HookConsumerWidget {
             _WinOverlay(
               gameState: gameState,
               params: params,
+              timedOut: controller.timedOut,
               xColor: xColor,
               oColor: oColor,
               onPlayAgain: () {

@@ -3,6 +3,7 @@ part of '../game_screen.dart';
 class _WinOverlay extends StatelessWidget {
   final GameState gameState;
   final GameParams params;
+  final bool timedOut;
   final Color xColor;
   final Color oColor;
   final VoidCallback onPlayAgain;
@@ -11,6 +12,7 @@ class _WinOverlay extends StatelessWidget {
   const _WinOverlay({
     required this.gameState,
     required this.params,
+    required this.timedOut,
     required this.xColor,
     required this.oColor,
     required this.onPlayAgain,
@@ -23,7 +25,7 @@ class _WinOverlay extends StatelessWidget {
     final isP1Win = gameState.result == GameResult.wonByPlayerOne;
     final winnerName = _playerName(context, params, isP1Win ? Player.playerOne : Player.playerTwo);
     final winnerColor = isP1Win ? xColor : oColor;
-    final totalMoves = gameState.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length);
+    final totalMoves = _movesPlayed(gameState);
     final xBoards = gameState.boards.where((b) => b.status == BoardStatus.wonByPlayerOne).length;
     final oBoards = gameState.boards.where((b) => b.status == BoardStatus.wonByPlayerTwo).length;
 
@@ -59,7 +61,7 @@ class _WinOverlay extends StatelessWidget {
                     )
                   else ...[
                     Text(
-                      context.l10n.matchWon(winnerName),
+                      timedOut ? context.l10n.timeUpWon(winnerName) : context.l10n.matchWon(winnerName),
                       style: GoogleFonts.spaceGrotesk(
                         fontWeight: FontWeight.w800,
                         fontSize: AppTypography.headlineLarge,
