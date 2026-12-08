@@ -90,7 +90,10 @@ class RoomScreen extends HookConsumerWidget {
                 Expanded(child: _lobby(context, room, client.uid, controller, canAct))
               else if (match != null) ...[
                 if (room.phase == RoomPhase.playing) _turn(context, match, client.uid, state),
+                // Keyed so the board keeps its state (animations, haptics) when the turn
+                // line and result controls around it appear or disappear.
                 Expanded(
+                  key: ValueKey('board-${match.id}'),
                   child: Center(
                     child: MetaBoardWidget(
                       game: match.game,

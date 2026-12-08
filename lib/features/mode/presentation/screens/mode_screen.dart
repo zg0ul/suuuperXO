@@ -6,7 +6,6 @@ import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
-import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -142,7 +141,6 @@ class ModeScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.s16),
-                const BottomNavWidget(active: NavTab.play),
               ],
             ),
           ),

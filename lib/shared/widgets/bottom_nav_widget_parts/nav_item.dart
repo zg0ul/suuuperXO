@@ -40,9 +40,18 @@ class _NavItem extends StatelessWidget {
             children: [
               Icon(icon, color: c, size: 24),
               const SizedBox(height: AppSpacing.s2),
-              Text(
-                label,
-                style: GoogleFonts.spaceGrotesk(fontSize: AppTypography.caption, color: c, fontWeight: FontWeight.w600),
+              // Long translations shrink instead of wrapping on 320pt-wide phones.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: AppTypography.caption,
+                    color: c,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.s4),
               AnimatedContainer(

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/nav_shell.dart';
+import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
@@ -19,7 +21,6 @@ final appRouter = GoRouter(
   initialLocation: '/splash',
   routes: [
     GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-    GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
     GoRoute(
       path: '/play-together',
       builder: (_, state) => PlayTogetherScreen(localMode: state.extra as GameMode? ?? GameMode.classic),
@@ -43,10 +44,27 @@ final appRouter = GoRouter(
         return GameScreen(params: params);
       },
     ),
-    GoRoute(path: '/modes', builder: (_, _) => const ModeScreen()),
-    GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
-    GoRoute(path: '/shop', builder: (_, _) => const ShopScreen()),
-    GoRoute(path: '/stats', builder: (_, _) => const StatsScreen()),
+    // Branch order must match NavTab's declaration order.
+    StatefulShellRoute.indexedStack(
+      builder: (_, _, shell) => NavShell(active: NavTab.values[shell.currentIndex], child: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/stats', builder: (_, _) => const StatsScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/modes', builder: (_, _) => const ModeScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/shop', builder: (_, _) => const ShopScreen())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen())],
+        ),
+      ],
+    ),
   ],
   errorBuilder: (context, state) =>
       Scaffold(body: Center(child: Text(context.l10n.routeNotFound(state.uri.toString())))),

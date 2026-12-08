@@ -38,6 +38,8 @@ class _CellWidgetState extends ConsumerState<CellWidget> {
   @override
   void didUpdateWidget(CellWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Unrelated rebuilds (timers, command receipts) must not cut a running pop short.
+    if (oldWidget.cellState.owner == widget.cellState.owner && oldWidget.isLast == widget.isLast) return;
     _pop = widget.isLast && oldWidget.cellState.owner == null && widget.cellState.owner != null;
   }
 

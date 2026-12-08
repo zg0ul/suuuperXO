@@ -5,7 +5,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/board_theme.dart';
-import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -268,8 +267,6 @@ class ShopScreen extends HookConsumerWidget {
                 ],
               ),
             ),
-
-            const BottomNavWidget(active: NavTab.shop),
           ],
         ),
       ),

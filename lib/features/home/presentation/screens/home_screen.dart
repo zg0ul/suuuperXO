@@ -10,7 +10,6 @@ import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
-import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
 import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
 import 'package:suuuperxo/shared/widgets/pill_widget.dart';
@@ -133,8 +132,6 @@ class HomeScreen extends HookConsumerWidget {
                     ),
                   ),
                 ),
-
-                const BottomNavWidget(active: NavTab.home),
               ],
             ),
           ),
