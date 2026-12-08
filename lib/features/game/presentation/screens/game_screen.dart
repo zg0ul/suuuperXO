@@ -14,6 +14,7 @@ import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 import 'package:suuuperxo/shared/widgets/app_btn.dart';
 import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
 import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
@@ -67,10 +68,11 @@ class GameScreen extends HookConsumerWidget {
       return t.cancel;
     }, [gameState.currentPlayer, isSpeed, gameState.result]);
 
-    // Win overlay delay
+    // Win overlay waits for the macro line to draw and be read.
     useEffect(() {
       if (gameState.result != GameResult.inProgress) {
-        final t = Timer(const Duration(milliseconds: 600), () => showWin.value = true);
+        final hold = gameState.result == GameResult.tied ? drawHold : winLineHold;
+        final t = Timer(hold, () => showWin.value = true);
         return t.cancel;
       }
       return null;
