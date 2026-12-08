@@ -13,6 +13,10 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - **UI:** ✅ dark neon identity, design tokens (`AppSpacing`/`AppTypography`), ARB l10n (English only). 🟡 Home still shows placeholder modes (Wild, Tournament) and a fake rating (1,240). Shop and stats are partly placeholder.
 - **Not started:** ads, purchases, analytics, crash reporting, invite links, puzzles, ranked.
 
+## Branches
+
+`dev` → dev flavor, integration branch (feature branches merge here once tested). `staging` → what testers get (promote from `dev`). `main` → production (promote from `staging` only).
+
 ## Phase 0: staging readiness
 
 - ✅ dev/staging/prod flavors on Android and iOS, separate app IDs and names ([environments.md](environments.md))
@@ -49,7 +53,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 ## Phase 3+
 
-Ranked Elo and matchmaking, daily puzzles (verified with exact search), XP and achievements, async matches, Blitz, Chaos (Free Move and Redirect only at first), cosmetics, seasons and tournaments. See the product brief. These stay ⬜ until playtest data justifies them.
+Ranked Elo and matchmaking, daily puzzles (verified with exact search), XP and achievements, async matches, Blitz, Chaos (Free Move and Redirect only at first), cosmetics, seasons and tournaments, richer Stats (win streak, average game length, recent-form chart, computed from match history). See the product brief. These stay ⬜ until playtest data justifies them.
 
 ## Open decisions: the new brief vs. the 2026-12-05 launch spec
 
