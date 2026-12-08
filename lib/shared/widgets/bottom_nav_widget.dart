@@ -13,9 +13,9 @@ import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 part 'bottom_nav_widget_parts/nav_item.dart';
 part 'bottom_nav_widget_parts/play_item.dart';
 
-enum NavTab { home, stats, play, shop, settings }
+enum NavTab { home, stats, play, locker, settings }
 
-/// Five-slot game navigation bar: Home, Stats, a raised yellow PLAY sticker, Shop, Settings.
+/// Five-slot game navigation bar: Home, Stats, a raised yellow PLAY sticker, Locker, Settings.
 class BottomNavWidget extends ConsumerWidget {
   final NavTab active;
 
@@ -73,7 +73,7 @@ class BottomNavWidget extends ConsumerWidget {
                     onTap: () => go(NavTab.play, () => context.go('/modes'), haptic: false),
                   ),
                 ),
-                side(NavTab.shop, l10n.shop, Icons.shopping_bag_rounded, () => context.go('/shop')),
+                side(NavTab.locker, l10n.locker, Icons.lock_rounded, () => context.go('/locker')),
                 side(NavTab.settings, l10n.settings, Icons.settings_rounded, () => context.go('/settings')),
               ],
             ),

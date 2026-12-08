@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/app/nav_shell.dart';
 import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/app/room_route.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
@@ -13,7 +15,8 @@ import 'package:suuuperxo/features/rooms/presentation/screens/play_together_scre
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
-import 'package:suuuperxo/features/shop/presentation/screens/shop_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/stats/presentation/screens/stats_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
@@ -44,6 +47,13 @@ final appRouter = GoRouter(
         return GameScreen(params: params);
       },
     ),
+    GoRoute(
+      path: LockerItemRoute.path,
+      name: LockerItemRoute.name,
+      // A stale or hand-typed id lands back on the Locker instead of an empty screen.
+      redirect: (_, state) => cosmeticById(state.pathParameters[LockerItemRoute.itemId] ?? '') == null ? '/locker' : null,
+      builder: (_, state) => LockerItemScreen(itemId: state.pathParameters[LockerItemRoute.itemId]!),
+    ),
     // Branch order must match NavTab's declaration order.
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => NavShell(active: NavTab.values[shell.currentIndex], child: shell),
@@ -58,7 +68,7 @@ final appRouter = GoRouter(
           routes: [GoRoute(path: '/modes', builder: (_, _) => const ModeScreen())],
         ),
         StatefulShellBranch(
-          routes: [GoRoute(path: '/shop', builder: (_, _) => const ShopScreen())],
+          routes: [GoRoute(path: '/locker', builder: (_, _) => const LockerScreen())],
         ),
         StatefulShellBranch(
           routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen())],
