@@ -2,10 +2,8 @@ part of '../stats_screen.dart';
 
 class _MatchRow extends StatelessWidget {
   final MatchSummary match;
-  final Color xColor;
-  final Color oColor;
 
-  const _MatchRow({required this.match, required this.xColor, required this.oColor});
+  const _MatchRow({required this.match});
 
   String _opponent(AppLocalizations l10n) => switch (match.bot) {
     null => match.online ? l10n.onlineFriend : l10n.sameDevice,
@@ -19,54 +17,46 @@ class _MatchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final (label, resultColor) = switch (match.outcome) {
-      MatchOutcome.win => (l10n.winAbbreviation, xColor),
-      MatchOutcome.loss => (l10n.lossAbbreviation, oColor),
-      MatchOutcome.draw => (l10n.drawAbbreviation, AppTheme.textSecondary),
+      MatchOutcome.win => (l10n.resultWin, AppTheme.teal),
+      MatchOutcome.loss => (l10n.resultLoss, AppTheme.pink),
+      MatchOutcome.draw => (l10n.resultDraw, AppTheme.muted),
     };
     final date = DateFormat.MMMd(Localizations.localeOf(context).toString()).format(match.completedAt);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppTheme.border)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _opponent(l10n),
-                  style: GoogleFonts.spaceGrotesk(
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppTypography.bodySmall,
-                    color: AppTheme.textPrimary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(AppSpacing.s18)),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(color: resultColor, shape: BoxShape.circle),
+              child: const SizedBox.square(dimension: AppSpacing.s10),
+            ),
+            const SizedBox(width: AppSpacing.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _opponent(l10n),
+                    style: AppTypography.style(AppTypography.bodyLarge, weight: FontWeight.w600, color: Colors.white),
                   ),
-                ),
-                Text(
-                  l10n.matchDetails(match.moveCount, date),
-                  style: GoogleFonts.spaceGrotesk(fontSize: AppTypography.labelSmall, color: AppTheme.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s10, vertical: AppSpacing.s4),
-            decoration: BoxDecoration(
-              color: resultColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              label,
-              style: GoogleFonts.jetBrainsMono(
-                fontWeight: FontWeight.w700,
-                fontSize: AppTypography.body,
-                color: resultColor,
+                  Text(
+                    l10n.matchDetails(match.moveCount, date),
+                    style: AppTypography.style(AppTypography.labelSmall, color: AppTheme.muted),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.s8),
+            Text(
+              label,
+              style: AppTypography.style(AppTypography.bodyLarge, weight: FontWeight.w700, color: resultColor),
+            ),
+          ],
+        ),
       ),
     );
   }

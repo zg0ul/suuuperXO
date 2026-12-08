@@ -13,7 +13,7 @@ class NavShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppTheme.bg,
+      color: AppTheme.canvas,
       child: Column(
         children: [
           // The bar owns the bottom inset, so tab screens must not pad for it again.

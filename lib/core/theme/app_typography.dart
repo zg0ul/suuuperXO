@@ -1,4 +1,28 @@
+import 'package:flutter/painting.dart';
+
 abstract final class AppTypography {
+  /// Bundled Fredoka (assets/fonts/fredoka), weights 500/600/700. Nothing is fetched at runtime.
+  static const family = 'Fredoka';
+
+  /// The one way to build a Fredoka style from a size token.
+  static TextStyle style(
+    double size, {
+    FontWeight weight = FontWeight.w500,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+  }) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
+
+  static const display = 40.0;
+  static const buttonLarge = 26.0;
+  static const metric = 36.0;
   static const micro = 8.0;
   static const badge = 9.0;
   static const caption = 10.0;
