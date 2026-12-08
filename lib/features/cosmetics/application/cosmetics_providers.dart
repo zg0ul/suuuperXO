@@ -1,0 +1,101 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
+
+final entitlementsProvider = Provider<EntitlementService>((ref) => const LocalEntitlements());
+
+/// Equipped cosmetic id per category.
+typedef Loadout = Map<CosmeticCategory, String>;
+
+typedef MarkColors = ({Color x, Color o});
+
+class LoadoutNotifier extends Notifier<Loadout> {
+  static const _prefix = 'loadout.';
+  // Written by the pre-cosmetics settings; read once to migrate.
+  static const _legacyThemeKey = 'settings.boardTheme';
+
+  late final _prefs = ref.read(sharedPreferencesProvider);
+
+  bool _equippable(CosmeticDefinition? def, {CosmeticCategory? category}) =>
+      def != null &&
+      (category == null || def.category == category) &&
+      def.availability == Availability.available &&
+      ref.read(entitlementsProvider).owns(def.id);
+
+  @override
+  Loadout build() {
+    // Same tolerance as AppSettingsNotifier: unreadable storage means defaults, never a crash.
+    Object? read(String key) {
+      try {
+        return _prefs.get(key);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // One-time migration: a pre-cosmetics theme choice fills the board slot only if that slot was never stored,
+    // and is persisted at once so it survives later equips of other categories.
+    final boardKey = '$_prefix${CosmeticCategory.boardTheme.name}';
+    if (read(boardKey) == null) {
+      final legacy = _legacyThemeId(read(_legacyThemeKey));
+      if (legacy != null && _equippable(cosmeticById(legacy), category: CosmeticCategory.boardTheme)) {
+        unawaited(_prefs.setString(boardKey, legacy).then((_) => _prefs.remove(_legacyThemeKey)));
+        return _resolve(read, override: legacy);
+      }
+    }
+    return _resolve(read);
+  }
+
+  Loadout _resolve(Object? Function(String) read, {String? override}) {
+    final loadout = <CosmeticCategory, String>{};
+    for (final entry in defaultCosmeticIds.entries) {
+      final stored = entry.key == CosmeticCategory.boardTheme && override != null
+          ? override
+          : read('$_prefix${entry.key.name}');
+      loadout[entry.key] = stored is String && _equippable(cosmeticById(stored), category: entry.key)
+          ? stored
+          : entry.value;
+    }
+    return loadout;
+  }
+
+  /// `forest` -> `board.forest`, `neonArcade` -> `board.neon_arcade`.
+  static String? _legacyThemeId(Object? raw) =>
+      raw is String ? 'board.${raw.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}')}' : null;
+
+  /// Returns false (and changes nothing) for unknown, unowned, unavailable or wrong-category ids.
+  bool equip(String id, {CosmeticCategory? category}) {
+    final def = cosmeticById(id);
+    if (!_equippable(def, category: category)) return false;
+    state = {...state, def!.category: id};
+    unawaited(_prefs.setString('$_prefix${def.category.name}', id));
+    if (def.category == CosmeticCategory.boardTheme) ref.read(appAnalyticsProvider).themeApplied(id);
+    return true;
+  }
+}
+
+final loadoutProvider = NotifierProvider<LoadoutNotifier, Loadout>(LoadoutNotifier.new);
+
+final equippedBoardThemeProvider = Provider<BoardThemeDefinition>(
+  (ref) => boardThemeById(ref.watch(loadoutProvider)[CosmeticCategory.boardTheme]),
+);
+
+/// X/O colours for every mark and accent; comes from the equipped board theme.
+final markColorsProvider = Provider<MarkColors>((ref) {
+  final t = ref.watch(equippedBoardThemeProvider);
+  return (x: t.x, o: t.o);
+});
+
+final equippedSymbolStyleProvider = Provider<String>(
+  (ref) => ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.symbolStyle]!)),
+);
+
+final equippedPlacementProvider = Provider<String>(
+  (ref) => ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.placementAnimation]!)),
+);

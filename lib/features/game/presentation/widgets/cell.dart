@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
-
-part 'cell_parts/x_shape_widget.dart';
-part 'cell_parts/o_shape_widget.dart';
 
 class CellWidget extends ConsumerStatefulWidget {
   final CellState cellState;
@@ -34,6 +33,8 @@ class CellWidget extends ConsumerStatefulWidget {
 class _CellWidgetState extends ConsumerState<CellWidget> {
   // True only after this cell went empty -> marked as the latest move, so restored marks stay static.
   bool _pop = false;
+  // Snapshotted when the mark lands: a later loadout change must not swap (and so replay) the running effect.
+  String? _placement;
 
   @override
   void didUpdateWidget(CellWidget oldWidget) {
@@ -41,13 +42,14 @@ class _CellWidgetState extends ConsumerState<CellWidget> {
     // Unrelated rebuilds (timers, command receipts) must not cut a running pop short.
     if (oldWidget.cellState.owner == widget.cellState.owner && oldWidget.isLast == widget.isLast) return;
     _pop = widget.isLast && oldWidget.cellState.owner == null && widget.cellState.owner != null;
+    if (_pop) _placement = ref.read(equippedPlacementProvider);
   }
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(appSettingsProvider);
-    final xColor = settings.xColor;
-    final oColor = settings.oColor;
+    final marks = ref.watch(markColorsProvider);
+    final xColor = marks.x;
+    final oColor = marks.o;
     final owner = widget.cellState.owner;
     final tappable = owner == null && widget.onTap != null;
 
@@ -78,12 +80,24 @@ class _CellWidgetState extends ConsumerState<CellWidget> {
     final size = widget.cellSize * 0.55;
     final strokeWidth = widget.cellSize * 0.12;
 
-    final symbol = owner == Player.playerOne
-        ? XShapeWidget(color: color, size: size, strokeWidth: strokeWidth)
-        : OShapeWidget(color: color, size: size, strokeWidth: strokeWidth);
+    // ponytail: online rooms draw both marks with the LOCAL player's style/theme; opponent cosmetics sync later.
+    final symbol = SymbolView(
+      player: owner,
+      styleId: ref.watch(equippedSymbolStyleProvider),
+      color: color,
+      size: size,
+      strokeWidth: strokeWidth,
+    );
 
     if (_pop && !MediaQuery.disableAnimationsOf(context)) {
-      return symbol.animate().scale(begin: const Offset(0.4, 0.4), duration: 220.ms, curve: Curves.easeOutBack);
+      final fx = symbol.animate();
+      return switch (_placement) {
+        CosmeticIds.placeStamp =>
+          fx
+              .scale(begin: const Offset(1.4, 1.4), duration: 140.ms, curve: Curves.easeIn)
+              .rotate(begin: -0.03, end: 0, duration: 140.ms, curve: Curves.easeOut),
+        _ => fx.scale(begin: const Offset(0.4, 0.4), duration: 220.ms, curve: Curves.easeOutBack),
+      };
     }
     return symbol;
   }

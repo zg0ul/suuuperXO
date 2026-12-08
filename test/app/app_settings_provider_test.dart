@@ -1,9 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
-import 'package:suuuperxo/core/theme/board_theme.dart';
 
 Future<ProviderContainer> containerWith(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
@@ -22,8 +20,6 @@ void main() {
       (s.sfx, s.music, s.haptics, s.showHints, s.roundedBoards),
       (d.sfx, d.music, d.haptics, d.showHints, d.roundedBoards),
     );
-    expect(s.boardTheme, d.boardTheme);
-    expect(s.xColor, d.xColor);
   });
 
   test('every setting survives a restart (new container over the same prefs)', () async {
@@ -40,10 +36,7 @@ void main() {
       ..toggleRounded()
       ..toggleSfx()
       ..toggleMusic()
-      ..toggleHaptics()
-      ..applyTheme(BoardTheme.forest)
-      ..setXColor(const Color(0xFF123456))
-      ..setOColor(const Color(0xFF654321));
+      ..toggleHaptics();
 
     final s = make().read(appSettingsProvider);
     expect(s.showHints, !d.showHints);
@@ -51,23 +44,13 @@ void main() {
     expect(s.sfx, !d.sfx);
     expect(s.music, !d.music);
     expect(s.haptics, !d.haptics);
-    expect(s.boardTheme, BoardTheme.forest);
-    expect(s.xColor, const Color(0xFF123456));
-    expect(s.oColor, const Color(0xFF654321));
   });
 
   test('corrupt or unknown stored values fall back to defaults', () async {
-    final s = (await containerWith({
-      'settings.xColor': 'not-an-int',
-      'settings.sfx': 'yes',
-      'settings.haptics': 7,
-      'settings.boardTheme': 'removedTheme',
-      'settings.music': true,
-    })).read(appSettingsProvider);
-    expect(s.xColor, d.xColor);
+    final s = (await containerWith({'settings.sfx': 'yes', 'settings.haptics': 7, 'settings.music': true}))
+        .read(appSettingsProvider);
     expect(s.sfx, d.sfx);
     expect(s.haptics, d.haptics);
-    expect(s.boardTheme, d.boardTheme);
     expect(s.music, true); // valid keys still load
   });
 

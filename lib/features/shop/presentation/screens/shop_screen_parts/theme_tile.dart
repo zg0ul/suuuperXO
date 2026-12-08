@@ -1,7 +1,7 @@
 part of '../shop_screen.dart';
 
 class _ThemeTile extends StatelessWidget {
-  final BoardTheme theme;
+  final BoardThemeDefinition theme;
   final bool equipped;
   final VoidCallback onTap;
 
@@ -37,7 +37,7 @@ class _ThemeTile extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      theme.label(context.l10n),
+                      theme.name(context.l10n),
                       style: GoogleFonts.spaceGrotesk(
                         fontWeight: FontWeight.w600,
                         fontSize: AppTypography.label,

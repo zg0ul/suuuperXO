@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -22,9 +22,9 @@ class StatsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(onlineResultsSyncProvider);
-    final settings = ref.watch(appSettingsProvider);
-    final xColor = settings.xColor;
-    final oColor = settings.oColor;
+    final marks = ref.watch(markColorsProvider);
+    final xColor = marks.x;
+    final oColor = marks.o;
     final matches = ref.watch(matchHistoryProvider).value ?? const <MatchSummary>[];
     final wins = matches.where((m) => m.outcome == MatchOutcome.win).length;
     final losses = matches.where((m) => m.outcome == MatchOutcome.loss).length;
@@ -60,7 +60,9 @@ class StatsScreen extends ConsumerWidget {
                   : ListView(
                       padding: const EdgeInsets.all(AppSpacing.s20),
                       children: [
-                        Center(child: _WinRing(pct: winRate, color: xColor)),
+                        Center(
+                          child: _WinRing(pct: winRate, color: xColor),
+                        ),
                         const SizedBox(height: AppSpacing.s24),
                         GridView.count(
                           shrinkWrap: true,
@@ -70,7 +72,11 @@ class StatsScreen extends ConsumerWidget {
                           crossAxisSpacing: AppSpacing.s10,
                           mainAxisSpacing: AppSpacing.s10,
                           children: [
-                            _StatCard(label: context.l10n.gamesPlayed, val: matches.length, color: AppTheme.textPrimary),
+                            _StatCard(
+                              label: context.l10n.gamesPlayed,
+                              val: matches.length,
+                              color: AppTheme.textPrimary,
+                            ),
                             _StatCard(label: context.l10n.wins, val: wins, color: xColor),
                             _StatCard(label: context.l10n.losses, val: losses, color: oColor),
                             _StatCard(label: context.l10n.draws, val: draws, color: AppTheme.textSecondary),
