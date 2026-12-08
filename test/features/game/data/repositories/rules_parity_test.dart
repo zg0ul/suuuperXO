@@ -46,13 +46,7 @@ GameState _fromWire(Map<String, dynamic> wire) {
     return BoardState(
       cells: List<CellState>.generate(9, (cell) {
         final owner = cells[board * 9 + cell];
-        return CellState(
-          owner: owner == 'X'
-              ? Player.playerOne
-              : owner == 'O'
-              ? Player.playerTwo
-              : null,
-        );
+        return CellState(owner: owner == 'X' ? Player.playerOne : owner == 'O' ? Player.playerTwo : null);
       }),
       status: status,
     );
@@ -76,29 +70,17 @@ GameState _fromWire(Map<String, dynamic> wire) {
 }
 
 Map<String, dynamic> _toWire(GameState state, int boardIndex, int cellIndex) {
-  final cells = state.boards
-      .expand(
-        (board) => board.cells.map((cell) {
-          return cell.owner == Player.playerOne
-              ? 'X'
-              : cell.owner == Player.playerTwo
-              ? 'O'
-              : null;
-        }),
-      )
-      .toList();
+  final cells = state.boards.expand((board) => board.cells.map((cell) {
+        return cell.owner == Player.playerOne ? 'X' : cell.owner == Player.playerTwo ? 'O' : null;
+      })).toList();
   return {
     'cells': cells,
-    'boards': state.boards
-        .map(
-          (board) => switch (board.status) {
-            BoardStatus.wonByPlayerOne => 'X',
-            BoardStatus.wonByPlayerTwo => 'O',
-            BoardStatus.tied => 'draw',
-            BoardStatus.active => 'open',
-          },
-        )
-        .toList(),
+    'boards': state.boards.map((board) => switch (board.status) {
+          BoardStatus.wonByPlayerOne => 'X',
+          BoardStatus.wonByPlayerTwo => 'O',
+          BoardStatus.tied => 'draw',
+          BoardStatus.active => 'open',
+        }).toList(),
     'turn': state.currentPlayer == Player.playerOne ? 'X' : 'O',
     'nextBoard': state.nextBoardIndex,
     'winner': switch (state.result) {
