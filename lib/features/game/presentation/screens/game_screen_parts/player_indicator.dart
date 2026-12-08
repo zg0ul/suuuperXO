@@ -1,59 +1,62 @@
 part of '../game_screen.dart';
 
+/// One side of the match header: mascot (with the side's badge), name and a status line. The side to move is
+/// emphasised and the other dimmed.
 class _PlayerIndicator extends StatelessWidget {
   final String name;
-  final int avatarSeed;
-  final Color color;
+  final String characterId;
+  final CharacterState characterState;
+  final Player side;
   final bool active;
-  final String symbol;
-  final bool reverse;
+  final String status;
 
   const _PlayerIndicator({
     required this.name,
-    required this.avatarSeed,
-    required this.color,
+    required this.characterId,
+    required this.characterState,
+    required this.side,
     required this.active,
-    required this.symbol,
-    required this.reverse,
+    required this.status,
   });
 
   @override
   Widget build(BuildContext context) {
-    final nameWidget = Column(
+    final reverse = side == Player.playerTwo;
+    final texts = Column(
       crossAxisAlignment: reverse ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           name,
-          style: GoogleFonts.spaceGrotesk(
-            fontWeight: FontWeight.w600,
-            fontSize: AppTypography.bodySmall,
-            color: AppTheme.textPrimary,
-          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
+          style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w700, color: Colors.white),
         ),
         Text(
-          symbol,
-          style: GoogleFonts.spaceGrotesk(
-            fontWeight: FontWeight.w700,
-            fontSize: AppTypography.labelSmall,
-            color: color,
+          status,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.style(
+            AppTypography.label,
+            weight: FontWeight.w600,
+            color: active ? AppTheme.yellow : AppTheme.muted,
           ),
         ),
       ],
     );
+    final mascot = CharacterView(characterId: characterId, state: characterState, size: 48, side: side);
 
-    final avatar = AvatarWidget(seed: avatarSeed, size: 36, showRing: active, ringColor: color);
-
-    return AnimatedOpacity(
-      opacity: active ? 1.0 : 0.4,
-      duration: const Duration(milliseconds: 300),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: reverse
-            ? [nameWidget, const SizedBox(width: AppSpacing.s8), avatar]
-            : [avatar, const SizedBox(width: AppSpacing.s8), nameWidget],
+    return Semantics(
+      container: true,
+      label: '$name, $status',
+      excludeSemantics: true,
+      child: AnimatedOpacity(
+        opacity: active ? 1.0 : 0.55,
+        duration: const Duration(milliseconds: 300),
+        child: Row(
+          spacing: AppSpacing.s8,
+          children: reverse ? [Expanded(child: texts), mascot] : [mascot, Expanded(child: texts)],
+        ),
       ),
     );
   }

@@ -17,6 +17,7 @@ import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.da
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 double _contrast(Color a, Color b) {
@@ -70,13 +71,13 @@ void main() {
         expect(_contrast(Color.alphaBlend(t.activeBorder, bg), bg), greaterThanOrEqualTo(3), reason: '${t.id} border');
         expect(_contrast(active, bg), greaterThanOrEqualTo(1.15), reason: '${t.id} active tint');
         for (final mark in [t.x, t.o]) {
-          // Board, active board, 15% last-move highlight on each (CellWidget), and the 28% won-board fill.
+          // Board, active board, 15% last-move highlight on each (CellWidget), and the solid won-board tile.
           final layers = {
             'board': bg,
             'active': active,
             'last on board': Color.alphaBlend(mark.withValues(alpha: 0.15), bg),
             'last on active': Color.alphaBlend(mark.withValues(alpha: 0.15), active),
-            'won fill': Color.alphaBlend(mark.withValues(alpha: 0.28), bg),
+            'won fill': wonTileFill(bg, mark),
           };
           layers.forEach((name, layer) {
             expect(_contrast(mark, layer), greaterThanOrEqualTo(3), reason: '${t.id} $mark on $name');

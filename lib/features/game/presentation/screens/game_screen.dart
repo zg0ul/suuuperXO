@@ -1,41 +1,41 @@
 import 'dart:async';
-import 'dart:math';
 
-import 'package:suuuperxo/features/ads/interstitial_controller.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match_recap.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
-import 'package:suuuperxo/shared/widgets/app_btn.dart';
-import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
-import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
-import 'package:suuuperxo/core/theme/app_spacing.dart';
-import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
+part 'game_screen_parts/menu_modal.dart';
 part 'game_screen_parts/player_indicator.dart';
 part 'game_screen_parts/speed_timer.dart';
-part 'game_screen_parts/menu_modal.dart';
-part 'game_screen_parts/win_overlay.dart';
-part 'game_screen_parts/stat_chip.dart';
 
 String _playerName(BuildContext context, GameParams params, Player player) => switch (player) {
-  Player.playerOne => params.p1Name ?? context.l10n.playerNumber(1),
+  Player.playerOne => params.p1Name ?? (params.vsBot ? context.l10n.you : context.l10n.playerNumber(1)),
   Player.playerTwo => params.p2Name ?? (params.vsBot ? context.l10n.bot : context.l10n.playerNumber(2)),
 };
-
-int _movesPlayed(GameState g) => g.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length);
 
 /// The mover may pick any open board (no constraint, or sent to a finished board), after the opening move.
 bool _isFreeMove(GameState g, int moves) =>
@@ -50,22 +50,30 @@ class GameScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final gameState = ref.watch(gameControllerProvider);
     final controller = ref.read(gameControllerProvider.notifier);
-    final marks = ref.watch(markColorsProvider);
     final showMenu = useState(false);
     final showWin = useState(false);
     final timer = useState(15);
 
-    final xColor = marks.x;
-    final oColor = marks.o;
     final isSpeed = params.mode == GameMode.speed;
 
-    final moves = _movesPlayed(gameState);
+    final moves = movesPlayed(gameState);
     final inProgress = gameState.result == GameResult.inProgress;
     final showTimer = isSpeed && inProgress && !controller.isBotTurn;
 
-    final curColor = gameState.currentPlayer == Player.playerOne ? xColor : oColor;
+    // Player one wears the equipped mascot; the other side gets the fixed "other" one.
+    final myCharacter = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+    final theirCharacter = opponentCharacterFor(myCharacter);
+    final p1Moves = gameState.currentPlayer == Player.playerOne && inProgress;
+    final p2Moves = gameState.currentPlayer == Player.playerTwo && inProgress;
+
+    String status(bool moving, {required bool isBot}) => !moving
+        ? l10n.turnUpNext
+        : isBot
+        ? l10n.turnThinking
+        : l10n.turnYours;
 
     // Speed timer: only the mover's clock runs (not while the bot thinks); expiry loses the game.
     useEffect(() {
@@ -81,7 +89,7 @@ class GameScreen extends HookConsumerWidget {
       return t.cancel;
     }, [gameState.currentPlayer, showTimer, moves, controller.matchId]);
 
-    // Win overlay waits for the macro line to draw and be read.
+    // Result waits for the macro line to draw and be read.
     useEffect(() {
       if (gameState.result != GameResult.inProgress) {
         ref.read(interstitialControllerProvider).onMatchFinished();
@@ -95,60 +103,44 @@ class GameScreen extends HookConsumerWidget {
     final canUndo = controller.canUndo;
 
     return Scaffold(
-      backgroundColor: AppTheme.bg,
+      backgroundColor: AppTheme.canvas,
       body: Stack(
         children: [
-          const MetaBgWidget(opacity: 0.03),
           SafeArea(
             child: Column(
               children: [
-                // Top bar
+                // Header: both players, with the clock (Speed) or the turn count between them.
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s4),
                   child: Row(
+                    spacing: AppSpacing.s8,
                     children: [
-                      _PlayerIndicator(
-                        name: _playerName(context, params, Player.playerOne),
-                        avatarSeed: params.p1Avatar,
-                        color: xColor,
-                        active: gameState.currentPlayer == Player.playerOne,
-                        symbol: 'X',
-                        reverse: false,
-                      ),
                       Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (showTimer)
-                              _SpeedTimer(timer: timer.value, color: curColor)
-                            else
-                              Text(
-                                context.l10n.matchTurn(inProgress ? moves + 1 : moves),
-                                style: GoogleFonts.jetBrainsMono(
-                                  fontSize: AppTypography.labelSmall,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            const SizedBox(height: AppSpacing.s4),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: curColor,
-                                boxShadow: [BoxShadow(color: curColor.withValues(alpha: 0.6), blurRadius: 8)],
-                              ),
-                            ),
-                          ],
+                        child: _PlayerIndicator(
+                          name: _playerName(context, params, Player.playerOne),
+                          characterId: myCharacter,
+                          characterState: CharacterState.idle,
+                          side: Player.playerOne,
+                          active: p1Moves,
+                          status: status(p1Moves, isBot: false),
                         ),
                       ),
-                      _PlayerIndicator(
-                        name: _playerName(context, params, Player.playerTwo),
-                        avatarSeed: params.p2Avatar,
-                        color: oColor,
-                        active: gameState.currentPlayer == Player.playerTwo,
-                        symbol: 'O',
-                        reverse: true,
+                      if (showTimer)
+                        _SpeedTimer(timer: timer.value)
+                      else
+                        Text(
+                          l10n.matchTurn(inProgress ? moves + 1 : moves),
+                          style: AppTypography.style(AppTypography.label, weight: FontWeight.w600, color: AppTheme.muted),
+                        ),
+                      Expanded(
+                        child: _PlayerIndicator(
+                          name: _playerName(context, params, Player.playerTwo),
+                          characterId: theirCharacter,
+                          characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
+                          side: Player.playerTwo,
+                          active: p2Moves,
+                          status: status(p2Moves, isBot: params.vsBot),
+                        ),
                       ),
                     ],
                   ),
@@ -156,70 +148,62 @@ class GameScreen extends HookConsumerWidget {
 
                 // Free-move hint (fixed height so the board does not jump)
                 SizedBox(
-                  height: AppSpacing.s20,
-                  child: _isFreeMove(gameState, moves)
-                      ? Text(
-                          context.l10n.freeMoveHint,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: AppTypography.bodySmall,
-                            color: AppTheme.textSecondary,
-                          ),
-                        )
-                      : null,
+                  height: AppSpacing.s40,
+                  child: Center(
+                    child: _isFreeMove(gameState, moves)
+                        ? FittedBox(fit: BoxFit.scaleDown, child: SpeechBubble(text: l10n.freeMoveHint))
+                        : null,
+                  ),
                 ),
 
-                // Board
+                // Board: the hero. Chrome stays above and below it.
                 Expanded(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.s8),
-                      child: MetaBoardWidget(
-                        game: gameState,
-                        lastMove: controller.lastMove,
-                        onMove: controller.isBotTurn ? null : controller.makeMove,
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppSpacing.s16),
+                        child: MetaBoardWidget(
+                          game: gameState,
+                          lastMove: controller.lastMove,
+                          onMove: controller.isBotTurn ? null : controller.makeMove,
+                        ),
                       ),
                     ),
                   ),
                 ),
 
-                // Bottom controls
-                if (gameState.result == GameResult.inProgress)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s10, AppSpacing.s20, AppSpacing.s16),
+                // Bottom controls; kept in the layout after the game ends so the board does not resize.
+                Visibility(
+                  visible: inProgress,
+                  maintainSize: true,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
                     child: Row(
+                      spacing: AppSpacing.s12,
                       children: [
-                        TextButton(
-                          onPressed: canUndo ? controller.undoMove : null,
-                          child: Text(
-                            context.l10n.undoMove,
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: AppTypography.bodySmall,
-                              color: canUndo ? AppTheme.textSecondary : AppTheme.textSecondary.withValues(alpha: 0.3),
-                            ),
+                        Expanded(
+                          child: StickerButton(
+                            label: l10n.undo,
+                            onPressed: canUndo ? controller.undoMove : null,
+                            variant: StickerVariant.secondary,
+                            size: StickerSize.medium,
                           ),
                         ),
-                        const Spacer(),
-                        GestureDetector(
-                          onTap: () => showMenu.value = true,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
-                            decoration: BoxDecoration(
-                              color: AppTheme.surface,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppTheme.border),
-                            ),
-                            child: Text(
-                              context.l10n.menu,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: AppTypography.bodySmall,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
+                        Expanded(
+                          child: StickerButton(
+                            label: l10n.menu,
+                            onPressed: () => showMenu.value = true,
+                            variant: StickerVariant.accent,
+                            size: StickerSize.medium,
                           ),
                         ),
                       ],
                     ),
                   ),
+                ),
               ],
             ),
           ),
@@ -236,28 +220,62 @@ class GameScreen extends HookConsumerWidget {
               onQuit: () => context.go('/home'),
             ),
 
-          // Win overlay
-          if (showWin.value && gameState.result != GameResult.inProgress)
-            _WinOverlay(
-              gameState: gameState,
-              params: params,
-              timedOut: controller.timedOut,
-              xColor: xColor,
-              oColor: oColor,
-              // The ad (if the cap allows one) plays before the next game starts, so no Speed clock runs under it.
-              onPlayAgain: () async {
-                await ref.read(interstitialControllerProvider).maybeShowAtBreak();
-                if (!context.mounted) return;
-                controller.resetGame();
-                showWin.value = false;
-              },
-              onMenu: () async {
-                await ref.read(interstitialControllerProvider).maybeShowAtBreak();
-                if (context.mounted) context.go('/home');
-              },
-            ),
+          // Result
+          if (showWin.value && !inProgress) _result(context, ref, controller, showWin, gameState, myCharacter, theirCharacter),
         ],
       ),
+    );
+  }
+
+  Widget _result(
+    BuildContext context,
+    WidgetRef ref,
+    GameController controller,
+    ValueNotifier<bool> showWin,
+    GameState gameState,
+    String myCharacter,
+    String theirCharacter,
+  ) {
+    final l10n = context.l10n;
+    final recap = recapMatch(gameState, bot: params.vsBot ? params.difficulty : null, timedOut: controller.timedOut);
+    final winner = recap.winner;
+    final winnerIsYou = params.vsBot && winner == Player.playerOne;
+    final copy = matchResultCopy(
+      l10n,
+      recap,
+      winnerName: winnerIsYou ? l10n.you : _playerName(context, params, winner ?? Player.playerOne),
+      winnerIsYou: winnerIsYou,
+    );
+
+    // Winner celebrates (big), loser slumps; a draw leaves both surprised. A loss to the bot is a quiet screen.
+    final celebrate = winner != null && !(params.vsBot && winner == Player.playerTwo);
+    ResultMascot mascot(Player side) {
+      final id = side == Player.playerOne ? myCharacter : theirCharacter;
+      if (winner == null) return (characterId: id, state: CharacterState.surprised, side: side, size: 120);
+      final won = winner == side;
+      final size = celebrate ? (won ? 168.0 : 84.0) : 120.0;
+      return (characterId: id, state: won ? CharacterState.victory : CharacterState.defeat, side: side, size: size);
+    }
+
+    return MatchResultView(
+      celebrate: celebrate,
+      background: !celebrate ? AppTheme.canvas : (winner == Player.playerOne ? AppTheme.teal : AppTheme.pink),
+      headline: copy.headline,
+      subline: copy.subline,
+      left: mascot(Player.playerOne),
+      right: mascot(Player.playerTwo),
+      bubble: celebrate ? null : l10n.resultRematchBubble,
+      // The ad (if the cap allows one) plays before the next game starts, so no Speed clock runs under it.
+      onPlayAgain: () async {
+        await ref.read(interstitialControllerProvider).maybeShowAtBreak();
+        if (!context.mounted) return;
+        controller.resetGame();
+        showWin.value = false;
+      },
+      onMenu: () async {
+        await ref.read(interstitialControllerProvider).maybeShowAtBreak();
+        if (context.mounted) context.go('/home');
+      },
     );
   }
 }
