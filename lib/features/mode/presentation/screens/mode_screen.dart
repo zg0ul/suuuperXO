@@ -25,28 +25,12 @@ class ModeScreen extends ConsumerWidget {
         label: context.l10n.classic,
         icon: Icons.grid_4x4_outlined,
         desc: context.l10n.classicDescription,
-        soon: false,
       ),
       _ModeData(
         mode: GameMode.speed,
         label: context.l10n.speed,
         icon: Icons.timer_outlined,
         desc: context.l10n.speedDescription,
-        soon: false,
-      ),
-      _ModeData(
-        mode: GameMode.wild,
-        label: context.l10n.wild,
-        icon: Icons.bolt_outlined,
-        desc: context.l10n.wildDescription,
-        soon: false,
-      ),
-      _ModeData(
-        mode: GameMode.tournament,
-        label: context.l10n.tournament,
-        icon: Icons.emoji_events_outlined,
-        desc: context.l10n.tournamentDescription,
-        soon: true,
       ),
     ];
 
@@ -98,11 +82,11 @@ class ModeScreen extends ConsumerWidget {
                       mainAxisSpacing: AppSpacing.s12,
                       children: modes.map((m) {
                         return GestureDetector(
-                          onTap: m.soon ? null : () => context.go('/setup', extra: SetupParams(mode: m.mode)),
+                          onTap: () => context.go('/setup', extra: SetupParams(mode: m.mode)),
                           child: Stack(
                             children: [
                               AnimatedOpacity(
-                                opacity: m.soon ? 0.5 : 1.0,
+                                opacity: 1.0,
                                 duration: const Duration(milliseconds: 200),
                                 child: Container(
                                   padding: const EdgeInsets.fromLTRB(
@@ -150,31 +134,6 @@ class ModeScreen extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                              if (m.soon)
-                                Positioned(
-                                  top: 10,
-                                  right: 10,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.s8,
-                                      vertical: AppSpacing.s3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.amber.withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: AppTheme.amber.withValues(alpha: 0.33)),
-                                    ),
-                                    child: Text(
-                                      context.l10n.comingSoon,
-                                      style: GoogleFonts.spaceGrotesk(
-                                        fontSize: AppTypography.badge,
-                                        color: AppTheme.amber,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: AppTypography.badgeTracking,
-                                      ),
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
                         );
@@ -198,13 +157,6 @@ class _ModeData {
   final String label;
   final IconData icon;
   final String desc;
-  final bool soon;
 
-  const _ModeData({
-    required this.mode,
-    required this.label,
-    required this.icon,
-    required this.desc,
-    required this.soon,
-  });
+  const _ModeData({required this.mode, required this.label, required this.icon, required this.desc});
 }

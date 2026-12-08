@@ -1,41 +1,56 @@
 part of '../bottom_nav_widget.dart';
 
+const _navAnimation = Duration(milliseconds: 200);
+
+Duration _navDuration(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : _navAnimation;
+
 class _NavItem extends StatelessWidget {
   final String label;
+  final IconData icon;
   final bool active;
   final Color color;
-  final Widget Function(Color) icon;
   final VoidCallback onTap;
 
   const _NavItem({
     required this.label,
+    required this.icon,
     required this.active,
     required this.color,
-    required this.icon,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final c = active ? color : Colors.white.withValues(alpha: 0.3);
-    return Expanded(
+    final duration = _navDuration(context);
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        child: TweenAnimationBuilder<Color?>(
+          tween: ColorTween(end: active ? color : Colors.white.withValues(alpha: 0.35)),
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          builder: (context, c, _) => Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              icon(c),
-              const SizedBox(height: AppSpacing.s4),
+              Icon(icon, color: c, size: 24),
+              const SizedBox(height: AppSpacing.s2),
               Text(
                 label,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: AppTypography.caption,
-                  color: c,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                ),
+                style: GoogleFonts.spaceGrotesk(fontSize: AppTypography.caption, color: c, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: AppSpacing.s4),
+              AnimatedContainer(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                width: active ? AppSpacing.s16 : AppSpacing.none,
+                height: AppSpacing.s3,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppSpacing.s2)),
               ),
             ],
           ),

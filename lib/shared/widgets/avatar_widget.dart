@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 class AvatarWidget extends StatelessWidget {
@@ -7,13 +8,7 @@ class AvatarWidget extends StatelessWidget {
   final bool showRing;
   final Color? ringColor;
 
-  const AvatarWidget({
-    super.key,
-    required this.seed,
-    this.size = 40,
-    this.showRing = false,
-    this.ringColor,
-  });
+  const AvatarWidget({super.key, required this.seed, this.size = 40, this.showRing = false, this.ringColor});
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +20,7 @@ class AvatarWidget extends StatelessWidget {
           ? BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: ringColor ?? Colors.white, width: 2),
-              boxShadow: [
-                BoxShadow(color: (ringColor ?? Colors.white).withValues(alpha: 0.2), blurRadius: 8),
-              ],
+              boxShadow: [BoxShadow(color: (ringColor ?? Colors.white).withValues(alpha: 0.2), blurRadius: 8)],
             )
           : null,
       child: CustomPaint(
@@ -101,7 +94,9 @@ class _AvatarPainter extends CustomPainter {
         final sq = r * 0.45;
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromCenter(center: center, width: sq * 2, height: sq * 2), const Radius.circular(3)),
+            Rect.fromCenter(center: center, width: sq * 2, height: sq * 2),
+            const Radius.circular(3),
+          ),
           strokePaint,
         );
         canvas.drawRect(
@@ -126,10 +121,8 @@ class _AvatarPainter extends CustomPainter {
           ..color = accent
           ..strokeWidth = size.width * 0.065
           ..strokeCap = StrokeCap.round;
-        canvas.drawLine(
-            Offset(center.dx - lp, center.dy - lp), Offset(center.dx + lp, center.dy + lp), linePaint);
-        canvas.drawLine(
-            Offset(center.dx + lp, center.dy - lp), Offset(center.dx - lp, center.dy + lp), linePaint);
+        canvas.drawLine(Offset(center.dx - lp, center.dy - lp), Offset(center.dx + lp, center.dy + lp), linePaint);
+        canvas.drawLine(Offset(center.dx + lp, center.dy - lp), Offset(center.dx - lp, center.dy + lp), linePaint);
         break;
       case 5: // Concentric circles
         canvas.drawCircle(center, r * 0.45, strokePaint);

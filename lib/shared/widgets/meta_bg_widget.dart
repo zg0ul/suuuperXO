@@ -9,10 +9,7 @@ class MetaBgWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: opacity,
-      child: CustomPaint(
-        painter: _MetaBgPainter(),
-        child: const SizedBox.expand(),
-      ),
+      child: CustomPaint(painter: _MetaBgPainter(), child: const SizedBox.expand()),
     );
   }
 }

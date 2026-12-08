@@ -33,8 +33,6 @@ class HomeScreen extends HookConsumerWidget {
     final modes = [
       (mode: GameMode.classic, label: context.l10n.classic, dimmed: false),
       (mode: GameMode.speed, label: context.l10n.speed, dimmed: false),
-      (mode: GameMode.wild, label: context.l10n.wild, dimmed: false),
-      (mode: GameMode.tournament, label: context.l10n.tournament, dimmed: true),
     ];
 
     return Scaffold(
@@ -63,33 +61,7 @@ class HomeScreen extends HookConsumerWidget {
                               color: AppTheme.textPrimary,
                             ),
                           ),
-                          Row(
-                            children: [
-                              const Icon(Icons.star, color: AppTheme.amber, size: 12),
-                              const SizedBox(width: AppSpacing.s4),
-                              Text(
-                                context.l10n.countValue(1240),
-                                style: GoogleFonts.jetBrainsMono(
-                                  fontSize: AppTypography.labelSmall,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
-                      ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () => context.go('/settings'),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.settings_outlined, color: AppTheme.textSecondary, size: 18),
-                        ),
                       ),
                     ],
                   ),

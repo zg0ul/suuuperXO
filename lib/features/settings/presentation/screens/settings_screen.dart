@@ -7,6 +7,7 @@ import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/board_theme.dart';
 import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
+import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -84,6 +85,12 @@ class SettingsScreen extends HookConsumerWidget {
                             label: context.l10n.music,
                             value: settings.music,
                             onChanged: (_) => notifier.toggleMusic(),
+                            color: xColor,
+                          ),
+                          _Toggle(
+                            label: context.l10n.haptics,
+                            value: settings.haptics,
+                            onChanged: (_) => notifier.toggleHaptics(),
                             color: xColor,
                             last: true,
                           ),
@@ -289,6 +296,7 @@ class SettingsScreen extends HookConsumerWidget {
                     ],
                   ),
                 ),
+                const BottomNavWidget(active: NavTab.settings),
               ],
             ),
           ),
