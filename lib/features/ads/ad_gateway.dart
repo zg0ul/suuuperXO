@@ -28,7 +28,12 @@ class AdMobGateway implements AdGateway {
         updated.complete,
         (error) => updated.completeError(error.message),
       );
-      await updated.future;
+      try {
+        await updated.future;
+      } catch (e) {
+        // Google's guidance: a failed update may still allow ads from previously stored consent.
+        debugPrint('Ads: consent update failed: $e');
+      }
       final shown = Completer<void>();
       await ConsentForm.loadAndShowConsentFormIfRequired((_) => shown.complete());
       await shown.future;
@@ -69,15 +74,20 @@ class _Loaded implements LoadedInterstitial {
     _ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         unawaited(ad.dispose());
-        done.complete();
+        if (!done.isCompleted) done.complete();
       },
       onAdFailedToShowFullScreenContent: (ad, e) {
         debugPrint('Ads: interstitial show failed: ${e.message}');
         unawaited(ad.dispose());
-        done.complete();
+        if (!done.isCompleted) done.complete();
       },
     );
-    unawaited(_ad.show());
+    unawaited(
+      _ad.show().catchError((Object e) {
+        debugPrint('Ads: interstitial show threw: $e');
+        if (!done.isCompleted) done.complete();
+      }),
+    );
     return done.future;
   }
 }

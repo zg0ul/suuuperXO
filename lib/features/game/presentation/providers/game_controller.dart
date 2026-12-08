@@ -124,6 +124,9 @@ class GameController extends _$GameController {
     if (ref.mounted) ref.invalidate(matchHistoryProvider);
   }
 
+  /// Changes on every new game (start, restart, play again).
+  String get matchId => _matchId;
+
   bool get canUndo => _moveHistory.isNotEmpty && !_timedOut;
 
   ({int boardIdx, int cellIdx})? get lastMove => canUndo ? _moveHistory.last : null;

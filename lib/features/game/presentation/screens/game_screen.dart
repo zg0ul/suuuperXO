@@ -79,7 +79,7 @@ class GameScreen extends HookConsumerWidget {
         }
       });
       return t.cancel;
-    }, [gameState.currentPlayer, showTimer, moves]);
+    }, [gameState.currentPlayer, showTimer, moves, controller.matchId]);
 
     // Win overlay waits for the macro line to draw and be read.
     useEffect(() {

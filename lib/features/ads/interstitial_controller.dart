@@ -46,7 +46,7 @@ class InterstitialController {
   LoadedInterstitial? _ready;
   bool _enabled = false;
   bool _loading = false;
-  bool _showing = false;
+  Future<void>? _inFlight;
 
   /// Consent + SDK init + first preload. Safe to call unawaited; never throws.
   Future<void> init() async {
@@ -66,9 +66,12 @@ class InterstitialController {
   void onMatchFinished() => _matchesSinceLastAd++;
 
   /// Call at a natural break (player leaves the result or starts the next match). Never mid-match.
-  Future<void> maybeShowAtBreak() async {
+  /// Concurrent callers (a double-tap) await the same ad instead of slipping past it.
+  Future<void> maybeShowAtBreak() => _inFlight ??= _showAtBreak().whenComplete(() => _inFlight = null);
+
+  Future<void> _showAtBreak() async {
     final ad = _ready;
-    if (!_enabled || _showing) return;
+    if (!_enabled) return;
     if (ad == null) {
       // A failed or expired preload is retried at the next break instead of disabling ads for the session.
       unawaited(_preload());
@@ -82,14 +85,12 @@ class InterstitialController {
     )) {
       return;
     }
-    _showing = true;
     _ready = null;
     try {
       await ad.show();
     } catch (e) {
       debugPrint('Ads: show failed: $e');
     } finally {
-      _showing = false;
       _matchesSinceLastAd = 0;
       _lastShown = now();
     }

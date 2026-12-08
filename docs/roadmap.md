@@ -34,7 +34,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Removed fake Home/Mode content (Wild, Tournament, fake rating)
 - ✅ Placeholders removed: Settings (colour-blind, Google sign-in, Rate/Privacy/Contact, theme picker, unwired sound/music/hints toggles), Shop coin economy (themes free during testing, Remove Ads "Coming soon"), Stats sample data
 - ✅ Settings persisted (SharedPreferences); onboarding only on first launch
-- ✅ Stats from real local history: games vs the bot (same-device games not counted). ⬜ Online results in Stats
+- ✅ Stats from real local history: games vs the bot and online rooms (same-device games not counted). ⬜ Online results that finish while the app is closed (reconcile server `players/{uid}/results`, use server completion time); dedup survives the 100-entry cap
 - ⬜ Sound effects/music (toggles return with audio), move hints
 - ✅ Bottom nav: Home · Stats · raised Play (3×3 brand mark) · Shop · Settings, persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add Puzzles/Ranked tabs when they ship. Play label aligned with side labels
 - ✅ Board accessibility: per-cell and per-board screen-reader labels; semantic tap plays the move

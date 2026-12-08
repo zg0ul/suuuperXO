@@ -123,6 +123,18 @@ void main() {
       expect(g.ads.first.shown, 1);
     });
 
+    test('a double-tap awaits the same ad instead of slipping past it', () async {
+      final g = _Gateway();
+      final c = make(g);
+      await c.init();
+      matches(c, 3);
+      final first = c.maybeShowAtBreak();
+      final second = c.maybeShowAtBreak();
+      expect(identical(first, second), isTrue);
+      await Future.wait([first, second]);
+      expect(g.ads.first.shown, 1);
+    });
+
     test('disabled config never loads', () async {
       final g = _Gateway();
       final c = make(g, cfg: null);

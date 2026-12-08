@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart' show GameMode;
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
@@ -104,7 +105,7 @@ class RoomController extends Notifier<RoomViewState> {
     if (update.snapshot.revision < (_latest?.revision ?? 0)) return;
     _latest = update.snapshot;
     _fresh = !update.fromCache;
-    unawaited(_recordFinishedMatch(update.snapshot.match));
+    unawaited(_recordFinishedMatch(update.snapshot));
     if (_fresh && update.snapshot.phase == RoomPhase.closed && _client.activeRoomId == _roomId) {
       unawaited(_clearActiveRoom());
     }
@@ -128,7 +129,8 @@ class RoomController extends Notifier<RoomViewState> {
 
   /// Records this seat's result in Stats. recordOnce is idempotent per match id, so stream re-emits,
   /// cached snapshots and reopening the room never duplicate or re-date it; a rematch has a new id.
-  Future<void> _recordFinishedMatch(RoomMatch? match) async {
+  Future<void> _recordFinishedMatch(RoomSnapshot room) async {
+    final match = room.match;
     final outcome = match?.outcome;
     if (match == null || outcome == null || outcome.reason == MatchEndReason.expired) return;
     if (_client.uid != match.xUid && _client.uid != match.oUid) return;
@@ -145,7 +147,8 @@ class RoomController extends Notifier<RoomViewState> {
             stats.MatchSummary(
               matchId: match.id,
               completedAt: DateTime.now(),
-              mode: match.game.mode,
+              // The wire match always decodes as Classic; the room's turn clock is the real mode.
+              mode: room.turnSeconds == null ? GameMode.classic : GameMode.speed,
               bot: null,
               outcome: result,
               moveCount: match.game.boards.fold(0, (n, b) => n + b.cells.where((c) => c.owner != null).length),
