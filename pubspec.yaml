@@ -76,6 +76,7 @@ flutter:
 
   assets:
     - assets/google_fonts/
+    - assets/fonts/fredoka/OFL.txt
 
   fonts:
     - family: Fredoka

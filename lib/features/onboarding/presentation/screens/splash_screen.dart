@@ -27,7 +27,7 @@ class SplashScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final phase = useState<int>(-1); // -1=splash, 0/1/2=slides
-    final marks = ref.watch(markColorsProvider);
+    final marks = ref.watch(accentColorsProvider);
     final xColor = marks.x;
     final oColor = marks.o;
 

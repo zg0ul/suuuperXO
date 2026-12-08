@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
@@ -85,6 +86,16 @@ void main() {
         }
       }
     });
+  });
+
+  test('every board theme keeps chrome accents readable (>=3:1) on every dark app surface', () {
+    for (final t in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
+      for (final surface in [AppTheme.bg, AppTheme.canvas, AppTheme.card, AppTheme.cardRaised]) {
+        expect(_contrast(t.accentX, surface), greaterThanOrEqualTo(3), reason: '${t.id} accent X on $surface');
+        expect(_contrast(t.accentO, surface), greaterThanOrEqualTo(3), reason: '${t.id} accent O on $surface');
+      }
+      expect(_contrast(t.accentX, t.accentO), greaterThan(1.3), reason: '${t.id} accent X vs O');
+    }
   });
 
   test('LocalEntitlements owns free items, and match-gated ones once their count is met', () {

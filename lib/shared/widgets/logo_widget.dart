@@ -14,7 +14,7 @@ class LogoWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(markColorsProvider);
+    final marks = ref.watch(accentColorsProvider);
 
     final (:title, :mark) = switch (size) {
       LogoSize.sm => AppTypography.wordmarkSmall,

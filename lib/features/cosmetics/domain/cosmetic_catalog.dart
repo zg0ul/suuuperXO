@@ -33,6 +33,8 @@ const cosmeticCatalog = <CosmeticDefinition>[
     ink: Color(0xFF1B2440),
     activeFill: Color(0x66FFB347),
     activeBorder: Color(0xFFB45309),
+    chromeX: Color(0xFF3B82F6),
+    chromeO: Color(0xFFFB923C),
   ),
   BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), x: Color(0xFF22C55E), o: Color(0xFFF06A10)),
   BoardThemeDefinition(id: 'board.neon_arcade', preview: Color(0xFF0A0A1A), x: Color(0xFF00FFFF), o: Color(0xFFFF00FF)),
