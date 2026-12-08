@@ -35,17 +35,19 @@ class LockerItemCard extends StatelessWidget {
       onTap: () => context.pushNamed(LockerItemRoute.name, pathParameters: {LockerItemRoute.itemId: item.id}),
       child: Column(
         children: [
-          LockerStatusTags(item: item, status: status),
-          const SizedBox(height: AppSpacing.s12),
-          Stack(
-            alignment: Alignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Opacity(
-                opacity: locked ? _lockedArtOpacity : 1,
-                child: LockerItemArt(item: item),
+              if (locked) const Icon(Icons.lock_rounded, color: AppTheme.muted, size: AppSpacing.s20),
+              Expanded(
+                child: LockerStatusTags(item: item, status: status),
               ),
-              if (locked) const Icon(Icons.lock_rounded, color: AppTheme.muted, size: AppSpacing.s28),
             ],
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          Opacity(
+            opacity: locked ? _lockedArtOpacity : 1,
+            child: LockerItemArt(item: item),
           ),
           const SizedBox(height: AppSpacing.s8),
           Text(

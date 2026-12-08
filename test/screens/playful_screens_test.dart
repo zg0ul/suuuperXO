@@ -137,9 +137,14 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 Future<void> _tapLabel(WidgetTester tester, String label) async {
+  // The tab row scrolls horizontally, so a chip (Effects) can start off screen.
+  await tester.ensureVisible(find.text(label).first);
+  await tester.pump();
   await tester.tap(find.text(label).first);
-  await tester.pump(const Duration(milliseconds: 600));
-  await tester.pump(const Duration(milliseconds: 600));
+  // Entry animations (placement demos) start on the first frame, so run a few frames to let them finish.
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 600));
+  }
 }
 
 void main() {
@@ -173,7 +178,10 @@ void main() {
           final board = find.byKey(const ValueKey('shot'));
           final origin = tester.getTopLeft(board);
           await tester.tapAt(origin + const Offset(120, 330));
-          await tester.pump(const Duration(milliseconds: 600));
+          // The first pump only starts the pop animation; the later ones let it run to its end.
+          for (var i = 0; i < 3; i++) {
+            await tester.pump(const Duration(milliseconds: 300));
+          }
         } else {
           await _tapLabel(tester, mode);
         }
