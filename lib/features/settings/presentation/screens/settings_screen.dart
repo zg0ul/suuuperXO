@@ -52,37 +52,13 @@ class SettingsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s16),
                     children: [
                       _Section(
-                        title: context.l10n.sound,
+                        title: context.l10n.gameplay,
                         children: [
-                          _Toggle(
-                            label: context.l10n.soundEffects,
-                            value: settings.sfx,
-                            onChanged: (_) => notifier.toggleSfx(),
-                            color: xColor,
-                          ),
-                          _Toggle(
-                            label: context.l10n.music,
-                            value: settings.music,
-                            onChanged: (_) => notifier.toggleMusic(),
-                            color: xColor,
-                          ),
+                          // ponytail: sound/music/hint toggles return when audio and hints exist.
                           _Toggle(
                             label: context.l10n.haptics,
                             value: settings.haptics,
                             onChanged: (_) => notifier.toggleHaptics(),
-                            color: xColor,
-                            last: true,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.s8),
-                      _Section(
-                        title: context.l10n.gameplay,
-                        children: [
-                          _Toggle(
-                            label: context.l10n.showValidMoveHints,
-                            value: settings.showHints,
-                            onChanged: (_) => notifier.toggleHints(),
                             color: xColor,
                           ),
                           _Toggle(

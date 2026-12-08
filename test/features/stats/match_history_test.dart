@@ -72,13 +72,20 @@ void main() {
       addTearDown(container.dispose);
     });
 
-    test('records one summary per finished same-device game', () async {
+    test('does not record same-device games', () async {
       container.read(gameControllerProvider.notifier).startGame();
       play(container);
       await settle();
+      expect(await MatchHistoryStore().load(), isEmpty);
+    });
+
+    test('records bot games with their difficulty and outcome', () async {
+      container.read(gameControllerProvider.notifier).startGame(bot: BotDifficulty.easy);
+      play(container); // bot replies arrive stale, so this drives both sides synchronously
+      await settle();
       final list = await MatchHistoryStore().load();
       expect(list, hasLength(1));
-      expect(list.single.bot, isNull);
+      expect(list.single.bot, BotDifficulty.easy);
       expect(list.single.moveCount, greaterThan(8));
       final expected = switch (container.read(gameControllerProvider).result) {
         GameResult.wonByPlayerOne => MatchOutcome.win,
@@ -88,17 +95,8 @@ void main() {
       expect(list.single.outcome, expected);
     });
 
-    test('records bot games with their difficulty', () async {
-      container.read(gameControllerProvider.notifier).startGame(bot: BotDifficulty.easy);
-      play(container); // bot replies arrive stale, so this drives both sides synchronously
-      await settle();
-      final list = await MatchHistoryStore().load();
-      expect(list, hasLength(1));
-      expect(list.single.bot, BotDifficulty.easy);
-    });
-
     test('does not record on mid-game undo', () async {
-      final ctrl = container.read(gameControllerProvider.notifier)..startGame();
+      final ctrl = container.read(gameControllerProvider.notifier)..startGame(bot: BotDifficulty.easy);
       play(container, stopAfter: 3);
       ctrl.undoMove();
       await settle();
@@ -106,22 +104,21 @@ void main() {
     });
 
     test('undo after finish removes the summary; finishing again records exactly one', () async {
-      final ctrl = container.read(gameControllerProvider.notifier)..startGame();
+      final ctrl = container.read(gameControllerProvider.notifier)..startGame(bot: BotDifficulty.easy);
       play(container);
       await settle();
-      final last = ctrl.lastMove!;
       ctrl.undoMove();
       await settle();
       expect(await MatchHistoryStore().load(), isEmpty);
-      ctrl.makeMove(last.boardIdx, last.cellIdx);
+      play(container);
       await settle();
       expect(await MatchHistoryStore().load(), hasLength(1));
     });
 
     test('a new game gets a new matchId', () async {
-      final ctrl = container.read(gameControllerProvider.notifier)..startGame();
+      final ctrl = container.read(gameControllerProvider.notifier)..startGame(bot: BotDifficulty.easy);
       play(container);
-      ctrl.startGame();
+      ctrl.startGame(bot: BotDifficulty.easy);
       play(container);
       await settle();
       expect(await MatchHistoryStore().load(), hasLength(2));

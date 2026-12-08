@@ -85,6 +85,8 @@ class GameController extends _$GameController {
   }
 
   Future<void> _recordResult() async {
+    // Stats are the player's record vs the bot; a same-device game has no single "you" to credit.
+    if (_bot == null) return;
     final outcome = switch (state.result) {
       GameResult.wonByPlayerOne => MatchOutcome.win,
       GameResult.wonByPlayerTwo => MatchOutcome.loss,
