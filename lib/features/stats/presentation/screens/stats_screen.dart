@@ -1,16 +1,20 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
-import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
+import 'package:suuuperxo/features/stats/domain/match_summary.dart';
+import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 part 'stats_screen_parts/win_ring.dart';
 part 'stats_screen_parts/stat_card.dart';
 part 'stats_screen_parts/match_row.dart';
+part 'stats_screen_parts/empty_stats.dart';
 
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
@@ -20,24 +24,17 @@ class StatsScreen extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final xColor = settings.xColor;
     final oColor = settings.oColor;
-
-    const stats = (played: 47, wins: 31, losses: 16, streak: 4, boards: 203, avgTurns: 28);
-    final winRate = (stats.wins / stats.played * 100).round();
-    const history = [1, 0, 1, 1, 0, 1, 1, 1, 0, 1]; // 1=win, 0=loss
-    final matches = [
-      (name: context.l10n.botHard, won: true, turns: 24, date: context.l10n.today),
-      (name: context.l10n.alexK, won: false, turns: 31, date: context.l10n.yesterday),
-      (name: context.l10n.botMedium, won: true, turns: 19, date: context.l10n.apr21),
-      (name: context.l10n.samP, won: true, turns: 27, date: context.l10n.apr20),
-      (name: context.l10n.botImpossible, won: false, turns: 38, date: context.l10n.apr19),
-    ];
+    final matches = ref.watch(matchHistoryProvider).value ?? const <MatchSummary>[];
+    final wins = matches.where((m) => m.outcome == MatchOutcome.win).length;
+    final losses = matches.where((m) => m.outcome == MatchOutcome.loss).length;
+    final draws = matches.length - wins - losses;
+    final winRate = matches.isEmpty ? 0 : (wins / matches.length * 100).round();
 
     return Scaffold(
       backgroundColor: AppTheme.bg,
       body: SafeArea(
         child: Column(
           children: [
-            // Header
             Container(
               padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s16),
               decoration: const BoxDecoration(
@@ -56,143 +53,42 @@ class StatsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.s20),
-                children: [
-                  // Profile + win ring
-                  Row(
-                    children: [
-                      AvatarWidget(seed: 2, size: 60, showRing: true, ringColor: xColor),
-                      const SizedBox(width: AppSpacing.s20),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              child: matches.isEmpty
+                  ? const _EmptyStats()
+                  : ListView(
+                      padding: const EdgeInsets.all(AppSpacing.s20),
+                      children: [
+                        Center(child: _WinRing(pct: winRate, color: xColor)),
+                        const SizedBox(height: AppSpacing.s24),
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 2,
+                          childAspectRatio: 1.6,
+                          crossAxisSpacing: AppSpacing.s10,
+                          mainAxisSpacing: AppSpacing.s10,
                           children: [
-                            Text(
-                              context.l10n.playerOne,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontWeight: FontWeight.w700,
-                                fontSize: AppTypography.title,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: AppSpacing.s2),
-                            Text(
-                              context.l10n.strategistLevel8,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: AppTypography.label,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
+                            _StatCard(label: context.l10n.gamesPlayed, val: matches.length, color: AppTheme.textPrimary),
+                            _StatCard(label: context.l10n.wins, val: wins, color: xColor),
+                            _StatCard(label: context.l10n.losses, val: losses, color: oColor),
+                            _StatCard(label: context.l10n.draws, val: draws, color: AppTheme.textSecondary),
                           ],
                         ),
-                      ),
-                      _WinRing(pct: winRate, color: xColor),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s24),
-
-                  // Stats grid
-                  GridView.count(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.6,
-                    crossAxisSpacing: AppSpacing.s10,
-                    mainAxisSpacing: AppSpacing.s10,
-                    children: [
-                      _StatCard(label: context.l10n.gamesPlayed, val: stats.played, color: AppTheme.textPrimary),
-                      _StatCard(label: context.l10n.wins, val: stats.wins, color: xColor),
-                      _StatCard(label: context.l10n.losses, val: stats.losses, color: oColor),
-                      _StatCard(label: context.l10n.winStreak, val: stats.streak, color: AppTheme.amber),
-                      _StatCard(label: context.l10n.boardsCaptured, val: stats.boards, color: AppTheme.textPrimary),
-                      _StatCard(label: context.l10n.avgTurns, val: stats.avgTurns, color: AppTheme.textPrimary),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.s24),
-
-                  // Win/loss chart
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
-                    decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(14)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                        const SizedBox(height: AppSpacing.s24),
                         Text(
-                          context.l10n.last10Games,
+                          context.l10n.recentMatches,
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: AppTypography.label,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.s12),
-                        SizedBox(
-                          height: AppSpacing.s48,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              for (final r in history)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s3),
-                                    child: FractionallySizedBox(
-                                      alignment: Alignment.bottomCenter,
-                                      heightFactor: r == 1 ? 1.0 : 0.6,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: (r == 1 ? xColor : oColor).withValues(alpha: 0.8),
-                                          borderRadius: BorderRadius.circular(4),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.s6),
-                        Row(
-                          children: [
-                            Text(
-                              context.l10n.tenGamesAgo,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: AppTypography.badge,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              context.l10n.latest,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: AppTypography.badge,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
+                        const SizedBox(height: AppSpacing.s10),
+                        // ponytail: store keeps 100; the list shows the latest 20
+                        for (final m in matches.take(20)) _MatchRow(match: m, xColor: xColor, oColor: oColor),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.s20),
-
-                  // Recent matches
-                  Text(
-                    context.l10n.recentMatches,
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: AppTypography.label,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.s10),
-                  for (int i = 0; i < matches.length; i++) ...[
-                    _MatchRow(match: matches[i], avatarSeed: i + 1, xColor: xColor, oColor: oColor),
-                  ],
-                ],
-              ),
             ),
           ],
         ),

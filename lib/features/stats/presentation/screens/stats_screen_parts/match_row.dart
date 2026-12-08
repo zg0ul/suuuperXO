@@ -1,17 +1,29 @@
 part of '../stats_screen.dart';
 
 class _MatchRow extends StatelessWidget {
-  final ({String name, bool won, int turns, String date}) match;
-  final int avatarSeed;
+  final MatchSummary match;
   final Color xColor;
   final Color oColor;
 
-  const _MatchRow({required this.match, required this.avatarSeed, required this.xColor, required this.oColor});
+  const _MatchRow({required this.match, required this.xColor, required this.oColor});
+
+  String _opponent(AppLocalizations l10n) => switch (match.bot) {
+    null => l10n.sameDevice,
+    BotDifficulty.easy => l10n.botEasy,
+    BotDifficulty.medium => l10n.botMedium,
+    BotDifficulty.hard => l10n.botHard,
+    BotDifficulty.impossible => l10n.botImpossible,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final isWin = match.won;
-    final resultColor = isWin ? xColor : oColor;
+    final l10n = context.l10n;
+    final (label, resultColor) = switch (match.outcome) {
+      MatchOutcome.win => (l10n.winAbbreviation, xColor),
+      MatchOutcome.loss => (l10n.lossAbbreviation, oColor),
+      MatchOutcome.draw => (l10n.drawAbbreviation, AppTheme.textSecondary),
+    };
+    final date = DateFormat.MMMd(Localizations.localeOf(context).toString()).format(match.completedAt);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
@@ -20,14 +32,12 @@ class _MatchRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AvatarWidget(seed: avatarSeed, size: 34),
-          const SizedBox(width: AppSpacing.s12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  match.name,
+                  _opponent(l10n),
                   style: GoogleFonts.spaceGrotesk(
                     fontWeight: FontWeight.w600,
                     fontSize: AppTypography.bodySmall,
@@ -35,7 +45,7 @@ class _MatchRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  context.l10n.matchDetails(match.turns, match.date),
+                  l10n.matchDetails(match.moveCount, date),
                   style: GoogleFonts.spaceGrotesk(fontSize: AppTypography.labelSmall, color: AppTheme.textSecondary),
                 ),
               ],
@@ -48,7 +58,7 @@ class _MatchRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              isWin ? context.l10n.winAbbreviation : context.l10n.lossAbbreviation,
+              label,
               style: GoogleFonts.jetBrainsMono(
                 fontWeight: FontWeight.w700,
                 fontSize: AppTypography.body,
