@@ -4,8 +4,8 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 const _allStates = {...CharacterState.values};
 
 const cosmeticCatalog = <CosmeticDefinition>[
-  CosmeticDefinition(id: 'character.exo', category: CosmeticCategory.character, supportedStates: _allStates),
-  CosmeticDefinition(id: 'character.ola', category: CosmeticCategory.character, supportedStates: _allStates),
+  CosmeticDefinition(id: CosmeticIds.characterExo, category: CosmeticCategory.character, supportedStates: _allStates),
+  CosmeticDefinition(id: CosmeticIds.characterOla, category: CosmeticCategory.character, supportedStates: _allStates),
   CosmeticDefinition(id: 'symbol.neon', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.chunky', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.doodle', category: CosmeticCategory.symbolStyle),
@@ -49,7 +49,7 @@ const cosmeticCatalog = <CosmeticDefinition>[
 
 /// Equipped when nothing valid is stored. Categories without items have no default.
 const defaultCosmeticIds = <CosmeticCategory, String>{
-  CosmeticCategory.character: 'character.exo',
+  CosmeticCategory.character: CosmeticIds.characterExo,
   CosmeticCategory.symbolStyle: 'symbol.neon',
   CosmeticCategory.boardTheme: 'board.default_dark',
   CosmeticCategory.placementAnimation: 'place.pop',
@@ -77,6 +77,8 @@ BoardThemeDefinition boardThemeById(String? id) {
 
 /// Ids the presentation layer switches on.
 abstract final class CosmeticIds {
+  static const characterExo = 'character.exo';
+  static const characterOla = 'character.ola';
   static const symbolChunky = 'symbol.chunky';
   static const symbolDoodle = 'symbol.doodle';
   static const placeStamp = 'place.stamp';

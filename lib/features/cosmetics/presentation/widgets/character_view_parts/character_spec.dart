@@ -26,7 +26,7 @@ class _CharacterSpec {
   final double mouthScale;
 }
 
-const _fallbackId = CharacterIds.exo;
+const _fallbackId = CosmeticIds.characterExo;
 
 final _specs = <String, _CharacterSpec>{
   _fallbackId: _CharacterSpec(
@@ -37,7 +37,7 @@ final _specs = <String, _CharacterSpec>{
     tilt: -8 * math.pi / 180,
     mouthScale: 1,
   ),
-  CharacterIds.ola: _CharacterSpec(
+  CosmeticIds.characterOla: _CharacterSpec(
     name: (l10n) => l10n.characterOla,
     color: const Color(0xFFFF6B9D),
     cornerRadius: 0.5,

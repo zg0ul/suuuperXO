@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
+import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+
+export 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+
 enum CosmeticCategory {
   character,
   symbolStyle,
@@ -15,8 +19,6 @@ enum CosmeticCategory {
 enum Rarity { common, rare, epic, legendary }
 
 enum Availability { available, comingSoon, retired }
-
-enum CharacterState { idle, thinking, surprised, happy, victory, defeat }
 
 /// How an item is obtained. Only [Free] is satisfiable today; the rest let a locked item explain itself.
 sealed class UnlockCondition {
