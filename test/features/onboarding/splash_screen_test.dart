@@ -5,17 +5,29 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:suuuperxo/l10n/generated/app_localizations_en.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
+class _CountingAnalytics extends NoopAnalytics {
+  _CountingAnalytics();
+  int completed = 0;
+
+  @override
+  void onboardingComplete() => completed++;
+}
+
 void main() {
+  final analytics = _CountingAnalytics();
+  setUp(() => analytics.completed = 0);
+
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   Future<(SharedPreferences, ProviderContainer)> pumpSplash(WidgetTester tester, Map<String, Object> prefs) async {
     SharedPreferences.setMockInitialValues(prefs);
     final sp = await SharedPreferences.getInstance();
-    final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(sp)]);
+    final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(sp), appAnalyticsProvider.overrideWithValue(analytics)]);
     addTearDown(container.dispose);
     final router = GoRouter(
       initialLocation: '/splash',
@@ -42,7 +54,7 @@ void main() {
     return (sp, container);
   }
 
-  testWidgets('first launch shows the slides; skipping marks onboarding done', (tester) async {
+  testWidgets('first launch shows the tutorial; skipping marks onboarding done', (tester) async {
     final (sp, _) = await pumpSplash(tester, {});
     expect(find.text('HOME'), findsNothing);
     final skip = find.text(AppLocalizationsEn().skip);
@@ -52,6 +64,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('HOME'), findsOneWidget);
     expect(sp.getBool(onboardingDoneKey), true);
+    expect(analytics.completed, 1);
+  });
+
+  Future<void> tapCell(WidgetTester tester, int board, int cell) async {
+    await tester.tap(find.byKey(ValueKey('b${board}c$cell')));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  testWidgets('tapping the real cells walks all three steps, wrong taps do not advance', (tester) async {
+    final l10n = AppLocalizationsEn();
+    final (sp, _) = await pumpSplash(tester, {});
+    expect(find.text(l10n.tutorialStep1Prompt), findsOneWidget);
+
+    // Step 1: an inactive board, then a legal-but-wrong cell: nothing advances.
+    await tapCell(tester, 0, 0);
+    expect(find.text(l10n.tutorialStep1Prompt), findsOneWidget);
+    await tapCell(tester, 4, 1);
+    expect(find.text(l10n.tutorialStep1Nudge), findsOneWidget);
+    expect(find.text(l10n.tutorialNext), findsNothing);
+    await tapCell(tester, 4, 5);
+    expect(find.text(l10n.tutorialStep1Won), findsOneWidget);
+
+    // Step 2: the centre cell would send Ola to a finished board, so it is refused.
+    await tester.tap(find.text(l10n.tutorialNext));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(l10n.tutorialStep2Prompt), findsOneWidget);
+    await tapCell(tester, 0, 4);
+    expect(find.text(l10n.tutorialStep2Nudge), findsOneWidget);
+    await tapCell(tester, 0, 1);
+    expect(find.text(l10n.tutorialStep2Thinking(l10n.tutorialPosition('1'))), findsOneWidget);
+    await tapCell(tester, 0, 2); // Ola is thinking: the board is locked
+    await tester.pump(const Duration(seconds: 1));
+
+    // Step 3: Ola answered in cell 8 of board 1, so only board 8 is legal.
+    expect(find.text(l10n.tutorialStep3Prompt(l10n.tutorialPosition('8'))), findsOneWidget);
+    await tapCell(tester, 3, 3);
+    expect(find.text(l10n.tutorialStep3Prompt(l10n.tutorialPosition('8'))), findsOneWidget);
+    await tapCell(tester, 8, 3);
+    expect(find.text(l10n.tutorialFinishPrompt), findsOneWidget);
+    expect(find.text(l10n.tutorialFreeMove), findsOneWidget);
+    expect(sp.getBool(onboardingDoneKey), isNull);
+
+    await tester.tap(find.text(l10n.tutorialLetsPlay));
+    await tester.pumpAndSettle();
+    expect(find.text('HOME'), findsOneWidget);
+    expect(sp.getBool(onboardingDoneKey), true);
+    expect(analytics.completed, 1);
   });
 
   testWidgets('later launches go straight from the splash to /home', (tester) async {

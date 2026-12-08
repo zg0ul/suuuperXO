@@ -19,8 +19,6 @@
       }
     }
   },
-  "tutorialCellThree": "Cell 3",
-  "tutorialBoardThree": "Board 3",
   "routeNotFound": "Route not found: {route}",
   "@routeNotFound": {
     "placeholders": {
@@ -309,14 +307,55 @@
     }
   },
   "ultimateStrategy": "Ultimate Strategy",
-  "tutorialForcedBoardTitle": "Every move sets the\nnext battleground",
-  "tutorialForcedBoardBody": "Playing in cell 3 forces your opponent to board 3. Every decision ripples forward.",
-  "tutorialMetaBoardTitle": "Capture three boards\nin a row to win",
-  "tutorialMetaBoardBody": "Win local boards to control the meta-board. Three in a row takes the match.",
-  "tutorialPracticeTitle": "Simple to learn.\nHard to master.",
+  "tutorialStep1Title": "Win small boards",
+  "tutorialStep1Prompt": "Get three in a row to win a small board. You already have two X's, so try finishing the row!",
+  "tutorialStep1Nudge": "Close! Look at the middle row and finish it.",
+  "tutorialStep1Won": "That board is yours! Now for the twist.",
+  "tutorialStep2Title": "Your move sends me",
+  "tutorialStep2Prompt": "The cell you pick sends me to the matching board. Tap any cell in the glowing board.",
+  "tutorialStep2Nudge": "Not that one for now. Pick any other cell in the glowing board.",
+  "tutorialStep2Thinking": "You played the {position} cell, so I have to play in the {position} board. Let me think...",
+  "@tutorialStep2Thinking": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialStep3Title": "Your turn, follow the rule",
+  "tutorialStep3Prompt": "I played the {position} cell, so you go to the {position} board. Pick any cell there.",
+  "@tutorialStep3Prompt": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialFinishTitle": "Now win the game",
+  "tutorialFinishPrompt": "Win three small boards in a row to win the game!",
+  "tutorialFreeMove": "Free move: if you're sent to a finished board, play anywhere.",
+  "tutorialPosition": "{index, select, 0{top left} 1{top} 2{top right} 3{left} 4{center} 5{right} 6{bottom left} 7{bottom} 8{bottom right} other{}}",
+  "@tutorialPosition": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialProgressSemantics": "Step {current} of {total}",
+  "@tutorialProgressSemantics": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "skip": "Skip",
-  "startPlaying": "Start Playing",
-  "tutorialNext": "Next →",
+  "tutorialNext": "Next",
+  "tutorialLetsPlay": "Let's play!",
   "home": "Home",
   "play": "Play",
   "logoWordmark": "Suuuper",
