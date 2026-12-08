@@ -6,6 +6,8 @@ import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/stats/domain/match_summary.dart';
+import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
 part 'game_controller.g.dart';
 
@@ -18,6 +20,9 @@ const botPlayer = Player.playerTwo;
 class GameController extends _$GameController {
   final List<({int boardIdx, int cellIdx})> _moveHistory = [];
   BotDifficulty? _bot;
+  String _matchId = _newMatchId();
+
+  static String _newMatchId() => DateTime.now().microsecondsSinceEpoch.toString();
 
   /// Minimum bot "thinking" time so instant replies don't feel jarring.
   static const _botMinDelay = Duration(milliseconds: 450);
@@ -29,6 +34,7 @@ class GameController extends _$GameController {
 
   void startGame({GameMode mode = GameMode.classic, BotDifficulty? bot}) {
     _bot = bot;
+    _matchId = _newMatchId();
     _moveHistory.clear();
     state = GameState.initial().copyWith(mode: mode);
   }
@@ -43,6 +49,7 @@ class GameController extends _$GameController {
     if (!repo.isValidMove(state, boardIndex, cellIndex)) return;
     _moveHistory.add((boardIdx: boardIndex, cellIdx: cellIndex));
     state = repo.makeMove(state, boardIndex, cellIndex);
+    if (state.result != GameResult.inProgress) unawaited(_recordResult());
     if (isBotTurn) unawaited(_playBotTurn());
   }
 
@@ -60,6 +67,8 @@ class GameController extends _$GameController {
   void undoMove() {
     if (_moveHistory.isEmpty) return;
     final steps = _bot != null && state.currentPlayer != botPlayer && _moveHistory.length >= 2 ? 2 : 1;
+    // Taking back a finished game's last move un-finishes it; it is recorded again if it ends again.
+    if (state.result != GameResult.inProgress) unawaited(_forgetResult());
     _moveHistory.removeRange(_moveHistory.length - steps, _moveHistory.length);
     final repo = ref.read(gameRepositoryProvider);
     var g = GameState.initial().copyWith(mode: state.mode);
@@ -70,8 +79,32 @@ class GameController extends _$GameController {
   }
 
   void resetGame() {
+    _matchId = _newMatchId();
     _moveHistory.clear();
     state = GameState.initial().copyWith(mode: state.mode);
+  }
+
+  Future<void> _recordResult() async {
+    final outcome = switch (state.result) {
+      GameResult.wonByPlayerOne => MatchOutcome.win,
+      GameResult.wonByPlayerTwo => MatchOutcome.loss,
+      _ => MatchOutcome.draw,
+    };
+    final summary = MatchSummary(
+      matchId: _matchId,
+      completedAt: DateTime.now(),
+      mode: state.mode,
+      bot: _bot,
+      outcome: outcome,
+      moveCount: _moveHistory.length,
+    );
+    await ref.read(matchHistoryStoreProvider).record(summary);
+    if (ref.mounted) ref.invalidate(matchHistoryProvider);
+  }
+
+  Future<void> _forgetResult() async {
+    await ref.read(matchHistoryStoreProvider).remove(_matchId);
+    if (ref.mounted) ref.invalidate(matchHistoryProvider);
   }
 
   bool get canUndo => _moveHistory.isNotEmpty;
