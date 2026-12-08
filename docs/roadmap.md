@@ -21,17 +21,20 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Staging release AAB and iOS staging release build compile
 - ⛔ **Owner:** Play Console app plus internal test track, upload first AAB
 - ⛔ **Owner:** App Store Connect app record plus distribution cert, first TestFlight upload
-- ⬜ Two physical devices on different networks: background/reopen, network drop, opponent disconnect, rematch
+- 🟡 Multiplayer resilience (2026-12-08, iOS sim ↔ Android emulator on `suuuperxo-dev`): ✅ resume room after app kill, ✅ rematch (marks swap), ✅ offline input gating + auto-reconnect, ✅ background/foreground. ⬜ Two physical phones on different networks, opponent abandoning mid-match
 - ⬜ Own `suuuperxo-staging` Firebase project (Blaze). Staging shares dev until then.
 - ⬜ Subtle staging icon badge
 
 ## Phase 1: core experience and polish
 
-- ⬜ Remove placeholder Home content (Wild/Tournament chips, fake rating) or wire it to real data
-- ⬜ **Bottom nav redesign.** Today's tabs are Home, Play (modes), Stats and Shop. Puzzles, Ranked and Profile don't exist yet, so they would be placeholder tabs. Proposal: keep 4 tabs with a raised central Play built from the "mini 3×3 grid" mark (concept C), add a selection animation and a light haptic, and hide the nav in matches. Add tabs as features ship.
-- ⬜ Board accessibility. Cells are not in the semantics tree; device automation and VoiceOver can't see them.
-- ⬜ Commit and finish bot difficulties (tests exist in `test/features/game/domain/bot_engine_test.dart`)
-- ⬜ Game feel: placement spring, capture celebration, free-move explanation, haptics, reduced motion
+- ✅ Removed fake Home/Mode content (Wild, Tournament, fake rating)
+- ⬜ Remaining placeholders: Settings colour-blind toggle, Google sign-in, Rate/Privacy/Contact rows; Shop and Stats sample data; unused wild/tournament ARB strings
+- ⬜ Persist settings (in-memory today) and show onboarding only on first launch (shows every launch)
+- ✅ Bottom nav: Home · Stats · raised Play (3×3 brand mark) · Shop · Settings, persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add Puzzles/Ranked tabs when they ship. ⬜ Polish: Play label sits lower than side labels
+- ✅ Board accessibility: per-cell and per-board screen-reader labels; semantic tap plays the move
+- ✅ Bot opponents (Easy → Impossible, MCTS on a background isolate)
+- ✅ Game feel v1: placement spring, capture animation, state-driven haptics (local, bot, online), reduced motion
+- ⬜ Game feel v2: winning-line animation, victory sequence, free-move explanation, optional sound
 - ⬜ Onboarding/tutorial on the real board
 
 ## Phase 2: monetization and social launch
