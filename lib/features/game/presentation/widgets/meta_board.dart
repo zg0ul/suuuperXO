@@ -3,10 +3,12 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/presentation/feedback/move_feedback.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 
-class MetaBoardWidget extends ConsumerWidget {
+class MetaBoardWidget extends ConsumerStatefulWidget {
   final GameState game;
   final ({int boardIdx, int cellIdx})? lastMove;
   final void Function(int boardIndex, int cellIndex)? onMove;
@@ -14,7 +16,34 @@ class MetaBoardWidget extends ConsumerWidget {
   const MetaBoardWidget({super.key, required this.game, this.lastMove, this.onMove});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MetaBoardWidget> createState() => _MetaBoardWidgetState();
+}
+
+class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
+  GameState get game => widget.game;
+  BoardMove? get lastMove => widget.lastMove;
+
+  @override
+  void didUpdateWidget(MetaBoardWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Driven by the rendered state (not tap handlers) so online moves feel the same.
+    final haptics = ref.read(hapticsProvider);
+    switch (moveFeedback(
+      previous: oldWidget.game,
+      next: widget.game,
+      previousMove: oldWidget.lastMove,
+      nextMove: widget.lastMove,
+    )) {
+      case MoveFeedback.place:
+        haptics.place();
+      case MoveFeedback.capture:
+        haptics.capture();
+      case MoveFeedback.none:
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
 
     return LayoutBuilder(
@@ -28,10 +57,7 @@ class MetaBoardWidget extends ConsumerWidget {
           child: Stack(
             children: [
               // Outer grid overlay
-              CustomPaint(
-                size: Size(size, size),
-                painter: _OuterGridPainter(),
-              ),
+              CustomPaint(size: Size(size, size), painter: _OuterGridPainter()),
 
               // 9 small boards
               for (int i = 0; i < 9; i++) _buildSmallBoard(i, size, boardSize, settings),
@@ -45,7 +71,8 @@ class MetaBoardWidget extends ConsumerWidget {
   Widget _buildSmallBoard(int bIdx, double size, double boardSize, AppSettings settings) {
     final bRow = bIdx ~/ 3;
     final bCol = bIdx % 3;
-    final isActive = game.status == GameStatus.playing &&
+    final isActive =
+        game.status == GameStatus.playing &&
         game.result == GameResult.inProgress &&
         (game.activeBoard == null || game.activeBoard == bIdx) &&
         game.boards[bIdx].status == BoardStatus.active;
@@ -70,7 +97,7 @@ class MetaBoardWidget extends ConsumerWidget {
           boardSize: boardSize - 2,
           roundedStyle: settings.roundedBoards,
           lastMove: lastMove,
-          onMove: onMove,
+          onMove: widget.onMove,
         ),
       ),
     );
@@ -103,5 +130,4 @@ extension on GameState {
     if (index == null || index < 0 || index >= boards.length) return index;
     return boards[index].status == BoardStatus.active ? index : null;
   }
-
 }

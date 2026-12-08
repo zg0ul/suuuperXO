@@ -1,0 +1,153 @@
+import 'package:flutter/semantics.dart';
+
+import 'dart:ui' show Tristate;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/core/feedback/haptics.dart';
+import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/presentation/feedback/move_feedback.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+
+class _FakeHaptics implements Haptics {
+  final calls = <String>[];
+  @override
+  void place() => calls.add('place');
+  @override
+  void capture() => calls.add('capture');
+  @override
+  void select() => calls.add('select');
+}
+
+void main() {
+  final repo = GameRepository();
+  final initial = GameState.initial();
+
+  group('moveFeedback', () {
+    test('first build is silent', () {
+      expect(
+        moveFeedback(previous: null, next: initial, previousMove: null, nextMove: (boardIdx: 0, cellIdx: 0)),
+        MoveFeedback.none,
+      );
+    });
+
+    test('same move is silent, new move places, capture/end captures', () {
+      final afterOne = repo.makeMove(initial, 0, 0);
+      const move = (boardIdx: 0, cellIdx: 0);
+      expect(moveFeedback(previous: afterOne, next: afterOne, previousMove: move, nextMove: move), MoveFeedback.none);
+      expect(moveFeedback(previous: initial, next: afterOne, previousMove: null, nextMove: move), MoveFeedback.place);
+
+      final boards = [...afterOne.boards];
+      boards[3] = boards[3].copyWith(status: BoardStatus.wonByPlayerOne);
+      final captured = afterOne.copyWith(boards: boards);
+      expect(
+        moveFeedback(previous: afterOne, next: captured, previousMove: move, nextMove: (boardIdx: 3, cellIdx: 1)),
+        MoveFeedback.capture,
+      );
+
+      final ended = afterOne.copyWith(result: GameResult.wonByPlayerOne);
+      expect(
+        moveFeedback(previous: afterOne, next: ended, previousMove: move, nextMove: (boardIdx: 3, cellIdx: 1)),
+        MoveFeedback.capture,
+      );
+    });
+  });
+
+  group('MetaBoardWidget feedback', () {
+    testWidgets('exposes cell semantics and routes semantic taps to onMove', (tester) async {
+      final handle = tester.ensureSemantics();
+      final game = repo.makeMove(repo.makeMove(initial, 0, 0), 0, 1);
+      final moves = <(int, int)>[];
+
+      // After (0,0) then (0,1), next board is 1; board 1 cells are tappable.
+      await tester.pumpWidget(_board(game, onMove: (b, c) => moves.add((b, c))));
+
+      expect(find.bySemanticsLabel('Board 1, cell 1, X'), findsOneWidget);
+      expect(find.bySemanticsLabel('Board 1, cell 2, O'), findsOneWidget);
+      expect(find.bySemanticsLabel('Board 1, cell 3, empty'), findsOneWidget);
+
+      final tappable = tester.getSemantics(find.bySemanticsLabel('Board 2, cell 5, empty'));
+      expect(tappable.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(tappable.flagsCollection.isButton, isTrue);
+      expect(tappable.flagsCollection.isEnabled, Tristate.isTrue);
+
+      final blocked = tester.getSemantics(find.bySemanticsLabel('Board 1, cell 3, empty'));
+      expect(blocked.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      expect(blocked.flagsCollection.isButton, isFalse);
+
+      tester.semantics.tap(find.semantics.byLabel('Board 2, cell 5, empty'));
+      await tester.pump();
+      expect(moves, [(1, 4)]);
+      handle.dispose();
+    });
+
+    testWidgets('no tap is emitted when onMove is null', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_board(initial));
+      final cell = tester.getSemantics(find.bySemanticsLabel('Board 1, cell 1, empty'));
+      expect(cell.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      expect(cell.flagsCollection.isEnabled, Tristate.isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('won and tied boards are labelled', (tester) async {
+      final handle = tester.ensureSemantics();
+      final boards = [...initial.boards];
+      boards[2] = boards[2].copyWith(status: BoardStatus.wonByPlayerOne);
+      boards[3] = boards[3].copyWith(status: BoardStatus.tied);
+      await tester.pumpWidget(_board(initial.copyWith(boards: boards)));
+      expect(find.bySemanticsLabel('Board 3, won by X'), findsOneWidget);
+      expect(find.bySemanticsLabel('Board 4, tied'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('haptics: silent on first build, place on a new move, capture on a capture', (tester) async {
+      final haptics = _FakeHaptics();
+      final first = repo.makeMove(initial, 0, 0);
+      const firstMove = (boardIdx: 0, cellIdx: 0);
+
+      await tester.pumpWidget(_board(first, lastMove: firstMove, haptics: haptics));
+      expect(haptics.calls, isEmpty);
+
+      final second = repo.makeMove(first, 0, 4);
+      await tester.pumpWidget(_board(second, lastMove: (boardIdx: 0, cellIdx: 4), haptics: haptics));
+      await tester.pumpAndSettle();
+      expect(haptics.calls, ['place']);
+
+      final boards = [...second.boards];
+      boards[4] = boards[4].copyWith(status: BoardStatus.wonByPlayerTwo);
+      await tester.pumpWidget(
+        _board(
+          second.copyWith(boards: boards),
+          lastMove: (boardIdx: 4, cellIdx: 0),
+          haptics: haptics,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(haptics.calls, ['place', 'capture']);
+    });
+  });
+}
+
+Widget _board(
+  GameState game, {
+  ({int boardIdx, int cellIdx})? lastMove,
+  void Function(int board, int cell)? onMove,
+  Haptics? haptics,
+}) => ProviderScope(
+  overrides: [if (haptics != null) hapticsProvider.overrideWithValue(haptics)],
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Center(
+      child: SizedBox.square(
+        dimension: 300,
+        child: MetaBoardWidget(game: game, lastMove: lastMove, onMove: onMove),
+      ),
+    ),
+  ),
+);

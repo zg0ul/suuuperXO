@@ -7,6 +7,7 @@ import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
 void main() {
   testWidgets('only legal empty cells forward the selected move', (tester) async {
@@ -80,6 +81,7 @@ void main() {
 Widget _board(GameState game, {({int boardIdx, int cellIdx})? lastMove, void Function(int board, int cell)? onMove}) =>
     ProviderScope(
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Center(
           child: SizedBox.square(
             dimension: 300,
