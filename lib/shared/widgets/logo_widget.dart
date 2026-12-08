@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -23,17 +22,14 @@ class LogoWidget extends ConsumerWidget {
       LogoSize.lg => AppTypography.wordmarkLarge,
     };
 
-    final baseStyle = GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700, letterSpacing: -0.02 * title);
+    final baseStyle = AppTypography.style(title, weight: FontWeight.w700, letterSpacing: -0.02 * title);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Text(
-          context.l10n.logoWordmark,
-          style: baseStyle.copyWith(fontSize: title, color: AppTheme.textPrimary),
-        ),
+        Text(context.l10n.logoWordmark, style: baseStyle.copyWith(color: AppTheme.textPrimary)),
         Text(
           'X',
           style: baseStyle.copyWith(fontSize: mark, color: marks.x),

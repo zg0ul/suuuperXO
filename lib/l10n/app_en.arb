@@ -156,7 +156,6 @@
   "noGamesYetBody": "Finish a game against the bot or a friend to see your stats here.",
   "onlineFriend": "Online · Friend",
   "draws": "Draws",
-  "drawAbbreviation": "D",
   "botEasy": "Bot (Easy)",
   "gamesPlayed": "Games Played",
   "wins": "Wins",
@@ -174,7 +173,6 @@
       }
     }
   },
-  "win": "WIN",
   "ultimateStrategy": "Ultimate Strategy",
   "tutorialForcedBoardTitle": "Every move sets the\nnext battleground",
   "tutorialForcedBoardBody": "Playing in cell 3 forces your opponent to board 3. Every decision ripples forward.",
@@ -187,8 +185,6 @@
   "home": "Home",
   "play": "Play",
   "logoWordmark": "Suuuper",
-  "winAbbreviation": "W",
-  "lossAbbreviation": "L",
   "playTogether": "Play Together",
   "playTogetherDescription": "Invite a friend or share this device",
   "privateRoom": "Private Room",
@@ -259,22 +255,41 @@
   "boardCellSemantics": "Board {board}, cell {cell}, {mark, select, playerOne{X} playerTwo{O} other{empty}}",
   "@boardCellSemantics": {
     "placeholders": {
-      "board": {"type": "int"},
-      "cell": {"type": "int"},
-      "mark": {"type": "String"}
+      "board": {
+        "type": "int"
+      },
+      "cell": {
+        "type": "int"
+      },
+      "mark": {
+        "type": "String"
+      }
     }
   },
   "boardWonSemantics": "Board {board}, won by {mark, select, playerOne{X} other{O}}",
   "@boardWonSemantics": {
     "placeholders": {
-      "board": {"type": "int"},
-      "mark": {"type": "String"}
+      "board": {
+        "type": "int"
+      },
+      "mark": {
+        "type": "String"
+      }
     }
   },
   "boardTiedSemantics": "Board {board}, tied",
   "@boardTiedSemantics": {
     "placeholders": {
-      "board": {"type": "int"}
+      "board": {
+        "type": "int"
+      }
     }
-  }
+  },
+  "heroBubble": "Ready to play?",
+  "withAFriend": "With a friend",
+  "passAndPlay": "Pass & play",
+  "resultWin": "Win",
+  "resultLoss": "Loss",
+  "resultDraw": "Draw",
+  "winRate": "Win rate"
 }

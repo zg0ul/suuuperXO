@@ -12,21 +12,32 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.s6, top: AppSpacing.s4),
+          padding: const EdgeInsets.only(bottom: AppSpacing.s8, top: AppSpacing.s8),
           child: Text(
             title,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: AppTypography.labelSmall,
-              fontWeight: FontWeight.w600,
-              color: Colors.white.withValues(alpha: 0.3),
+            style: AppTypography.style(
+              AppTypography.label,
+              weight: FontWeight.w600,
+              color: AppTheme.muted,
               letterSpacing: AppTypography.tabTracking,
             ),
           ),
         ),
-        Container(
+        StickerCard(
+          radius: AppSpacing.s24,
+          depth: AppSpacing.s6,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-          decoration: BoxDecoration(color: AppTheme.surface, borderRadius: BorderRadius.circular(14)),
-          child: Column(children: children),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) const Divider(height: AppSpacing.s2, thickness: AppSpacing.s2, color: AppTheme.ink),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
         ),
       ],
     );
