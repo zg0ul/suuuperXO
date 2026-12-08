@@ -258,6 +258,8 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				A1B2C3D4E5F60718293A4B01 /* Copy Firebase Config */,
+				A1B2C3D4E5F60718293A4B02 /* Upload Crashlytics dSYMs */,
 			);
 			buildRules = (
 			);
@@ -410,6 +412,38 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
+		};
+		A1B2C3D4E5F60718293A4B01 /* Copy Firebase Config */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Firebase Config";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "FLAVOR=\"${CONFIGURATION##*-}\"\nSRC=\"${SRCROOT}/config/${FLAVOR}/GoogleService-Info.plist\"\nif [ -f \"$SRC\" ]; then\n  cp \"$SRC\" \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/GoogleService-Info.plist\"\nelse\n  rm -f \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/GoogleService-Info.plist\"\n  echo \"note: no Firebase config for flavor ${FLAVOR}, skipping\"\nfi\n";
+		};
+		A1B2C3D4E5F60718293A4B02 /* Upload Crashlytics dSYMs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}",
+				"$(SRCROOT)/$(BUILT_PRODUCTS_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Upload Crashlytics dSYMs";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Firebase is a Swift Package (SPM); fall back to the CocoaPods path if that ever changes.\nRUN=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n[ -x \"$RUN\" ] || RUN=\"${PODS_ROOT}/FirebaseCrashlytics/run\"\nif [ -f \"${TARGET_BUILD_DIR}/${WRAPPER_NAME}/GoogleService-Info.plist\" ] && [ -x \"$RUN\" ]; then\n  \"$RUN\"\nelse\n  echo \"note: no Firebase config or Crashlytics run script, skipping dSYM upload\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

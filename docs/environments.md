@@ -14,7 +14,26 @@ All three install side by side on one device.
 - **Android:** `productFlavors` in `android/app/build.gradle.kts`. The launcher label comes from the `appName` manifest placeholder.
 - **iOS:** each flavor has its own scheme and `Debug-`, `Release-` and `Profile-` configurations. They use the `ios/Flutter/<Config>-<flavor>.xcconfig` files and the Podfile mapping. `PRODUCT_BUNDLE_IDENTIFIER` and `APP_DISPLAY_NAME` are set for each configuration.
 - **Dart:** `FirebaseRoomClient.cloudOptionsFor(appFlavor)` picks the Firebase project. An unknown flavor or `prod` throws instead of falling back to dev data. Offline play never touches Firebase.
-- The Firebase options come only from Dart (`lib/firebase_options.dart`). `google-services.json` and the Gradle google-services plugin were removed so each flavor's package name doesn't need its own Firebase app registration. Add them back per flavor (`src/<flavor>/google-services.json`) when Crashlytics or Analytics arrive, since those need registered apps.
+- Dart picks the Firebase app per flavor from `lib/firebase_options.dart` (`DefaultFirebaseOptions.forFlavor`). The native config files exist for Crashlytics and are the same apps (see below).
+
+## Firebase apps, Crashlytics and Analytics
+
+All in project `suuuperxo-dev` (dev and staging share it for now, but use separate apps so their crashes and events never mix). The older "suuuperxo (android/ios)" apps are legacy and unused.
+
+| Flavor | Platform | App ID |
+|---|---|---|
+| dev | Android `com.zg0ul.suuuperxo.dev` | `1:9303332921:android:c8099ebddf33b20d0395e8` |
+| dev | iOS `com.zg0ul.suuuperxo.dev` | `1:9303332921:ios:d1026afe912e5bc90395e8` |
+| staging | Android `com.zg0ul.suuuperxo.staging` | `1:9303332921:android:bd7ca6b8cc8728200395e8` |
+| staging | iOS `com.zg0ul.suuuperxo.staging` | `1:9303332921:ios:c484096fa6d6cd610395e8` |
+| prod | none | none, everything below is off |
+
+- **Config files:** Android `android/app/src/<flavor>/google-services.json`; iOS `ios/config/<flavor>/GoogleService-Info.plist`, copied into the bundle by the Xcode "Copy Firebase Config" run script (keyed on the configuration suffix; prod has no file and the script skips). These are client identifiers, not secrets. The google-services and Crashlytics Gradle plugins are applied for all flavors, but their prod tasks are disabled in `android/app/build.gradle.kts`. The "Upload Crashlytics dSYMs" iOS script also skips without a plist.
+- **Startup:** `initTelemetry()` (`lib/core/telemetry/crash_reporting.dart`) runs unawaited from `main`, only for dev/staging, so offline play and the first frame never wait on the network. Online play shares the same init through `ensureFirebaseInitialized`.
+- **Crashlytics:** `FlutterError.onError` and `PlatformDispatcher.onError` report to Crashlytics. Collection is on only for dev/staging release builds. Debug builds are off unless you pass `--dart-define=FORCE_CRASHLYTICS=true`. Prod and unknown flavors are always off (`crashCollectionEnabled`). Not collected when `FIREBASE_EMULATOR_HOST` is set.
+- **Analytics:** `appAnalyticsProvider` returns an `AppAnalytics` (no-op for prod, unknown flavors and tests). Events: `match_start {mode, opponent, difficulty?}`, `match_end {mode, opponent, outcome, moves, reason?}`, `ad_shown`, `theme_applied {theme}`, `onboarding_complete`; `opponent` is `same_device|bot|online`. Events fired before Firebase finishes initializing are dropped. The API is not wired into screens yet.
+- **See a tester's crash:** install a dev or staging release build, crash it (or throw in a debug-only menu with `FORCE_CRASHLYTICS=true`), reopen the app, and look in Firebase console, project `suuuperxo-dev`, Crashlytics, then pick the dev or staging app. The report arrives on the next launch. Analytics DebugView needs `adb shell setprop debug.firebase.analytics.app <package>` (Android) or `-FIRDebugEnabled` (iOS).
+- **Prod release blocker:** create a prod Firebase project, register `com.zg0ul.suuuperxo` (both platforms), add its config files, an options entry in `firebase_options.dart`, and remove the prod task-disabling in Gradle.
 
 **Every build and run needs `--flavor`.** Plain `flutter run` fails on purpose.
 

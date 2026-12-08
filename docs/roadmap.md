@@ -11,7 +11,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - **Local play:** ✅ same device. 🟡 bot (Easy/Medium/Hard `bot_engine.dart`, uncommitted WIP on `main`).
 - **Online private rooms:** ✅ create/join by code, server-authoritative moves, resign, rematch votes and Speed deadlines, deployed to `suuuperxo-dev`. Cross-platform play was verified on 2026-12-08 (iOS sim dev build ↔ Android emulator staging release build).
 - **UI:** ✅ dark neon identity, design tokens (`AppSpacing`/`AppTypography`), ARB l10n (English only). 🟡 Home still shows placeholder modes (Wild, Tournament) and a fake rating (1,240). Shop and stats are partly placeholder.
-- **Not started:** ads, purchases, analytics, crash reporting, invite links, puzzles, ranked.
+- **Not started:** purchases, invite links, puzzles, ranked.
 
 ## Branches
 
@@ -47,7 +47,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 - 🟨 AdMob: test ads enforced in non-prod and interstitial policy are in (no banners, decided). **Prod release blocker: add real AdMob ids (app + unit, both platforms)**, see docs/environments.md. Screen wiring pending.
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
-- ⬜ Analytics and Crashlytics per environment (needs per-flavor Firebase app registrations)
+- 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
 - ⬜ HTTPS invite links (needs a domain)
 - ⬜ Production Firebase project
 

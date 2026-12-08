@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/core/telemetry/firebase_bootstrap.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/firebase_options.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
@@ -48,9 +49,7 @@ class FirebaseRoomClient implements RoomClient {
   static Future<RoomClient> connect() async {
     final emulator = _emulatorHost.trim();
     final options = emulator.isEmpty ? cloudOptionsFor(appFlavor) : _demoOptions;
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(options: options);
-    }
+    await ensureFirebaseInitialized(options);
 
     final auth = FirebaseAuth.instance;
     if (emulator.isNotEmpty) await auth.useAuthEmulator(_hostOnly(emulator), 9099);
@@ -82,7 +81,7 @@ class FirebaseRoomClient implements RoomClient {
   /// own project; prod has none yet, so it fails here instead of silently using dev data.
   @visibleForTesting
   static FirebaseOptions cloudOptionsFor(String? flavor) => switch (flavor) {
-    'dev' || 'staging' => DefaultFirebaseOptions.currentPlatform,
+    'dev' || 'staging' => DefaultFirebaseOptions.forFlavor(flavor),
     _ => throw StateError(
       'No Firebase project is configured for flavor "$flavor". Build with --flavor dev or staging.',
     ),

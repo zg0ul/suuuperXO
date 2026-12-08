@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/router.dart';
+import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -17,6 +18,8 @@ Future<void> main() async {
   );
   final prefs = await SharedPreferences.getInstance();
   final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  // Not awaited: Firebase/Crashlytics setup must never delay the first frame or offline play.
+  unawaited(initTelemetry());
   // Not awaited: consent + SDK init must never delay the first frame.
   unawaited(container.read(interstitialControllerProvider).init());
   runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
