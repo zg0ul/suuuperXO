@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,6 +55,29 @@ void main() {
       expect(list.first.outcome, MatchOutcome.loss);
       expect(list.first.bot, BotDifficulty.hard);
       expect(list.last.bot, isNull);
+    });
+
+    test('decodes entries stored before online stats as not online', () {
+      final old = MatchSummary.fromJson({
+        'matchId': 'x',
+        'completedAt': '2026-12-01T00:00:00.000',
+        'mode': 'classic',
+        'bot': null,
+        'outcome': 'win',
+        'moveCount': 3,
+      });
+      expect(old.online, isFalse);
+      expect(MatchSummary.fromJson(old.toJson()).online, isFalse);
+    });
+
+    test('recordOnce keeps the first entry for a matchId', () async {
+      final store = MatchHistoryStore();
+      await store.recordOnce(summary('a', MatchOutcome.win));
+      await store.recordOnce(summary('b', MatchOutcome.loss));
+      await store.recordOnce(summary('a', MatchOutcome.loss));
+      final list = await store.load();
+      expect(list.map((m) => m.matchId), ['b', 'a']);
+      expect(list.last.outcome, MatchOutcome.win);
     });
 
     test('keeps only the latest 100', () async {
@@ -142,6 +167,26 @@ void main() {
       await tester.runAsync(settle);
       await tester.pump();
     }
+
+    testWidgets('labels online matches and counts them in totals', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        MatchHistoryStore.key: jsonEncode([
+          MatchSummary(
+            matchId: 'o',
+            completedAt: DateTime(2026, 12, 1),
+            mode: GameMode.classic,
+            bot: null,
+            outcome: MatchOutcome.win,
+            moveCount: 12,
+            online: true,
+          ).toJson(),
+        ]),
+      });
+      await pumpStats(tester);
+      expect(find.text('Online · Friend'), findsOneWidget);
+      expect(find.text('Same Device'), findsNothing);
+      expect(find.text('100%'), findsOneWidget);
+    });
 
     testWidgets('shows the empty state with no data', (tester) async {
       await pumpStats(tester);

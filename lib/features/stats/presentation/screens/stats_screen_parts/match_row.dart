@@ -8,7 +8,7 @@ class _MatchRow extends StatelessWidget {
   const _MatchRow({required this.match, required this.xColor, required this.oColor});
 
   String _opponent(AppLocalizations l10n) => switch (match.bot) {
-    null => l10n.sameDevice,
+    null => match.online ? l10n.onlineFriend : l10n.sameDevice,
     BotDifficulty.easy => l10n.botEasy,
     BotDifficulty.medium => l10n.botMedium,
     BotDifficulty.hard => l10n.botHard,

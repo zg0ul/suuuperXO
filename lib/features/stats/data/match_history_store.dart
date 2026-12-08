@@ -29,6 +29,13 @@ class MatchHistoryStore {
     await _save(list.take(maxMatches).toList());
   });
 
+  /// Inserts [summary] unless its matchId is already stored, so re-observing a finished match keeps its date and position.
+  Future<void> recordOnce(MatchSummary summary) => _serial(() async {
+    final list = await load();
+    if (list.any((m) => m.matchId == summary.matchId)) return;
+    await _save((list..insert(0, summary)).take(maxMatches).toList());
+  });
+
   Future<void> remove(String matchId) => _serial(() async {
     final list = await load();
     if (list.any((m) => m.matchId == matchId)) {

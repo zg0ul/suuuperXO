@@ -4,6 +4,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
+import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
+import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
 enum RoomError {
   unavailable,
@@ -101,6 +103,7 @@ class RoomController extends Notifier<RoomViewState> {
     if (update.snapshot.revision < (_latest?.revision ?? 0)) return;
     _latest = update.snapshot;
     _fresh = !update.fromCache;
+    unawaited(_recordFinishedMatch(update.snapshot.match));
     if (_fresh && update.snapshot.phase == RoomPhase.closed && _client.activeRoomId == _roomId) {
       unawaited(_clearActiveRoom());
     }
@@ -120,6 +123,38 @@ class RoomController extends Notifier<RoomViewState> {
       _ticker = null;
     }
     _emit();
+  }
+
+  /// Records this seat's result in Stats. recordOnce is idempotent per match id, so stream re-emits,
+  /// cached snapshots and reopening the room never duplicate or re-date it; a rematch has a new id.
+  Future<void> _recordFinishedMatch(RoomMatch? match) async {
+    final outcome = match?.outcome;
+    if (match == null || outcome == null || outcome.reason == MatchEndReason.expired) return;
+    if (_client.uid != match.xUid && _client.uid != match.oUid) return;
+    final me = match.playerFor(_client.uid);
+    final result = switch (outcome.winner) {
+      null => stats.MatchOutcome.draw,
+      final winner when winner == me => stats.MatchOutcome.win,
+      _ => stats.MatchOutcome.loss,
+    };
+    try {
+      await ref
+          .read(matchHistoryStoreProvider)
+          .recordOnce(
+            stats.MatchSummary(
+              matchId: match.id,
+              completedAt: DateTime.now(),
+              mode: match.game.mode,
+              bot: null,
+              outcome: result,
+              moveCount: match.game.boards.fold(0, (n, b) => n + b.cells.where((c) => c.owner != null).length),
+              online: true,
+            ),
+          );
+      if (ref.mounted) ref.invalidate(matchHistoryProvider);
+    } on Exception {
+      // Stats are best-effort and must never disturb the live room.
+    }
   }
 
   Future<void> _clearActiveRoom() async {

@@ -3,7 +3,7 @@ import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 
 enum MatchOutcome { win, loss, draw }
 
-/// A finished local game, from player one's perspective. [bot] is null for same-device games.
+/// A finished game from the player's own perspective. [bot] is null for same-device and online games.
 class MatchSummary {
   final String matchId;
   final DateTime completedAt;
@@ -12,6 +12,9 @@ class MatchSummary {
   final MatchOutcome outcome;
   final int moveCount;
 
+  /// True for a private-room match against a friend.
+  final bool online;
+
   const MatchSummary({
     required this.matchId,
     required this.completedAt,
@@ -19,6 +22,7 @@ class MatchSummary {
     required this.bot,
     required this.outcome,
     required this.moveCount,
+    this.online = false,
   });
 
   Map<String, Object?> toJson() => {
@@ -28,6 +32,7 @@ class MatchSummary {
     'bot': bot?.name,
     'outcome': outcome.name,
     'moveCount': moveCount,
+    'online': online,
   };
 
   factory MatchSummary.fromJson(Map<String, Object?> json) => MatchSummary(
@@ -37,5 +42,6 @@ class MatchSummary {
     bot: json['bot'] == null ? null : BotDifficulty.values.byName(json['bot']! as String),
     outcome: MatchOutcome.values.byName(json['outcome']! as String),
     moveCount: json['moveCount']! as int,
+    online: json['online'] as bool? ?? false, // absent in entries stored before online stats
   );
 }

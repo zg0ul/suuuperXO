@@ -2,11 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
+import 'package:suuuperxo/features/stats/data/match_history_store.dart';
+import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
 
 void main() {
   late _RoomClient client;
@@ -14,6 +18,7 @@ void main() {
   late RoomController controller;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     client = _RoomClient();
     container = ProviderContainer(overrides: [roomClientProvider.overrideWith((ref) async => client)]);
     await container.read(roomClientProvider.future);
@@ -53,14 +58,50 @@ void main() {
     expect(controller.view.canMove, isTrue);
     expect(controller.view.canRetry, isFalse);
   });
+
+  group('stats recording', () {
+    Future<List<stats.MatchSummary>> history() async {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return MatchHistoryStore().load();
+    }
+
+    test('records a finished match once per seat with the right outcome', () async {
+      for (final (uid, reason, winner, expected) in [
+        ('host', MatchEndReason.boardWin, Player.playerOne, stats.MatchOutcome.win),
+        ('guest', MatchEndReason.boardWin, Player.playerOne, stats.MatchOutcome.loss),
+        ('guest', MatchEndReason.resign, Player.playerTwo, stats.MatchOutcome.win),
+        ('host', MatchEndReason.timeout, Player.playerTwo, stats.MatchOutcome.loss),
+        ('guest', MatchEndReason.draw, null, stats.MatchOutcome.draw),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
+        client.seat = uid;
+        client.emit(5, outcome: MatchOutcome(reason: reason, winner: winner));
+        client.emit(6, outcome: MatchOutcome(reason: reason, winner: winner)); // re-emit
+        final saved = await history();
+        expect(saved.length, 1, reason: '$uid $reason');
+        expect(saved.single.outcome, expected, reason: '$uid $reason');
+        expect(saved.single.online, isTrue);
+      }
+    });
+
+    test('a rematch (new match id) adds a second entry; expired matches are skipped', () async {
+      const win = MatchOutcome(reason: MatchEndReason.boardWin, winner: Player.playerOne);
+      client.emit(5, outcome: win);
+      client.emit(6, outcome: win, matchId: 'match2');
+      client.emit(7, outcome: const MatchOutcome(reason: MatchEndReason.expired, winner: null), matchId: 'match3');
+      expect((await history()).map((m) => m.matchId), ['match2', 'match']);
+    });
+  });
 }
 
 class _RoomClient implements RoomClient {
   final rooms = StreamController<RoomUpdate>.broadcast(sync: true);
   final commands = <String>[];
 
+  String seat = 'host';
+
   @override
-  String get uid => 'host';
+  String get uid => seat;
 
   @override
   Stream<RoomUpdate> watchRoom(String roomId) => rooms.stream;
@@ -79,27 +120,27 @@ class _RoomClient implements RoomClient {
     return const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2);
   }
 
-  void emit(int revision, {bool fromCache = false}) {
+  void emit(int revision, {bool fromCache = false, MatchOutcome? outcome, String matchId = 'match'}) {
     rooms.add(
       RoomUpdate(
         fromCache: fromCache,
         snapshot: RoomSnapshot(
           id: 'room',
           revision: revision,
-          phase: RoomPhase.playing,
-          hostUid: uid,
+          phase: outcome == null ? RoomPhase.playing : RoomPhase.finished,
+          hostUid: 'host',
           guestUid: 'guest',
           turnSeconds: null,
           inviteCode: 'ABCDEFGH',
           createdAtMs: 0,
           rematchVotes: const [],
           match: RoomMatch(
-            id: 'match',
+            id: matchId,
             version: 1,
-            xUid: uid,
+            xUid: 'host',
             oUid: 'guest',
             deadlineMs: null,
-            outcome: null,
+            outcome: outcome,
             game: GameState.initial(),
             lastMove: null,
           ),
