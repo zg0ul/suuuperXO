@@ -53,12 +53,17 @@ void main() {
       }
     });
 
-    test('board themes keep X and O distinct and readable (>=3:1) on their board and on the dark app surface', () {
+    test('board themes keep X and O distinct and readable (>=3:1) on every in-game board layer', () {
+      final activeBoard = Color.alphaBlend(AppTheme.amberDim, AppTheme.bg);
       for (final t in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
         expect(t.x, isNot(t.o), reason: t.id);
-        for (final bg in [t.preview, AppTheme.bg]) {
-          expect(_contrast(t.x, bg), greaterThanOrEqualTo(3), reason: '${t.id} X on $bg');
-          expect(_contrast(t.o, bg), greaterThanOrEqualTo(3), reason: '${t.id} O on $bg');
+        for (final mark in [t.x, t.o]) {
+          // Plain board, active (amber) board, and the 15% last-move highlight on top of each (see CellWidget).
+          for (final base in [AppTheme.bg, activeBoard]) {
+            for (final bg in [base, Color.alphaBlend(mark.withValues(alpha: 0.15), base)]) {
+              expect(_contrast(mark, bg), greaterThanOrEqualTo(3), reason: '${t.id} $mark on $bg');
+            }
+          }
         }
         expect(_contrast(t.x, t.o), greaterThan(1.3), reason: '${t.id} X vs O');
       }
@@ -136,6 +141,19 @@ void main() {
       final junk = await _container({'settings.boardTheme': 'removedTheme'});
       expect(junk.read(equippedBoardThemeProvider).id, 'board.default_dark');
     });
+
+    test('migrated theme survives equipping another category and a restart', () async {
+      final c = await _container({'settings.boardTheme': 'neonArcade'});
+      expect(c.read(equippedBoardThemeProvider).id, 'board.neon_arcade');
+      c.read(loadoutProvider.notifier).equip('place.stamp');
+      await Future<void>.delayed(Duration.zero);
+      final prefs = c.read(sharedPreferencesProvider);
+      expect(prefs.getString('loadout.boardTheme'), 'board.neon_arcade');
+      expect(prefs.get('settings.boardTheme'), isNull);
+      final c2 = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+      addTearDown(c2.dispose);
+      expect(c2.read(equippedBoardThemeProvider).id, 'board.neon_arcade');
+    });
   });
 
   group('rendering', () {
@@ -189,6 +207,35 @@ void main() {
       final pop = await scales('place.pop');
       expect(pop.any((v) => v < 0.9), isTrue);
       expect(pop.any((v) => v > 1.1), isFalse);
+    });
+
+    testWidgets('changing the placement cosmetic does not replay an already-placed mark', (tester) async {
+      final c = await _container({});
+      Widget cell(Player? owner) => host(
+        c,
+        SizedBox(
+          width: 60,
+          height: 60,
+          child: CellWidget(
+            cellState: CellState(owner: owner),
+            boardIndex: 0,
+            cellIndex: 0,
+            cellSize: 60,
+            isLast: owner != null,
+          ),
+        ),
+      );
+      List<double> scales() => tester
+          .widgetList<Transform>(find.descendant(of: find.byType(CellWidget), matching: find.byType(Transform)))
+          .map((t) => t.transform.storage[0])
+          .toList();
+      await tester.pumpWidget(cell(null));
+      await tester.pumpWidget(cell(Player.playerOne));
+      await tester.pumpAndSettle();
+      c.read(loadoutProvider.notifier).equip(CosmeticIds.placeStamp);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(scales().every((v) => (v - 1).abs() < 0.01), isTrue, reason: '${scales()}');
     });
   });
 }

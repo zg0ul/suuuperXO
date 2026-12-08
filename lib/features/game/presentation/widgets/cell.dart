@@ -33,6 +33,8 @@ class CellWidget extends ConsumerStatefulWidget {
 class _CellWidgetState extends ConsumerState<CellWidget> {
   // True only after this cell went empty -> marked as the latest move, so restored marks stay static.
   bool _pop = false;
+  // Snapshotted when the mark lands: a later loadout change must not swap (and so replay) the running effect.
+  String? _placement;
 
   @override
   void didUpdateWidget(CellWidget oldWidget) {
@@ -40,6 +42,7 @@ class _CellWidgetState extends ConsumerState<CellWidget> {
     // Unrelated rebuilds (timers, command receipts) must not cut a running pop short.
     if (oldWidget.cellState.owner == widget.cellState.owner && oldWidget.isLast == widget.isLast) return;
     _pop = widget.isLast && oldWidget.cellState.owner == null && widget.cellState.owner != null;
+    if (_pop) _placement = ref.read(equippedPlacementProvider);
   }
 
   @override
@@ -88,7 +91,7 @@ class _CellWidgetState extends ConsumerState<CellWidget> {
 
     if (_pop && !MediaQuery.disableAnimationsOf(context)) {
       final fx = symbol.animate();
-      return switch (ref.watch(equippedPlacementProvider)) {
+      return switch (_placement) {
         CosmeticIds.placeStamp =>
           fx
               .scale(begin: const Offset(1.4, 1.4), duration: 140.ms, curve: Curves.easeIn)

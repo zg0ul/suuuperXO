@@ -39,14 +39,27 @@ class LoadoutNotifier extends Notifier<Loadout> {
       }
     }
 
-    final hasStored = defaultCosmeticIds.keys.any((c) => read('$_prefix${c.name}') != null);
-    final legacy = hasStored ? null : _legacyThemeId(read(_legacyThemeKey));
+    // One-time migration: a pre-cosmetics theme choice fills the board slot only if that slot was never stored,
+    // and is persisted at once so it survives later equips of other categories.
+    final boardKey = '$_prefix${CosmeticCategory.boardTheme.name}';
+    if (read(boardKey) == null) {
+      final legacy = _legacyThemeId(read(_legacyThemeKey));
+      if (legacy != null && _equippable(cosmeticById(legacy), category: CosmeticCategory.boardTheme)) {
+        unawaited(_prefs.setString(boardKey, legacy).then((_) => _prefs.remove(_legacyThemeKey)));
+        return _resolve(read, override: legacy);
+      }
+    }
+    return _resolve(read);
+  }
+
+  Loadout _resolve(Object? Function(String) read, {String? override}) {
     final loadout = <CosmeticCategory, String>{};
     for (final entry in defaultCosmeticIds.entries) {
-      final stored = read('$_prefix${entry.key.name}');
-      final candidate = stored is String ? stored : (entry.key == CosmeticCategory.boardTheme ? legacy : null);
-      loadout[entry.key] = candidate != null && _equippable(cosmeticById(candidate), category: entry.key)
-          ? candidate
+      final stored = entry.key == CosmeticCategory.boardTheme && override != null
+          ? override
+          : read('$_prefix${entry.key.name}');
+      loadout[entry.key] = stored is String && _equippable(cosmeticById(stored), category: entry.key)
+          ? stored
           : entry.value;
     }
     return loadout;

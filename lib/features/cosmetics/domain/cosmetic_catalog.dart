@@ -9,7 +9,9 @@ const cosmeticCatalog = <CosmeticDefinition>[
   CosmeticDefinition(id: 'symbol.neon', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.chunky', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.doodle', category: CosmeticCategory.symbolStyle),
-  // Themes recolour marks only (the app surface stays dark), so marks must hit >=3:1 on [preview] AND the dark surface; the catalog test enforces both.
+  // Themes recolour marks only: the in-game board stays dark, so marks must hit >=3:1 on the real board layers
+  // (dark surface, amber active tint, last-move highlight); the catalog test composites and checks them.
+  // ponytail: [preview] is a swatch colour only; board-surface theming arrives with the Playful board rebuild.
   BoardThemeDefinition(
     id: 'board.default_dark',
     preview: Color(0xFF0D0F1A),
@@ -20,7 +22,7 @@ const cosmeticCatalog = <CosmeticDefinition>[
     id: 'board.arctic_white',
     preview: Color(0xFFF0F4FF),
     x: Color(0xFF3B82F6),
-    o: Color(0xFFC62828),
+    o: Color(0xFFFF8A80),
   ),
   BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), x: Color(0xFF22C55E), o: Color(0xFFEA580C)),
   BoardThemeDefinition(id: 'board.neon_arcade', preview: Color(0xFF0A0A1A), x: Color(0xFF00FFFF), o: Color(0xFFFF00FF)),
