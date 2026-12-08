@@ -13,6 +13,8 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
@@ -21,11 +23,15 @@ import 'package:suuuperxo/features/stats/presentation/screens/stats_screen.dart'
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 
-final _screens = <String, (Widget, NavTab)>{
+import '../fixtures/seeded_history.dart';
+
+final _screens = <String, (Widget, NavTab?)>{
   'home': (const HomeScreen(), NavTab.home),
   'stats': (const StatsScreen(), NavTab.stats),
   'settings': (const SettingsScreen(), NavTab.settings),
   'mode': (const ModeScreen(), NavTab.play),
+  'locker': (const LockerScreen(), NavTab.locker),
+  'locker_item': (const LockerItemScreen(itemId: 'symbol.pixel'), null),
 };
 
 Future<void> _loadBundledFonts() async {
@@ -65,16 +71,19 @@ String _seedHistory() {
 Future<void> _pump(
   WidgetTester tester,
   Widget screen,
-  NavTab tab, {
+  NavTab? tab, {
   Size size = const Size(390, 844),
   double scale = 1,
+  int? matches,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = size * 2;
   tester.view.padding = const FakeViewPadding(top: 94, bottom: 68);
   tester.view.viewPadding = const FakeViewPadding(top: 94, bottom: 68);
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({MatchHistoryStore.key: _seedHistory()});
+  SharedPreferences.setMockInitialValues({
+    MatchHistoryStore.key: matches == null ? _seedHistory() : seededHistory(matches),
+  });
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
@@ -102,7 +111,7 @@ Future<void> _pump(
                           MediaQuery.removePadding(context: context, removeBottom: true, child: screen),
                     ),
                   ),
-                  MediaQuery.withNoTextScaling(child: BottomNavWidget(active: tab)),
+                  if (tab != null) MediaQuery.withNoTextScaling(child: BottomNavWidget(active: tab)),
                 ],
               ),
             ),
@@ -112,6 +121,23 @@ Future<void> _pump(
     ),
   );
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 600));
+}
+
+Future<void> _capture(WidgetTester tester, String name) async {
+  expect(tester.takeException(), isNull);
+  await tester.runAsync(() async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
+    final image = await boundary.toImage(pixelRatio: 2);
+    final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+    final file = File('build/screens/$name.png')..createSync(recursive: true);
+    file.writeAsBytesSync(bytes.buffer.asUint8List());
+  });
+}
+
+Future<void> _tapLabel(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label).first);
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
 }
@@ -127,6 +153,41 @@ void main() {
   }
 
   group('screenshots', () {
+    for (final (tab, name) in [
+      ('Characters', 'characters'),
+      ('Symbols', 'symbols'),
+      ('Boards', 'boards'),
+      ('Effects', 'effects'),
+    ]) {
+      testWidgets('capture locker $name', (tester) async {
+        // Tall viewport so the whole scrolling page (grid, unlock list, ads card) is in the shot.
+        await _pump(tester, const LockerScreen(), NavTab.locker, matches: 13, size: const Size(390, 1300));
+        await _tapLabel(tester, tab);
+        await _capture(tester, 'locker_$name');
+      });
+    }
+    for (final (mode, name) in [('Mini board', 'mini'), ('Full board', 'full')]) {
+      testWidgets('capture locker item $name', (tester) async {
+        await _pump(tester, const LockerItemScreen(itemId: 'symbol.pixel'), null, matches: 13);
+        if (name == 'mini') {
+          final board = find.byKey(const ValueKey('shot'));
+          final origin = tester.getTopLeft(board);
+          await tester.tapAt(origin + const Offset(120, 330));
+          await tester.pump(const Duration(milliseconds: 600));
+        } else {
+          await _tapLabel(tester, mode);
+        }
+        await _capture(tester, 'locker_item_$name');
+        // flutter_animate schedules a zero-length timer per placed mark; unmount and flush it.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 50));
+      });
+    }
+    testWidgets('capture locker item character', (tester) async {
+      await _pump(tester, const LockerItemScreen(itemId: 'character.bloo'), null, matches: 13);
+      await _capture(tester, 'locker_item_character');
+    });
+
     for (final MapEntry(key: name, value: (screen, tab)) in _screens.entries) {
       testWidgets('capture $name', (tester) async {
         await _pump(tester, screen, tab);

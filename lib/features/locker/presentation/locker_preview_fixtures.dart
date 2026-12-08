@@ -9,18 +9,22 @@ typedef MiniCells = List<Player?>;
 
 MiniCells emptyMiniCells() => List<Player?>.filled(9, null);
 
-MiniCells _cells(String marks) => [
-  for (final c in marks.split(''))
-    switch (c) {
-      'X' => Player.playerOne,
-      'O' => Player.playerTwo,
+/// 1 = X, 2 = O, 0 = empty.
+MiniCells _cells(List<int> marks) => [
+  for (final m in marks)
+    switch (m) {
+      1 => Player.playerOne,
+      2 => Player.playerTwo,
       _ => null,
     },
 ];
 
 /// Presentation-only status for the Locker's practice board: a line wins, a full board ties.
 BoardState miniBoardState(MiniCells cells) {
-  final board = BoardState(cells: [for (final owner in cells) CellState(owner: owner)], status: BoardStatus.active);
+  final board = BoardState(
+    cells: [for (final owner in cells) CellState(owner: owner)],
+    status: BoardStatus.active,
+  );
   final line = smallBoardWinLine(board);
   if (line != null) {
     return board.copyWith(
@@ -31,22 +35,22 @@ BoardState miniBoardState(MiniCells cells) {
 }
 
 /// The small board shown in the stage: a few marks of both sides, nothing playable.
-final stageBoard = miniBoardState(_cells('XO.X.O..X'));
+final stageBoard = miniBoardState(_cells([1, 2, 0, 1, 0, 2, 0, 0, 1]));
 
-BoardState _board(String marks, BoardStatus status) => miniBoardState(_cells(marks)).copyWith(status: status);
+BoardState _board(List<int> marks, BoardStatus status) => miniBoardState(_cells(marks)).copyWith(status: status);
 
 /// A fixed mid-game position for the "Full board" preview: two boards taken, one tied, the centre board live.
 final fullBoardFixture = GameState(
   boards: [
-    _board('XXXOO.O..', BoardStatus.wonByPlayerOne),
-    _board('XO.OX...O', BoardStatus.active),
-    _board('O.XXOX..O', BoardStatus.wonByPlayerTwo),
-    _board('X.O.XO...', BoardStatus.active),
-    _board('.X..O....', BoardStatus.active),
-    _board('OO.XX....', BoardStatus.active),
-    _board('XOXOXOOXO', BoardStatus.tied),
-    _board('...X.....', BoardStatus.active),
-    _board('O..XO....', BoardStatus.active),
+    _board([1, 1, 1, 2, 2, 0, 2, 0, 0], BoardStatus.wonByPlayerOne),
+    _board([1, 2, 0, 2, 1, 0, 0, 0, 2], BoardStatus.active),
+    _board([2, 0, 1, 1, 2, 1, 0, 0, 2], BoardStatus.wonByPlayerTwo),
+    _board([1, 0, 2, 0, 1, 2, 0, 0, 0], BoardStatus.active),
+    _board([0, 1, 0, 0, 2, 0, 0, 0, 0], BoardStatus.active),
+    _board([2, 2, 0, 1, 1, 0, 0, 0, 0], BoardStatus.active),
+    _board([1, 2, 1, 2, 1, 2, 2, 1, 2], BoardStatus.tied),
+    _board([0, 0, 0, 1, 0, 0, 0, 0, 0], BoardStatus.active),
+    _board([2, 0, 0, 1, 2, 0, 0, 0, 0], BoardStatus.active),
   ],
   currentPlayer: Player.playerOne,
   nextBoardIndex: 4,

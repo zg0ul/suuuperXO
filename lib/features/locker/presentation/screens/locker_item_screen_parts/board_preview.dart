@@ -45,16 +45,8 @@ class _BoardPreview extends HookConsumerWidget {
               spacing: AppSpacing.s8,
               runSpacing: AppSpacing.s8,
               children: [
-                TabChip(
-                  label: l10n.lockerMiniBoard,
-                  selected: !showFull,
-                  onTap: () => mode.value = _BoardMode.mini,
-                ),
-                TabChip(
-                  label: l10n.lockerFullBoard,
-                  selected: showFull,
-                  onTap: () => mode.value = _BoardMode.full,
-                ),
+                TabChip(label: l10n.lockerMiniBoard, selected: !showFull, onTap: () => mode.value = _BoardMode.mini),
+                TabChip(label: l10n.lockerFullBoard, selected: showFull, onTap: () => mode.value = _BoardMode.full),
               ],
             ),
             const SizedBox(height: AppSpacing.s16),
@@ -80,13 +72,15 @@ class _BoardPreview extends HookConsumerWidget {
               runSpacing: AppSpacing.s8,
               children: [
                 SpeechBubble(text: l10n.lockerTapHint),
-                StickerButton(
-                  label: l10n.lockerReset,
-                  icon: Icons.refresh_rounded,
-                  size: StickerSize.small,
-                  variant: StickerVariant.secondary,
-                  expand: false,
-                  onPressed: reset,
+                IntrinsicWidth(
+                  child: StickerButton(
+                    label: l10n.lockerReset,
+                    icon: Icons.refresh_rounded,
+                    size: StickerSize.small,
+                    variant: StickerVariant.secondary,
+                    expand: false,
+                    onPressed: reset,
+                  ),
                 ),
               ],
             ),

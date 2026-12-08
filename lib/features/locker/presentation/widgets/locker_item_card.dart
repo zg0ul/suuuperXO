@@ -40,7 +40,10 @@ class LockerItemCard extends StatelessWidget {
           Stack(
             alignment: Alignment.center,
             children: [
-              Opacity(opacity: locked ? _lockedArtOpacity : 1, child: LockerItemArt(item: item)),
+              Opacity(
+                opacity: locked ? _lockedArtOpacity : 1,
+                child: LockerItemArt(item: item),
+              ),
               if (locked) const Icon(Icons.lock_rounded, color: AppTheme.muted, size: AppSpacing.s28),
             ],
           ),

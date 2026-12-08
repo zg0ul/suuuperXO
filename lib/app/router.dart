@@ -51,7 +51,8 @@ final appRouter = GoRouter(
       path: LockerItemRoute.path,
       name: LockerItemRoute.name,
       // A stale or hand-typed id lands back on the Locker instead of an empty screen.
-      redirect: (_, state) => cosmeticById(state.pathParameters[LockerItemRoute.itemId] ?? '') == null ? '/locker' : null,
+      redirect: (_, state) =>
+          cosmeticById(state.pathParameters[LockerItemRoute.itemId] ?? '') == null ? '/locker' : null,
       builder: (_, state) => LockerItemScreen(itemId: state.pathParameters[LockerItemRoute.itemId]!),
     ),
     // Branch order must match NavTab's declaration order.

@@ -28,9 +28,9 @@ class LockerItemArt extends StatelessWidget {
       CosmeticCategory.symbolStyle => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SymbolView(player: Player.playerOne, styleId: item.id, size: size * 0.45),
+          SymbolView(player: Player.playerOne, styleId: item.id, size: size * 0.55),
           SizedBox(width: size * 0.12),
-          SymbolView(player: Player.playerTwo, styleId: item.id, size: size * 0.45),
+          SymbolView(player: Player.playerTwo, styleId: item.id, size: size * 0.55),
         ],
       ),
       CosmeticCategory.boardTheme when theme is BoardThemeDefinition => _BoardSwatch(theme: theme, size: size),

@@ -20,7 +20,10 @@ class _UnlockRow extends StatelessWidget {
             decoration: BoxDecoration(color: AppTheme.cardRaised, borderRadius: BorderRadius.circular(AppSpacing.s14)),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.s8),
-              child: Opacity(opacity: 0.6, child: LockerItemArt(item: item, size: AppSpacing.s40)),
+              child: Opacity(
+                opacity: 0.6,
+                child: LockerItemArt(item: item, size: AppSpacing.s40),
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.s12),

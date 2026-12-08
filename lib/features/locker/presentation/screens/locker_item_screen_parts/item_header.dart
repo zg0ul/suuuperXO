@@ -23,7 +23,9 @@ class _ItemHeader extends StatelessWidget {
             height: AppSpacing.s48,
             semanticLabel: l10n.lockerBack,
             onTap: () => context.canPop() ? context.pop() : context.go('/locker'),
-            child: const Center(child: Icon(Icons.chevron_left_rounded, color: Colors.white, size: AppSpacing.s32)),
+            child: const Center(
+              child: Icon(Icons.chevron_left_rounded, color: Colors.white, size: AppSpacing.s32),
+            ),
           ),
           const SizedBox(width: AppSpacing.s12),
           Expanded(

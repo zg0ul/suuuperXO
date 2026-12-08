@@ -71,7 +71,12 @@ class LockerScreen extends HookConsumerWidget {
                   _CategoryTabs(selected: tab.value, onSelected: (value) => tab.value = value),
                   const SizedBox(height: AppSpacing.s16),
                   _ItemGrid(entries: entries),
-                  _UnlockNext(items: [for (final e in entries) if (e.status == LockerStatus.locked) e.item]),
+                  _UnlockNext(
+                    items: [
+                      for (final e in entries)
+                        if (e.status == LockerStatus.locked) e.item,
+                    ],
+                  ),
                   const SizedBox(height: AppSpacing.s20),
                   const _RemoveAdsCard(),
                 ],

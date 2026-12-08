@@ -28,6 +28,7 @@ class LockerPreviewScope extends ConsumerWidget {
       overrides: [
         equippedBoardThemeProvider.overrideWithValue(theme),
         markColorsProvider.overrideWithValue((x: theme.x, o: theme.o)),
+        accentColorsProvider.overrideWithValue((x: theme.accentX, o: theme.accentO)),
         equippedSymbolStyleProvider.overrideWithValue(style),
         equippedPlacementProvider.overrideWithValue(placement),
       ],

@@ -26,10 +26,7 @@ class _PlacementDemo extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppTheme.cardRaised,
-          borderRadius: BorderRadius.circular(AppSpacing.s14),
-        ),
+        decoration: BoxDecoration(color: AppTheme.cardRaised, borderRadius: BorderRadius.circular(AppSpacing.s14)),
         child: Center(child: landed),
       ),
     );
