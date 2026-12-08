@@ -52,7 +52,7 @@ class GameScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gameState = ref.watch(gameControllerProvider);
     final controller = ref.read(gameControllerProvider.notifier);
-    final marks = ref.watch(markColorsProvider);
+    final marks = ref.watch(accentColorsProvider);
     final showMenu = useState(false);
     final showWin = useState(false);
     final timer = useState(15);
