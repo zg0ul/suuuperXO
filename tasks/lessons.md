@@ -6,3 +6,7 @@
 - Keep one concrete widget per Dart file. Its `State` and private painter may live beside it. Put player-facing strings in the generated ARB catalog and use placeholders for dynamic values. Keep typography and spacing on shared tokens.
 - Exercise the UI convention checks in CI and verify that they reject violations before relying on them for new work.
 - Snapshot untracked source before a scripted refactor. Use Dart’s syntax tree to move declarations and validate every output before writing it.
+
+## Git hygiene
+
+- With uncommitted work belonging to someone else in the tree, never use `git commit -a`. Commit with explicit paths (`git commit -- <paths>`) and check `git show --stat HEAD` afterwards.
