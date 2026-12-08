@@ -56,6 +56,74 @@
   "equipped": "Equipped",
   "comingSoon": "Coming soon",
   "themesFreeNote": "Free while suuuperXO is in testing",
+  "locker": "Locker",
+  "lockerTabCharacters": "Characters",
+  "lockerTabSymbols": "Symbols",
+  "lockerTabBoards": "Boards",
+  "lockerTabEffects": "Effects",
+  "lockerStageBubble": "Ooh, shiny!",
+  "lockerStatusOwned": "Owned",
+  "lockerStatusLocked": "Locked",
+  "lockerRarityRare": "Rare",
+  "lockerRarityEpic": "Epic",
+  "lockerRarityLegendary": "Legendary",
+  "lockerKindCharacter": "character",
+  "lockerKindSymbol": "symbol style",
+  "lockerKindBoard": "board theme",
+  "lockerKindEffect": "placement effect",
+  "lockerItemSemantics": "{name} {kind}, {status}",
+  "@lockerItemSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "lockerUnlockNext": "Unlock next",
+  "lockerUnlockMatches": "{count, plural, one{Complete 1 match} other{Complete {count} matches}}",
+  "@lockerUnlockMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lockerProgressMatches": "{current} / {target, plural, one{1 match} other{{target} matches}}",
+  "@lockerProgressMatches": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "target": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lockerUnlockUnavailable": "Not available yet",
+  "lockerBack": "Back",
+  "lockerMiniBoard": "Mini board",
+  "lockerFullBoard": "Full board",
+  "lockerTapHint": "Tap a cell to try it",
+  "lockerReset": "Reset",
+  "lockerPlaysX": "Plays X",
+  "lockerPlaysO": "Plays O",
+  "lockerEquip": "Equip",
+  "lockerPreviewOnly": "Preview only until you unlock it.",
+  "lockerDescriptionCharacter": "A buddy who reacts to every move. Cosmetic only.",
+  "lockerDescriptionSymbol": "Changes how X and O are drawn. Works with every board theme. Cosmetic only.",
+  "lockerDescriptionBoard": "Recolors the whole board and its marks. Cosmetic only.",
+  "lockerDescriptionEffect": "How a mark lands when you place it. Cosmetic only.",
+  "lockerAdsRemoved": "Ads removed, thanks!",
+  "lockerRemoveAdsSoon": "Remove ads — coming soon",
   "cosmeticExo": "Exo",
   "cosmeticOla": "Ola",
   "cosmeticBloo": "Bloo",

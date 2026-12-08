@@ -68,8 +68,9 @@ class _SymbolPainter extends CustomPainter {
   void _pixel(Canvas canvas, Size size) {
     const x = ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'];
     const o = ['.###.', '#...#', '#...#', '#...#', '.###.'];
-    final cell = size.width * 0.7 / 5;
-    final origin = size.width * 0.15;
+    // 80% of the box, like the stroked styles (their mark plus stroke spans ~80-100%).
+    final cell = size.width * 0.8 / 5;
+    final origin = size.width * 0.1;
     final paint = Paint()..color = color;
     final rows = isX ? x : o;
     for (var r = 0; r < 5; r++) {

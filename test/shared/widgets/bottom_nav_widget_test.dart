@@ -19,7 +19,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/stats',
       routes: [
-        for (final path in ['/home', '/stats', '/modes', '/shop', '/settings'])
+        for (final path in ['/home', '/stats', '/modes', '/locker', '/settings'])
           GoRoute(
             path: path,
             builder: (_, _) => Scaffold(
@@ -47,7 +47,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final router = await pumpNav(tester);
 
-    for (final label in ['Home', 'Stats', 'Play', 'Shop', 'Settings']) {
+    for (final label in ['Home', 'Stats', 'Play', 'Locker', 'Settings']) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     expect(
@@ -55,8 +55,8 @@ void main() {
       matchesSemantics(label: 'Stats', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Shop')),
-      matchesSemantics(label: 'Shop', isButton: true, hasSelectedState: true, hasTapAction: true),
+      tester.getSemantics(find.bySemanticsLabel('Locker')),
+      matchesSemantics(label: 'Locker', isButton: true, hasSelectedState: true, hasTapAction: true),
     );
 
     // Tapping the active tab is a no-op.
@@ -73,7 +73,7 @@ void main() {
 
   testWidgets('every label stays visible and Play is a 64pt sticker raised above the bar', (tester) async {
     await pumpNav(tester);
-    for (final label in ['Home', 'Stats', 'Shop', 'Settings']) {
+    for (final label in ['Home', 'Stats', 'Locker', 'Settings']) {
       expect(find.text(label), findsOneWidget);
     }
     final play = tester.getRect(find.text('Play'));
