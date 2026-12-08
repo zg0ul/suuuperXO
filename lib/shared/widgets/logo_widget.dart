@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -15,7 +15,7 @@ class LogoWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appSettingsProvider);
+    final marks = ref.watch(markColorsProvider);
 
     final (:title, :mark) = switch (size) {
       LogoSize.sm => AppTypography.wordmarkSmall,
@@ -36,11 +36,11 @@ class LogoWidget extends ConsumerWidget {
         ),
         Text(
           'X',
-          style: baseStyle.copyWith(fontSize: mark, color: settings.xColor),
+          style: baseStyle.copyWith(fontSize: mark, color: marks.x),
         ),
         Text(
           'O',
-          style: baseStyle.copyWith(fontSize: mark, color: settings.oColor),
+          style: baseStyle.copyWith(fontSize: mark, color: marks.o),
         ),
       ],
     );

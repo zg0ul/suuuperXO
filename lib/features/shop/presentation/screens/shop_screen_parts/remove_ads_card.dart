@@ -6,18 +6,18 @@ class _RemoveAdsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appSettingsProvider);
+    final marks = ref.watch(markColorsProvider);
     return Container(
       padding: const EdgeInsets.all(AppSpacing.s18),
       margin: const EdgeInsets.only(bottom: AppSpacing.s20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [settings.xColor.withValues(alpha: 0.13), settings.oColor.withValues(alpha: 0.13)],
+          colors: [marks.x.withValues(alpha: 0.13), marks.o.withValues(alpha: 0.13)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: settings.xColor.withValues(alpha: 0.27)),
+        border: Border.all(color: marks.x.withValues(alpha: 0.27)),
       ),
       child: Row(
         children: [

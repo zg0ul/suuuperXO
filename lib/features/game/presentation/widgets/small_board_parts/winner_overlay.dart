@@ -62,9 +62,12 @@ class _WinnerOverlay extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(color: color.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(radius)),
       child: Center(
-        child: isX
-            ? XShapeWidget(color: color, size: symbolSize, strokeWidth: strokeWidth)
-            : OShapeWidget(color: color, size: symbolSize, strokeWidth: strokeWidth),
+        child: SymbolView(
+          player: isX ? Player.playerOne : Player.playerTwo,
+          color: color,
+          size: symbolSize,
+          strokeWidth: strokeWidth,
+        ),
       ),
     );
   }

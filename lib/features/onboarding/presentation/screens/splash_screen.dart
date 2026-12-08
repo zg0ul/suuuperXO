@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/shared/widgets/app_btn.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
@@ -26,9 +27,9 @@ class SplashScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final phase = useState<int>(-1); // -1=splash, 0/1/2=slides
-    final settings = ref.watch(appSettingsProvider);
-    final xColor = settings.xColor;
-    final oColor = settings.oColor;
+    final marks = ref.watch(markColorsProvider);
+    final xColor = marks.x;
+    final oColor = marks.o;
 
     useEffect(() {
       final t = Timer(const Duration(milliseconds: 2200), () {

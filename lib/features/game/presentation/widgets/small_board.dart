@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
@@ -56,9 +57,9 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
     final boardSize = widget.boardSize;
     final isActive = widget.isActive;
     final lastMove = widget.lastMove;
-    final settings = ref.watch(appSettingsProvider);
-    final xColor = settings.xColor;
-    final oColor = settings.oColor;
+    final marks = ref.watch(markColorsProvider);
+    final xColor = marks.x;
+    final oColor = marks.o;
     final cellSize = boardSize / 3;
     final radius = widget.roundedStyle ? 6.0 : 2.0;
     final winner = board.status;

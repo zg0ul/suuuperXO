@@ -1,0 +1,89 @@
+part of '../symbol_view.dart';
+
+class _SymbolPainter extends CustomPainter {
+  final bool isX;
+  final String style;
+  final Color color;
+  final double strokeWidth;
+
+  const _SymbolPainter({required this.isX, required this.style, required this.color, required this.strokeWidth});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (style) {
+      case CosmeticIds.symbolChunky:
+        _chunky(canvas, size);
+      case CosmeticIds.symbolDoodle:
+        _doodle(canvas, size);
+      default: // symbol.neon and unknown ids
+        _stroke(canvas, _neonPath(size), color, strokeWidth);
+    }
+  }
+
+  Path _neonPath(Size s, {double inset = 0.18}) {
+    final p = s.width * inset;
+    final path = Path();
+    if (isX) {
+      path
+        ..moveTo(p, p)
+        ..lineTo(s.width - p, s.height - p)
+        ..moveTo(s.width - p, p)
+        ..lineTo(p, s.height - p);
+    } else {
+      path.addOval(Rect.fromCircle(center: s.center(Offset.zero), radius: s.width * 0.34));
+    }
+    return path;
+  }
+
+  void _stroke(Canvas canvas, Path path, Color c, double w) => canvas.drawPath(
+    path,
+    Paint()
+      ..color = c
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke,
+  );
+
+  // Sticker: thick rounded stroke with a dark outline underneath.
+  void _chunky(Canvas canvas, Size size) {
+    final w = strokeWidth * 1.15;
+    final path = _neonPath(size, inset: isX ? 0.22 : 0.18);
+    _stroke(canvas, path, const Color(0xFF0D0F1A), w + size.width * 0.12);
+    _stroke(canvas, path, color, w);
+  }
+
+  // Hand-drawn: deterministic wobble so repaints never jitter.
+  void _doodle(Canvas canvas, Size size) {
+    final w = strokeWidth * 0.7;
+    final path = Path();
+    if (isX) {
+      final p = size.width * 0.2;
+      _wobbleLine(path, Offset(p, p), Offset(size.width - p * 0.9, size.height - p), 1, size.width);
+      _wobbleLine(path, Offset(size.width - p, p * 1.1), Offset(p * 1.1, size.height - p * 0.9), -1, size.width);
+    } else {
+      final c = size.center(Offset.zero);
+      final r = size.width * 0.33;
+      const steps = 40;
+      for (var i = 0; i <= steps; i++) {
+        final t = i / steps;
+        final a = -math.pi / 2 + t * math.pi * 2.15;
+        final rr = r * (1 + 0.07 * math.sin(t * math.pi * 6) + 0.06 * t);
+        final pt = c + Offset(math.cos(a), math.sin(a)) * rr;
+        i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    _stroke(canvas, path, color, w);
+  }
+
+  void _wobbleLine(Path path, Offset a, Offset b, int sign, double scale) {
+    final mid = Offset.lerp(a, b, 0.5)! + Offset(sign * scale * 0.05, scale * 0.04);
+    path
+      ..moveTo(a.dx, a.dy)
+      ..quadraticBezierTo(mid.dx, mid.dy, b.dx, b.dy);
+  }
+
+  @override
+  bool shouldRepaint(_SymbolPainter old) =>
+      old.isX != isX || old.style != style || old.color != color || old.strokeWidth != strokeWidth;
+}

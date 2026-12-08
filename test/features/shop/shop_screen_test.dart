@@ -3,7 +3,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
-import 'package:suuuperxo/core/theme/board_theme.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/shop/presentation/screens/shop_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
@@ -31,12 +32,10 @@ void main() {
     final l10n = AppLocalizations.of(tester.element(find.byType(ShopScreen)));
     expect(find.text(l10n.equipped), findsOneWidget);
 
-    await tester.tap(find.text(BoardTheme.neonArcade.label(l10n)));
+    await tester.tap(find.text(cosmeticById('board.neon_arcade')!.name(l10n)));
     await tester.pump();
 
-    final s = container.read(appSettingsProvider);
-    expect(s.boardTheme, BoardTheme.neonArcade);
-    expect(s.xColor, BoardTheme.neonArcade.x);
+    expect(container.read(equippedBoardThemeProvider).id, 'board.neon_arcade');
     expect(find.text(l10n.equipped), findsOneWidget);
 
     expect(find.text(l10n.comingSoon), findsOneWidget);

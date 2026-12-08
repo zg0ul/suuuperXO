@@ -8,7 +8,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
@@ -52,13 +52,13 @@ class GameScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gameState = ref.watch(gameControllerProvider);
     final controller = ref.read(gameControllerProvider.notifier);
-    final settings = ref.watch(appSettingsProvider);
+    final marks = ref.watch(markColorsProvider);
     final showMenu = useState(false);
     final showWin = useState(false);
     final timer = useState(15);
 
-    final xColor = settings.xColor;
-    final oColor = settings.oColor;
+    final xColor = marks.x;
+    final oColor = marks.o;
     final isSpeed = params.mode == GameMode.speed;
 
     final moves = _movesPlayed(gameState);
