@@ -10,7 +10,7 @@ Staging uses the `suuuperxo-dev` Firebase project for now. Firebase writes not a
 - [x] Dart: flavor → Firebase options; prod fails loudly
 - [x] Docs: `docs/environments.md`, `docs/roadmap.md`, README update
 - [x] Verify: analyze, tests, check_ui, `flutter build apk/appbundle` per flavor, iOS simulator build per flavor, dev room creation against suuuperxo-dev
-- [ ] Knowledge-base note (PR) for suuuperXO
+- [x] Knowledge-base note: https://github.com/zg0ul/zg0ul-notes/pull/55
 
 ## Verification results (2026-12-08)
 - analyze: no issues · tests: 108 pass (incl. 2 new flavor tests) · check_ui: pass
