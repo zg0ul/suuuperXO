@@ -41,18 +41,31 @@ void main() {
       expect(moveFeedback(previous: afterOne, next: afterOne, previousMove: move, nextMove: move), MoveFeedback.none);
       expect(moveFeedback(previous: initial, next: afterOne, previousMove: null, nextMove: move), MoveFeedback.place);
 
-      final boards = [...afterOne.boards];
+      final afterTwo = repo.makeMove(afterOne, 0, 3);
+      const second = (boardIdx: 0, cellIdx: 3);
+      final boards = [...afterTwo.boards];
       boards[3] = boards[3].copyWith(status: BoardStatus.wonByPlayerOne);
-      final captured = afterOne.copyWith(boards: boards);
+      final captured = afterTwo.copyWith(boards: boards);
       expect(
-        moveFeedback(previous: afterOne, next: captured, previousMove: move, nextMove: (boardIdx: 3, cellIdx: 1)),
+        moveFeedback(previous: afterOne, next: captured, previousMove: move, nextMove: second),
         MoveFeedback.capture,
       );
 
-      final ended = afterOne.copyWith(result: GameResult.wonByPlayerOne);
+      final ended = afterTwo.copyWith(result: GameResult.wonByPlayerOne);
+      expect(moveFeedback(previous: afterOne, next: ended, previousMove: move, nextMove: second), MoveFeedback.capture);
+    });
+
+    test('undo is silent even though the last move changes', () {
+      final afterOne = repo.makeMove(initial, 0, 0);
+      final afterTwo = repo.makeMove(afterOne, 0, 3);
       expect(
-        moveFeedback(previous: afterOne, next: ended, previousMove: move, nextMove: (boardIdx: 3, cellIdx: 1)),
-        MoveFeedback.capture,
+        moveFeedback(
+          previous: afterTwo,
+          next: afterOne,
+          previousMove: (boardIdx: 0, cellIdx: 3),
+          nextMove: (boardIdx: 0, cellIdx: 0),
+        ),
+        MoveFeedback.none,
       );
     });
   });
@@ -118,11 +131,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(haptics.calls, ['place']);
 
-      final boards = [...second.boards];
+      // A real placement (4,0) whose board we then mark captured.
+      final third = repo.makeMove(second, 4, 0);
+      final boards = [...third.boards];
       boards[4] = boards[4].copyWith(status: BoardStatus.wonByPlayerTwo);
       await tester.pumpWidget(
         _board(
-          second.copyWith(boards: boards),
+          third.copyWith(boards: boards),
           lastMove: (boardIdx: 4, cellIdx: 0),
           haptics: haptics,
         ),

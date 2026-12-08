@@ -14,6 +14,11 @@ MoveFeedback moveFeedback({
   required BoardMove? nextMove,
 }) {
   if (previous == null || nextMove == null || nextMove == previousMove) return MoveFeedback.none;
+  // Undo also changes the last move, but it removes marks rather than placing one.
+  final placed =
+      previous.boards[nextMove.boardIdx].cells[nextMove.cellIdx].owner == null &&
+      next.boards[nextMove.boardIdx].cells[nextMove.cellIdx].owner != null;
+  if (!placed) return MoveFeedback.none;
 
   final captured = Iterable<int>.generate(9)
       .any((i) => previous.boards[i].status == BoardStatus.active && next.boards[i].status != BoardStatus.active);
