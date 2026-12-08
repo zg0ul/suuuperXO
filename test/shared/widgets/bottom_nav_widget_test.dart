@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,8 +8,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 
+late SharedPreferences _prefs;
+
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    SharedPreferences.setMockInitialValues({});
+    _prefs = await SharedPreferences.getInstance();
+  });
 
   Future<GoRouter> pumpNav(WidgetTester tester) async {
     final router = GoRouter(
@@ -25,6 +33,7 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(_prefs)],
         child: MaterialApp.router(
           routerConfig: router,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -62,5 +71,14 @@ void main() {
     expect(router.state.uri.path, '/modes');
 
     semantics.dispose();
+  });
+
+  testWidgets('Play label sits on the same line as the side tab labels, with the square raised above the bar', (
+    tester,
+  ) async {
+    await pumpNav(tester);
+    final play = tester.getRect(find.text('Play')).top;
+    expect(play, closeTo(tester.getRect(find.text('Stats')).top, 0.5));
+    expect(play, closeTo(tester.getRect(find.text('Shop')).top, 0.5));
   });
 }

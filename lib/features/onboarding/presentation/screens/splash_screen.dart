@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
@@ -30,12 +31,24 @@ class SplashScreen extends HookConsumerWidget {
     final oColor = settings.oColor;
 
     useEffect(() {
-      final t = Timer(const Duration(milliseconds: 2200), () => phase.value = 0);
+      final t = Timer(const Duration(milliseconds: 2200), () {
+        // Returning players skip the slides; read (not watch) so finishing them can't re-trigger this.
+        if (ref.read(onboardingDoneProvider)) {
+          context.go('/home');
+        } else {
+          phase.value = 0;
+        }
+      });
       return t.cancel;
     }, const []);
 
     if (phase.value == -1) {
       return _SplashLogo();
+    }
+
+    void finish() {
+      ref.read(onboardingDoneProvider.notifier).complete();
+      context.go('/home');
     }
 
     return _OnboardingSlides(
@@ -47,8 +60,8 @@ class SplashScreen extends HookConsumerWidget {
           phase.value++;
         }
       },
-      onSkip: () => context.go('/home'),
-      onDone: () => context.go('/home'),
+      onSkip: finish,
+      onDone: finish,
     );
   }
 }

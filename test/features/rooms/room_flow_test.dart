@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +10,13 @@ import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.d
 import 'package:suuuperxo/features/rooms/presentation/screens/play_together_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
+late SharedPreferences _prefs;
+
 void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    _prefs = await SharedPreferences.getInstance();
+  });
   testWidgets('join previews the rules before claiming a seat and remembers the room', (tester) async {
     final client = _LobbyClient();
     final router = await _mount(tester, () => client);
@@ -70,7 +78,10 @@ Future<GoRouter> _mount(WidgetTester tester, RoomClient Function() client) async
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [roomClientProvider.overrideWith((ref) async => client())],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(_prefs),
+        roomClientProvider.overrideWith((ref) async => client()),
+      ],
       child: MaterialApp.router(
         routerConfig: router,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
