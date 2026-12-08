@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
@@ -58,6 +58,7 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
+    final theme = ref.watch(equippedBoardThemeProvider);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -69,11 +70,14 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
           height: size,
           child: Stack(
             children: [
-              // Outer grid overlay
-              CustomPaint(size: Size(size, size), painter: _OuterGridPainter()),
+              // The theme owns the whole board surface, not just the marks.
+              ColoredBox(
+                color: theme.preview,
+                child: SizedBox.expand(child: CustomPaint(painter: _OuterGridPainter(theme.ink))),
+              ),
 
               // 9 small boards
-              for (int i = 0; i < 9; i++) _buildSmallBoard(i, size, boardSize, settings),
+              for (int i = 0; i < 9; i++) _buildSmallBoard(i, size, boardSize, settings, theme),
 
               if (_winLine case final line?)
                 Positioned.fill(
@@ -94,7 +98,7 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
     );
   }
 
-  Widget _buildSmallBoard(int bIdx, double size, double boardSize, AppSettings settings) {
+  Widget _buildSmallBoard(int bIdx, double size, double boardSize, AppSettings settings, BoardThemeDefinition theme) {
     final bRow = bIdx ~/ 3;
     final bCol = bIdx % 3;
     final isActive =
@@ -113,7 +117,7 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(settings.roundedBoards ? 6 : 2),
           border: isActive
-              ? Border.all(color: AppTheme.amber.withValues(alpha: 0.53), width: 2)
+              ? Border.all(color: theme.activeBorder, width: 2)
               : Border.all(color: Colors.transparent, width: 1),
         ),
         child: SmallBoardWidget(
@@ -131,10 +135,14 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
 }
 
 class _OuterGridPainter extends CustomPainter {
+  final Color ink;
+
+  const _OuterGridPainter(this.ink);
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.35)
+      ..color = ink.withValues(alpha: 0.35)
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
@@ -147,7 +155,7 @@ class _OuterGridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_OuterGridPainter old) => false;
+  bool shouldRepaint(_OuterGridPainter old) => old.ink != ink;
 }
 
 extension on GameState {

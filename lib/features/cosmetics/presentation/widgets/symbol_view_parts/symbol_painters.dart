@@ -4,9 +4,18 @@ class _SymbolPainter extends CustomPainter {
   final bool isX;
   final String style;
   final Color color;
+
+  /// Sticker outline of the chunky style: the board colour, so a symbol uses only the theme's colours.
+  final Color outline;
   final double strokeWidth;
 
-  const _SymbolPainter({required this.isX, required this.style, required this.color, required this.strokeWidth});
+  const _SymbolPainter({
+    required this.isX,
+    required this.style,
+    required this.color,
+    required this.outline,
+    required this.strokeWidth,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -15,6 +24,8 @@ class _SymbolPainter extends CustomPainter {
         _chunky(canvas, size);
       case CosmeticIds.symbolDoodle:
         _doodle(canvas, size);
+      case CosmeticIds.symbolPixel:
+        _pixel(canvas, size);
       default: // symbol.neon and unknown ids
         _stroke(canvas, _neonPath(size), color, strokeWidth);
     }
@@ -49,8 +60,25 @@ class _SymbolPainter extends CustomPainter {
   void _chunky(Canvas canvas, Size size) {
     final w = strokeWidth * 1.15;
     final path = _neonPath(size, inset: isX ? 0.22 : 0.18);
-    _stroke(canvas, path, const Color(0xFF0D0F1A), w + size.width * 0.12);
+    _stroke(canvas, path, outline, w + size.width * 0.12);
     _stroke(canvas, path, color, w);
+  }
+
+  // Blocky pixel art: squares on a 5x5 grid.
+  void _pixel(Canvas canvas, Size size) {
+    const x = ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'];
+    const o = ['.###.', '#...#', '#...#', '#...#', '.###.'];
+    final cell = size.width * 0.7 / 5;
+    final origin = size.width * 0.15;
+    final paint = Paint()..color = color;
+    final rows = isX ? x : o;
+    for (var r = 0; r < 5; r++) {
+      for (var c = 0; c < 5; c++) {
+        if (rows[r][c] == '#') {
+          canvas.drawRect(Rect.fromLTWH(origin + c * cell, origin + r * cell, cell, cell), paint);
+        }
+      }
+    }
   }
 
   // Hand-drawn: deterministic wobble so repaints never jitter.
@@ -85,5 +113,9 @@ class _SymbolPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SymbolPainter old) =>
-      old.isX != isX || old.style != style || old.color != color || old.strokeWidth != strokeWidth;
+      old.isX != isX ||
+      old.style != style ||
+      old.color != color ||
+      old.outline != outline ||
+      old.strokeWidth != strokeWidth;
 }

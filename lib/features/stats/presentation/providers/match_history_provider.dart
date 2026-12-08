@@ -11,6 +11,9 @@ final matchHistoryProvider = FutureProvider.autoDispose<List<MatchSummary>>(
   (ref) => ref.watch(matchHistoryStoreProvider).load(),
 );
 
+/// Finished games Stats counts (bot and online); 0 until the history has loaded.
+final matchesCompletedProvider = Provider<int>((ref) => ref.watch(matchHistoryProvider).value?.length ?? 0);
+
 final onlineResultsSourceProvider = Provider<OnlineResultsSource>((ref) => FirebaseResultsSource());
 
 /// Pulls server-recorded online results into Stats, refreshing the list when any were new.
