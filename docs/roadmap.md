@@ -55,11 +55,11 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 Ranked Elo and matchmaking, daily puzzles (verified with exact search), XP and achievements, async matches, Blitz, Chaos (Free Move and Redirect only at first), cosmetics, seasons and tournaments, richer Stats (win streak, average game length, recent-form chart, computed from match history). See the product brief. These stay ⬜ until playtest data justifies them.
 
-## Open decisions: the new brief vs. the 2026-12-05 launch spec
+## Decisions: the new brief vs. the 2026-12-05 launch spec (decided 2026-12-08)
 
-| Topic | Launch spec | New brief | Needs decision |
-|---|---|---|---|
-| Interstitial spacing | every 3 matches, ≥10 min | every 3–5 matches, ≥180 s | which cap |
-| Ranked, puzzles | out of first release | Phase 3 roadmap | confirm first release stays friends-only |
-| Turn timer | Speed: 15/30/60 s per turn | Blitz: 2 min bank + 2 s increment | keep both or replace |
-| Banners | none (interstitials only) | banners on Home/results/leaderboards | add banners? |
+| Topic | Decision |
+|---|---|
+| Interstitial spacing | Launch-spec cap: at most one per 3 finished matches and ≥10 min apart; never mid-match |
+| Ranked, puzzles | First release is friends-only (local, bot, private rooms). Ranked/puzzles stay Phase 3 |
+| Turn timer | Keep Speed (15 s per turn). Blitz (bank + increment) is a separate Phase 3 mode |
+| Banners | None at launch |
