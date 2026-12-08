@@ -241,5 +241,26 @@
   "roomRematchWaiting": "Waiting for your friend to accept…",
   "roomFriendWantsRematch": "Your friend wants a rematch.",
   "roomRematchDeclined": "The rematch was declined.",
-  "roomResumeUnavailable": "You can play now, but this room couldn’t be saved for later."
+  "roomResumeUnavailable": "You can play now, but this room couldn’t be saved for later.",
+  "boardCellSemantics": "Board {board}, cell {cell}, {mark, select, playerOne{X} playerTwo{O} other{empty}}",
+  "@boardCellSemantics": {
+    "placeholders": {
+      "board": {"type": "int"},
+      "cell": {"type": "int"},
+      "mark": {"type": "String"}
+    }
+  },
+  "boardWonSemantics": "Board {board}, won by {mark, select, playerOne{X} other{O}}",
+  "@boardWonSemantics": {
+    "placeholders": {
+      "board": {"type": "int"},
+      "mark": {"type": "String"}
+    }
+  },
+  "boardTiedSemantics": "Board {board}, tied",
+  "@boardTiedSemantics": {
+    "placeholders": {
+      "board": {"type": "int"}
+    }
+  }
 }

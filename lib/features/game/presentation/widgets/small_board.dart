@@ -2,13 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
 
 part 'small_board_parts/winner_overlay.dart';
 
-class SmallBoardWidget extends ConsumerWidget {
+class SmallBoardWidget extends ConsumerStatefulWidget {
   final BoardState board;
   final int boardIndex;
   final bool isActive;
@@ -29,14 +32,33 @@ class SmallBoardWidget extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SmallBoardWidget> createState() => _SmallBoardWidgetState();
+}
+
+class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
+  // True only after this board was seen going active -> closed, so restored boards stay static.
+  bool _captured = false;
+
+  @override
+  void didUpdateWidget(SmallBoardWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.board.status == BoardStatus.active && widget.board.status != BoardStatus.active) _captured = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final board = widget.board;
+    final boardIndex = widget.boardIndex;
+    final boardSize = widget.boardSize;
+    final isActive = widget.isActive;
+    final lastMove = widget.lastMove;
     final settings = ref.watch(appSettingsProvider);
     final xColor = settings.xColor;
     final oColor = settings.oColor;
     final cellSize = boardSize / 3;
-    final radius = roundedStyle ? 6.0 : 2.0;
+    final radius = widget.roundedStyle ? 6.0 : 2.0;
     final winner = board.status;
-    final submitMove = isActive ? onMove : null;
+    final submitMove = isActive ? widget.onMove : null;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -59,6 +81,8 @@ class SmallBoardWidget extends ConsumerWidget {
                 child: CellWidget(
                   key: ValueKey('b${boardIndex}c${row * 3 + col}'),
                   cellState: board.cells[row * 3 + col],
+                  boardIndex: boardIndex,
+                  cellIndex: row * 3 + col,
                   onTap: submitMove == null ? null : () => submitMove(boardIndex, row * 3 + col),
                   cellSize: cellSize,
                   isLast: lastMove?.boardIdx == boardIndex && lastMove?.cellIdx == row * 3 + col,
@@ -70,6 +94,8 @@ class SmallBoardWidget extends ConsumerWidget {
             Positioned.fill(
               child: _WinnerOverlay(
                 status: winner,
+                boardIndex: boardIndex,
+                animate: _captured,
                 xColor: xColor,
                 oColor: oColor,
                 boardSize: boardSize,
