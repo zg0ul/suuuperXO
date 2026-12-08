@@ -10,3 +10,6 @@
 ## Git hygiene
 
 - With uncommitted work belonging to someone else in the tree, never use `git commit -a`. Commit with explicit paths (`git commit -- <paths>`) and check `git show --stat HEAD` afterwards.
+
+## simpilot tokens (2026-12-08, repeated twice)
+- Never pipe `simpilot acquire` through `tail`/`head`: the `SIMPILOT_TOKEN=` line scrolls off and the lease can't be released. Capture to a file (`simpilot acquire ... > $SCRATCH/lease.env`) and `grep TOKEN` it.

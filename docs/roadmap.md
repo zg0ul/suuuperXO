@@ -28,13 +28,15 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 ## Phase 1: core experience and polish
 
 - ✅ Removed fake Home/Mode content (Wild, Tournament, fake rating)
-- ⬜ Remaining placeholders: Settings colour-blind toggle, Google sign-in, Rate/Privacy/Contact rows; Shop and Stats sample data; unused wild/tournament ARB strings
-- ⬜ Persist settings (in-memory today) and show onboarding only on first launch (shows every launch)
-- ✅ Bottom nav: Home · Stats · raised Play (3×3 brand mark) · Shop · Settings, persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add Puzzles/Ranked tabs when they ship. ⬜ Polish: Play label sits lower than side labels
+- ✅ Placeholders removed: Settings (colour-blind, Google sign-in, Rate/Privacy/Contact, theme picker, unwired sound/music/hints toggles), Shop coin economy (themes free during testing, Remove Ads "Coming soon"), Stats sample data
+- ✅ Settings persisted (SharedPreferences); onboarding only on first launch
+- ✅ Stats from real local history: games vs the bot (same-device games not counted). ⬜ Online results in Stats
+- ⬜ Sound effects/music (toggles return with audio), move hints
+- ✅ Bottom nav: Home · Stats · raised Play (3×3 brand mark) · Shop · Settings, persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add Puzzles/Ranked tabs when they ship. Play label aligned with side labels
 - ✅ Board accessibility: per-cell and per-board screen-reader labels; semantic tap plays the move
 - ✅ Bot opponents (Easy → Impossible, MCTS on a background isolate)
 - ✅ Game feel v1: placement spring, capture animation, state-driven haptics (local, bot, online), reduced motion
-- ⬜ Game feel v2: winning-line animation, victory sequence, free-move explanation, optional sound
+- ✅ Game feel v2: winning-line animation on small and macro boards (local, bot, online), result held until the line is seen. ⬜ Free-move explanation, sound
 - ⬜ Onboarding/tutorial on the real board
 
 ## Phase 2: monetization and social launch
