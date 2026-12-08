@@ -1,2 +1,4 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release-dev.xcconfig"
 #include "Generated.xcconfig"
+// Google test App ID. prod uses it until a real AdMob account exists (release blocker, see docs/environments.md).
+ADMOB_APP_ID=ca-app-pub-3940256099942544~1458002511

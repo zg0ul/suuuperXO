@@ -1,0 +1,134 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suuuperxo/features/ads/ad_config.dart';
+import 'package:suuuperxo/features/ads/ad_gateway.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/ads/interstitial_policy.dart';
+
+class _Ad implements LoadedInterstitial {
+  int shown = 0;
+  @override
+  Future<void> show() async => shown++;
+}
+
+class _Gateway implements AdGateway {
+  _Gateway({this.canRequest = true});
+  final bool canRequest;
+  final ads = <_Ad>[];
+  int get loads => ads.length;
+  @override
+  Future<bool> initialize() async => canRequest;
+  @override
+  Future<LoadedInterstitial?> loadInterstitial(String unitId) async {
+    final ad = _Ad();
+    ads.add(ad);
+    return ad;
+  }
+}
+
+void main() {
+  final t0 = DateTime(2026, 1, 1, 12);
+  const policy = InterstitialPolicy();
+  bool show(int n, DateTime? last, DateTime now, {bool removed = false}) =>
+      policy.shouldShow(matchesSinceLastAd: n, lastShown: last, now: now, adsRemoved: removed);
+
+  group('InterstitialPolicy', () {
+    test('never before 3 matches', () {
+      expect(show(0, null, t0), isFalse);
+      expect(show(2, null, t0), isFalse);
+      expect(show(3, null, t0), isTrue);
+    });
+    test('10-minute gap since last ad', () {
+      expect(show(3, t0, t0.add(const Duration(minutes: 9, seconds: 59))), isFalse);
+      expect(show(3, t0, t0.add(const Duration(minutes: 10))), isTrue);
+    });
+    test('both rules required', () {
+      expect(show(2, t0, t0.add(const Duration(hours: 1))), isFalse);
+    });
+    test('adsRemoved always blocks', () {
+      expect(show(10, null, t0, removed: true), isFalse);
+    });
+  });
+
+  group('AdConfig', () {
+    test('dev and staging use test ids per platform', () {
+      for (final f in ['dev', 'staging']) {
+        expect(
+          AdConfig.forFlavor(f, TargetPlatform.android)!.interstitialUnitId,
+          'ca-app-pub-3940256099942544/1033173712',
+        );
+        expect(AdConfig.forFlavor(f, TargetPlatform.iOS)!.interstitialUnitId, 'ca-app-pub-3940256099942544/4411468910');
+      }
+    });
+    test('prod, unknown, null flavor and other platforms are disabled', () {
+      expect(AdConfig.forFlavor('prod', TargetPlatform.android), isNull);
+      expect(AdConfig.forFlavor('prod', TargetPlatform.iOS), isNull);
+      expect(AdConfig.forFlavor('whatever', TargetPlatform.iOS), isNull);
+      expect(AdConfig.forFlavor(null, TargetPlatform.android), isNull);
+      expect(AdConfig.forFlavor('dev', TargetPlatform.macOS), isNull);
+    });
+  });
+
+  group('InterstitialController', () {
+    var clock = t0;
+    InterstitialController make(
+      _Gateway g, {
+      AdConfig? cfg = const AdConfig(interstitialUnitId: 'u'),
+      bool removed = false,
+    }) => InterstitialController(gateway: g, config: cfg, adsRemoved: () => removed, now: () => clock);
+    void matches(InterstitialController c, int n) {
+      for (var i = 0; i < n; i++) {
+        c.onMatchFinished();
+      }
+    }
+
+    setUp(() => clock = t0);
+
+    test('shows after 3 matches, reloads, then waits for cap and gap', () async {
+      final g = _Gateway();
+      final c = make(g);
+      await c.init();
+      matches(c, 2);
+      await c.maybeShowAtBreak();
+      expect(g.ads[0].shown, 0);
+      matches(c, 1);
+      await c.maybeShowAtBreak();
+      expect(g.ads[0].shown, 1);
+      await Future<void>.delayed(Duration.zero);
+      expect(g.loads, 2); // reloaded after dismiss
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      expect(g.ads[1].shown, 0); // gap not elapsed
+      clock = t0.add(const Duration(minutes: 10));
+      await c.maybeShowAtBreak();
+      expect(g.ads[1].shown, 1);
+    });
+
+    test('disabled config never loads', () async {
+      final g = _Gateway();
+      final c = make(g, cfg: null);
+      await c.init();
+      matches(c, 5);
+      await c.maybeShowAtBreak();
+      expect(g.loads, 0);
+    });
+
+    test('no consent means no ads', () async {
+      final g = _Gateway(canRequest: false);
+      final c = make(g);
+      await c.init();
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      expect(g.loads, 0);
+    });
+
+    test('adsRemoved blocks showing', () async {
+      final g = _Gateway();
+      final c = make(g, removed: true);
+      await c.init();
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      expect(g.ads[0].shown, 0);
+    });
+  });
+}

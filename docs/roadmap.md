@@ -45,7 +45,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 ## Phase 2: monetization and social launch
 
-- ⬜ AdMob with test ads enforced in non-prod, banners on non-gameplay screens, interstitial policy
+- 🟨 AdMob: test ads enforced in non-prod and interstitial policy are in (no banners, decided). **Prod release blocker: add real AdMob ids (app + unit, both platforms)**, see docs/environments.md. Screen wiring pending.
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
 - ⬜ Analytics and Crashlytics per environment (needs per-flavor Firebase app registrations)
 - ⬜ HTTPS invite links (needs a domain)
