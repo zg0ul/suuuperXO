@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
-import 'package:suuuperxo/core/theme/board_theme.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 part 'shop_screen_parts/remove_ads_card.dart';
@@ -17,7 +18,7 @@ class ShopScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = ref.watch(appSettingsProvider).boardTheme;
+    final current = ref.watch(equippedBoardThemeProvider);
 
     return Scaffold(
       backgroundColor: AppTheme.bg,
@@ -67,13 +68,13 @@ class ShopScreen extends ConsumerWidget {
                     crossAxisSpacing: AppSpacing.s12,
                     mainAxisSpacing: AppSpacing.s12,
                     children: [
-                      for (final theme in BoardTheme.values)
+                      for (final theme in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>())
                         _ThemeTile(
                           theme: theme,
-                          equipped: theme == current,
+                          equipped: theme.id == current.id,
                           onTap: () {
                             ref.read(hapticsProvider).select();
-                            ref.read(appSettingsProvider.notifier).applyTheme(theme);
+                            ref.read(loadoutProvider.notifier).equip(theme.id);
                           },
                         ),
                     ],

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -29,7 +29,7 @@ class BottomNavWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final xColor = ref.watch(appSettingsProvider).xColor;
+    final xColor = ref.watch(markColorsProvider).x;
     final l10n = context.l10n;
     // Zero when the screen already wraps the bar in a SafeArea, so it never double-pads.
     final bottomInset = MediaQuery.paddingOf(context).bottom;

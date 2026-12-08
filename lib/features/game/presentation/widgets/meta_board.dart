@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
@@ -78,7 +79,9 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
                 Positioned.fill(
                   child: WinLine(
                     line: line,
-                    color: game.result == GameResult.wonByPlayerOne ? settings.xColor : settings.oColor,
+                    color: game.result == GameResult.wonByPlayerOne
+                        ? ref.watch(markColorsProvider).x
+                        : ref.watch(markColorsProvider).o,
                     strokeWidth: size * 0.035,
                     duration: const Duration(milliseconds: 400),
                     animate: true,
