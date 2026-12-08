@@ -21,6 +21,7 @@ class StatsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(onlineResultsSyncProvider);
     final settings = ref.watch(appSettingsProvider);
     final xColor = settings.xColor;
     final oColor = settings.oColor;

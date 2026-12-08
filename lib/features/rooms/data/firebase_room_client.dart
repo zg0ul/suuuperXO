@@ -44,16 +44,43 @@ class FirebaseRoomClient implements RoomClient {
 
   static String _roomKey(String uid) => '$_activeRoomPrefix$uid';
 
-  /// Initializes Firebase lazily and signs in anonymously only when no user exists.
-  static Future<RoomClient> connect() async {
+  static const _sessionKey = 'rooms.session';
+
+  static Future<(FirebaseAuth, FirebaseFirestore)>? _backend;
+
+  /// Initializes Firebase (and wires the emulators) once. Never signs in.
+  static Future<(FirebaseAuth, FirebaseFirestore)> backend() =>
+      _backend ??= _initBackend().onError((Object error, StackTrace stack) {
+        _backend = null; // let a later call retry
+        Error.throwWithStackTrace(error, stack);
+      });
+
+  static Future<(FirebaseAuth, FirebaseFirestore)> _initBackend() async {
     final emulator = _emulatorHost.trim();
     final options = emulator.isEmpty ? cloudOptionsFor(appFlavor) : _demoOptions;
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(options: options);
     }
-
     final auth = FirebaseAuth.instance;
-    if (emulator.isNotEmpty) await auth.useAuthEmulator(_hostOnly(emulator), 9099);
+    final firestore = FirebaseFirestore.instance;
+    if (emulator.isNotEmpty) {
+      await auth.useAuthEmulator(_hostOnly(emulator), 9099);
+      firestore.useFirestoreEmulator(_hostOnly(emulator), 8080);
+    }
+    return (auth, firestore);
+  }
+
+  /// True when this device has played online before, so a Firebase user may already be stored.
+  /// Reads only local preferences: offline and same-device play must never initialize Firebase.
+  static Future<bool> hasSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.containsKey(_sessionKey) || prefs.getKeys().any((k) => k.startsWith(_activeRoomPrefix));
+  }
+
+  /// Initializes Firebase lazily and signs in anonymously only when no user exists.
+  static Future<RoomClient> connect() async {
+    final emulator = _emulatorHost.trim();
+    final (auth, firestore) = await backend();
     final User user;
     try {
       user = await _signedInUser(auth);
@@ -61,17 +88,14 @@ class FirebaseRoomClient implements RoomClient {
       throw RoomFailure(error.code);
     }
 
-    final firestore = FirebaseFirestore.instance;
     final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
     final origin = _functionsOrigin.trim();
-    if (emulator.isNotEmpty) {
-      final host = _hostOnly(emulator);
-      firestore.useFirestoreEmulator(host, 8080);
-      if (origin.isEmpty) functions.useFunctionsEmulator(host, 5001);
-    }
+    if (emulator.isNotEmpty && origin.isEmpty) functions.useFunctionsEmulator(_hostOnly(emulator), 5001);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_sessionKey, user.uid);
     return FirebaseRoomClient._(
       uid: user.uid,
-      preferences: await SharedPreferences.getInstance(),
+      preferences: preferences,
       firestore: firestore,
       functions: functions,
       functionsBase: origin.isEmpty ? null : _functionsBaseUri(origin, Firebase.app().options.projectId),
