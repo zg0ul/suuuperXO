@@ -21,6 +21,7 @@ class GameController extends _$GameController {
   final List<({int boardIdx, int cellIdx})> _moveHistory = [];
   BotDifficulty? _bot;
   String _matchId = _newMatchId();
+  bool _timedOut = false;
 
   static String _newMatchId() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -36,6 +37,7 @@ class GameController extends _$GameController {
     _bot = bot;
     _matchId = _newMatchId();
     _moveHistory.clear();
+    _timedOut = false;
     state = GameState.initial().copyWith(mode: mode);
   }
 
@@ -63,9 +65,21 @@ class GameController extends _$GameController {
     makeMove(move.boardIdx, move.cellIdx);
   }
 
+  /// True when the finished game ended because the mover's clock ran out.
+  bool get timedOut => _timedOut;
+
+  /// Speed mode: the player to move ran out of time and loses (same rule as online rooms).
+  void timeOut() {
+    if (state.result != GameResult.inProgress) return;
+    _timedOut = true;
+    final winner = state.currentPlayer == Player.playerOne ? GameResult.wonByPlayerTwo : GameResult.wonByPlayerOne;
+    state = state.copyWith(result: winner);
+    unawaited(_recordResult());
+  }
+
   /// Against the bot, undo takes back the bot's reply and your move together.
   void undoMove() {
-    if (_moveHistory.isEmpty) return;
+    if (_moveHistory.isEmpty || _timedOut) return;
     final steps = _bot != null && state.currentPlayer != botPlayer && _moveHistory.length >= 2 ? 2 : 1;
     // Taking back a finished game's last move un-finishes it; it is recorded again if it ends again.
     if (state.result != GameResult.inProgress) unawaited(_forgetResult());
@@ -81,6 +95,7 @@ class GameController extends _$GameController {
   void resetGame() {
     _matchId = _newMatchId();
     _moveHistory.clear();
+    _timedOut = false;
     state = GameState.initial().copyWith(mode: state.mode);
   }
 
@@ -109,7 +124,7 @@ class GameController extends _$GameController {
     if (ref.mounted) ref.invalidate(matchHistoryProvider);
   }
 
-  bool get canUndo => _moveHistory.isNotEmpty;
+  bool get canUndo => _moveHistory.isNotEmpty && !_timedOut;
 
   ({int boardIdx, int cellIdx})? get lastMove => canUndo ? _moveHistory.last : null;
 }
