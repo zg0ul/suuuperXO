@@ -9,6 +9,7 @@ class AppSettings {
   final bool roundedBoards; // soft style
   final bool sfx;
   final bool music;
+  final bool haptics;
 
   const AppSettings({
     this.xColor = AppTheme.xDefault,
@@ -17,6 +18,7 @@ class AppSettings {
     this.roundedBoards = true,
     this.sfx = true,
     this.music = false,
+    this.haptics = true,
   });
 
   AppSettings copyWith({
@@ -26,6 +28,7 @@ class AppSettings {
     bool? roundedBoards,
     bool? sfx,
     bool? music,
+    bool? haptics,
   }) {
     return AppSettings(
       xColor: xColor ?? this.xColor,
@@ -34,6 +37,7 @@ class AppSettings {
       roundedBoards: roundedBoards ?? this.roundedBoards,
       sfx: sfx ?? this.sfx,
       music: music ?? this.music,
+      haptics: haptics ?? this.haptics,
     );
   }
 }
@@ -48,7 +52,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   void toggleRounded() => state = state.copyWith(roundedBoards: !state.roundedBoards);
   void toggleSfx() => state = state.copyWith(sfx: !state.sfx);
   void toggleMusic() => state = state.copyWith(music: !state.music);
+  void toggleHaptics() => state = state.copyWith(haptics: !state.haptics);
 }
 
-final appSettingsProvider =
-    NotifierProvider<AppSettingsNotifier, AppSettings>(AppSettingsNotifier.new);
+final appSettingsProvider = NotifierProvider<AppSettingsNotifier, AppSettings>(AppSettingsNotifier.new);
