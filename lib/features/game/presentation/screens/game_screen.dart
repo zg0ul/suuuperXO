@@ -259,7 +259,6 @@ class GameScreen extends HookConsumerWidget {
 
     return MatchResultView(
       celebrate: celebrate,
-      background: !celebrate ? AppTheme.canvas : (winner == Player.playerOne ? AppTheme.teal : AppTheme.pink),
       headline: copy.headline,
       subline: copy.subline,
       left: mascot(Player.playerOne),

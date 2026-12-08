@@ -11,6 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
@@ -18,6 +21,7 @@ import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 class _Controller extends GameController {
@@ -130,6 +134,12 @@ Future<void> _loadBundledFonts() async {
 
 void main() {
   setUpAll(_loadBundledFonts);
+
+  test('the results background never matches a mascot body colour', () {
+    for (final c in cosmeticsIn(CosmeticCategory.character)) {
+      expect(characterBodyColor(c.id), isNot(MatchResultView.background), reason: c.id);
+    }
+  });
 
   group('no overflow at 320x568 and 1.3x text', () {
     final cases = {

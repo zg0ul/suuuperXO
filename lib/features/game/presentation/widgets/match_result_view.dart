@@ -17,12 +17,12 @@ typedef ResultMascot = ({String characterId, CharacterState state, Player side, 
 
 /// Full-screen result: a big headline, a factual stats line, the two mascots and the two ways out.
 ///
-/// A win fills the screen with the winner's colour and throws confetti; a loss or draw stays on the dark canvas.
+/// A win throws confetti; a loss or draw stays quiet. The background is always the dark canvas, never a bright fill:
+/// a mascot's body colour must stay visible whichever character is equipped.
 class MatchResultView extends StatelessWidget {
   const MatchResultView({
     super.key,
     required this.celebrate,
-    required this.background,
     required this.headline,
     required this.subline,
     required this.left,
@@ -32,9 +32,10 @@ class MatchResultView extends StatelessWidget {
     this.bubble,
   });
 
-  /// Win look: ink text on a bright [background] with confetti. Otherwise light text on the dark canvas.
+  static const background = AppTheme.canvas;
+
+  /// Win look: confetti behind the mascots.
   final bool celebrate;
-  final Color background;
   final String headline;
   final String subline;
   final ResultMascot left;
@@ -48,7 +49,6 @@ class MatchResultView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final ink = celebrate ? AppTheme.ink : Colors.white;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     Widget pop(Widget child, {int delay = 0}) => reduceMotion
@@ -75,7 +75,7 @@ class MatchResultView extends StatelessWidget {
                         headline,
                         maxLines: 1,
                         textAlign: TextAlign.center,
-                        style: AppTypography.style(AppTypography.display, weight: FontWeight.w700, color: ink),
+                        style: AppTypography.style(AppTypography.display, weight: FontWeight.w700, color: Colors.white),
                       ),
                     ),
                   ),
@@ -86,7 +86,7 @@ class MatchResultView extends StatelessWidget {
                     style: AppTypography.style(
                       AppTypography.bodyLarge,
                       weight: FontWeight.w500,
-                      color: celebrate ? AppTheme.ink : AppTheme.muted,
+                      color: AppTheme.muted,
                     ),
                   ),
                   Expanded(
