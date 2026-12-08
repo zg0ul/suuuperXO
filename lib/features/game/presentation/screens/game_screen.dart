@@ -111,7 +111,7 @@ class GameScreen extends HookConsumerWidget {
               children: [
                 // Header: both players, with the clock (Speed) or the turn count between them.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s4),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
                   child: Row(
                     spacing: AppSpacing.s8,
                     children: [
@@ -162,7 +162,7 @@ class GameScreen extends HookConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppSpacing.s16),
+                        borderRadius: BorderRadius.circular(AppSpacing.s8),
                         child: MetaBoardWidget(
                           game: gameState,
                           lastMove: controller.lastMove,
