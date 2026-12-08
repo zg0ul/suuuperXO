@@ -7,6 +7,7 @@ class _CharacterPainter extends CustomPainter {
   _CharacterPainter({
     required this.spec,
     required this.color,
+    required this.glyph,
     required this.state,
     required this.from,
     required this.changedAt,
@@ -16,6 +17,7 @@ class _CharacterPainter extends CustomPainter {
 
   final _CharacterSpec spec;
   final Color color;
+  final _Glyph? glyph;
   final CharacterState state;
   final CharacterState from;
   final Duration changedAt;
@@ -69,7 +71,7 @@ class _CharacterPainter extends CustomPainter {
       ..scale(spec.faceScale);
     _paintFace(canvas, face, b, s, animated ? _blinkAmount(t) : 0);
     canvas.restore();
-    _paintBadge(canvas, b, s);
+    if (glyph != null) _paintBadge(canvas, b, s, glyph!);
     canvas.restore();
 
     if (face.stars > 0.01) _paintStars(canvas, s, t, face.stars);
@@ -145,14 +147,14 @@ class _CharacterPainter extends CustomPainter {
   }
 
   /// Side badge (in body space, so it tilts with the body).
-  void _paintBadge(Canvas canvas, double b, double s) {
+  void _paintBadge(Canvas canvas, double b, double s, _Glyph glyph) {
     final center = spec.badgeAnchor * b;
     canvas.drawCircle(center, s * 0.13, Paint()..color = _ink);
     final paint = _line(s, 1)
       ..color = const Color(0xFFFFFFFF)
       ..strokeWidth = s * 0.025;
     final g = s * 0.055;
-    switch (spec.glyph) {
+    switch (glyph) {
       case _Glyph.x:
         canvas
           ..drawLine(center + Offset(-g, -g), center + Offset(g, g), paint)
@@ -215,6 +217,7 @@ class _CharacterPainter extends CustomPainter {
   bool shouldRepaint(_CharacterPainter old) =>
       old.spec != spec ||
       old.color != color ||
+      old.glyph != glyph ||
       old.state != state ||
       old.from != from ||
       old.changedAt != changedAt ||

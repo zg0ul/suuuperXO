@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 const _ids = ['character.exo', 'character.ola', 'character.bloo'];
@@ -34,6 +35,35 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('badge follows the side being played; Bloo has no badge without a side', (tester) async {
+    Future<List<int>> pixels(CharacterView view) async {
+      final key = GlobalKey();
+      await tester.pumpWidget(_host(RepaintBoundary(key: key, child: view), disableAnimations: true));
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        return (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
+      });
+      return bytes!.toList();
+    }
+
+    final none = await pixels(const CharacterView(characterId: 'character.bloo', animate: false));
+    final asO = await pixels(
+      const CharacterView(characterId: 'character.bloo', side: Player.playerTwo, animate: false),
+    );
+    final asX = await pixels(
+      const CharacterView(characterId: 'character.bloo', side: Player.playerOne, animate: false),
+    );
+    expect(asO, isNot(none));
+    expect(asX, isNot(asO));
+    // Exo with no side keeps its brand X badge.
+    final exo = await pixels(const CharacterView(characterId: 'character.exo', animate: false));
+    final exoAsX = await pixels(
+      const CharacterView(characterId: 'character.exo', side: Player.playerOne, animate: false),
+    );
+    expect(exo, exoAsX);
   });
 
   testWidgets('unknown id falls back to Exo', (tester) async {

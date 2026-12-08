@@ -13,7 +13,7 @@ class _CharacterSpec {
     required this.color,
     required this.body,
     required this.badgeAnchor,
-    required this.glyph,
+    this.glyph,
     required this.tilt,
     required this.mouthScale,
     this.faceAnchor = Offset.zero,
@@ -30,7 +30,9 @@ class _CharacterSpec {
 
   /// Badge centre as fractions of the body box side.
   final Offset badgeAnchor;
-  final _Glyph glyph;
+
+  /// Brand glyph shown when no side is given; null = no badge.
+  final _Glyph? glyph;
 
   /// Idle tilt in radians.
   final double tilt;
@@ -103,7 +105,6 @@ final _specs = <String, _CharacterSpec>{
     faceAnchor: const Offset(-0.02, 0.02),
     faceScale: 0.95,
     badgeAnchor: const Offset(0.32, 0.3),
-    glyph: _Glyph.x,
     tilt: 3 * math.pi / 180,
     mouthScale: 0.9,
   ),
