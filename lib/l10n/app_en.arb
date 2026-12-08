@@ -66,6 +66,25 @@
   "victoryConfetti": "Confetti",
   "victoryMascotDance": "Mascot Dance",
   "haptics": "Haptics",
+  "characterExo": "Exo",
+  "characterOla": "Ola",
+  "characterStateIdle": "idle",
+  "characterStateThinking": "thinking",
+  "characterStateSurprised": "surprised",
+  "characterStateHappy": "happy",
+  "characterStateVictory": "celebrating",
+  "characterStateDefeat": "defeated",
+  "characterSemantics": "{name}, {state}",
+  "@characterSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "removeAds": "Remove Ads",
   "removeAdsDescription": "One-time purchase. Clean forever.",
   "themes": "THEMES",
