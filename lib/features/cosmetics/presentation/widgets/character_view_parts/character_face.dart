@@ -15,6 +15,8 @@ class _Face {
     this.open = 0,
     this.bubble = 0,
     this.blink = 0,
+    this.grin = 0,
+    this.stars = 0,
   });
 
   final double eyeW;
@@ -39,6 +41,12 @@ class _Face {
   /// 1 if this face blinks periodically.
   final double blink;
 
+  /// 0 = normal mouth, 1 = open grin with a teeth band.
+  final double grin;
+
+  /// 0..1 size of the sticker stars around the body (victory).
+  final double stars;
+
   static _Face lerp(_Face a, _Face b, double t) => _Face(
     eyeW: ui.lerpDouble(a.eyeW, b.eyeW, t)!,
     eyeH: ui.lerpDouble(a.eyeH, b.eyeH, t)!,
@@ -51,6 +59,8 @@ class _Face {
     open: ui.lerpDouble(a.open, b.open, t)!,
     bubble: ui.lerpDouble(a.bubble, b.bubble, t)!,
     blink: ui.lerpDouble(a.blink, b.blink, t)!,
+    grin: ui.lerpDouble(a.grin, b.grin, t)!,
+    stars: ui.lerpDouble(a.stars, b.stars, t)!,
   );
 }
 
@@ -67,7 +77,7 @@ _Face _faceFor(CharacterState state) => switch (state) {
   ),
   CharacterState.surprised => const _Face(eyeW: 0.18, eyeH: 0.2, mouthWidth: 0.13, open: 1),
   CharacterState.happy => const _Face(eyeW: 0.17, eyeH: 0.17, mouthWidth: 0.34, arc: 1, curve: 1),
-  CharacterState.victory => const _Face(eyeW: 0.17, eyeH: 0.17, mouthWidth: 0.38, arc: 1, curve: 1),
+  CharacterState.victory => const _Face(eyeW: 0.17, eyeH: 0.17, mouthWidth: 0.4, arc: 1, grin: 1, stars: 1),
   CharacterState.defeat => const _Face(eyeW: 0.17, eyeH: 0.05, mouthWidth: 0.18, eyeTilt: 0.35, curve: -0.6),
 };
 

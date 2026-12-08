@@ -59,8 +59,10 @@ class _CharacterPainter extends CustomPainter {
           ..strokeWidth = outline,
       );
     _paintFace(canvas, face, b, s, animated ? _blinkAmount(t) : 0);
-    _paintGlyph(canvas, b, s);
+    _paintBadge(canvas, b, s);
     canvas.restore();
+
+    if (face.stars > 0.01) _paintStars(canvas, s, t, face.stars);
 
     if (face.bubble > 0.01) _paintBubble(canvas, s, t, face.bubble);
   }
@@ -97,14 +99,15 @@ class _CharacterPainter extends CustomPainter {
 
     final mw = f.mouthWidth * b * spec.mouthScale;
     final my = 0.06 * b;
-    if (f.open < 1) {
+    if (f.open < 1 && f.grin < 1) {
       canvas.drawPath(
         Path()
           ..moveTo(-mw / 2, my)
           ..quadraticBezierTo(0, my + f.curve * mw * 0.6, mw / 2, my),
-        _line(s, 1 - f.open),
+        _line(s, (1 - f.open) * (1 - f.grin)),
       );
     }
+    if (f.grin > 0) _paintGrin(canvas, f.grin, mw * 1.05, my);
     if (f.open > 0) {
       canvas.drawOval(
         Rect.fromCenter(center: Offset(0, my + mw * 0.3), width: mw * 0.8, height: mw),
@@ -113,17 +116,71 @@ class _CharacterPainter extends CustomPainter {
     }
   }
 
-  void _paintGlyph(Canvas canvas, double b, double s) {
-    final paint = _line(s, 1)..strokeWidth = s * 0.04;
-    final center = Offset(0, 0.34 * b);
-    final r = 0.06 * b;
+  /// Dark open mouth with a white teeth band along the top edge.
+  void _paintGrin(Canvas canvas, double alpha, double w, double top) {
+    final mouth = Path()
+      ..moveTo(-w / 2, top)
+      ..lineTo(w / 2, top)
+      ..quadraticBezierTo(0, top + w * 1.1, -w / 2, top)
+      ..close();
+    canvas
+      ..drawPath(mouth, Paint()..color = _ink.withValues(alpha: alpha))
+      ..save()
+      ..clipPath(mouth)
+      ..drawRect(
+        Rect.fromLTWH(-w / 2, top, w, w * 0.2),
+        Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: alpha),
+      )
+      ..restore();
+  }
+
+  /// Side badge at the lower-right corner (in body space, so it tilts with the body).
+  void _paintBadge(Canvas canvas, double b, double s) {
+    final r = b * spec.cornerRadius;
+    final corner = b / 2 - r + r / math.sqrt2 - s * 0.04;
+    final center = Offset(corner, corner);
+    canvas.drawCircle(center, s * 0.13, Paint()..color = _ink);
+    final paint = _line(s, 1)
+      ..color = const Color(0xFFFFFFFF)
+      ..strokeWidth = s * 0.025;
+    final g = s * 0.055;
     switch (spec.glyph) {
       case _Glyph.x:
         canvas
-          ..drawLine(center + Offset(-r, -r), center + Offset(r, r), paint)
-          ..drawLine(center + Offset(r, -r), center + Offset(-r, r), paint);
+          ..drawLine(center + Offset(-g, -g), center + Offset(g, g), paint)
+          ..drawLine(center + Offset(g, -g), center + Offset(-g, g), paint);
       case _Glyph.o:
-        canvas.drawCircle(center, r, paint);
+        canvas.drawCircle(center, g * 1.1, paint);
+    }
+  }
+
+  /// Three twinkling sticker stars around the body, in canvas space.
+  void _paintStars(Canvas canvas, double s, double t, double scale) {
+    const stars = [
+      (Offset(0.1, 0.2), 0.1, Color(0xFFFFD15C)),
+      (Offset(0.91, 0.26), 0.085, Color(0xFF7C8CFF)),
+      (Offset(0.09, 0.78), 0.08, Color(0xFFFFD15C)),
+    ];
+    for (var i = 0; i < stars.length; i++) {
+      final (at, radius, fill) = stars[i];
+      final pulse = animated ? 1 + 0.2 * math.sin(_tau * (t / 0.8 + i / 3)) : 1.0;
+      final outer = s * radius * scale * pulse;
+      final path = Path();
+      for (var k = 0; k < 10; k++) {
+        final rr = k.isEven ? outer : outer * 0.45;
+        final a = -math.pi / 2 + k * math.pi / 5;
+        final p = Offset(s * at.dx + rr * math.cos(a), s * at.dy + rr * math.sin(a));
+        k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+      }
+      path.close();
+      canvas
+        ..drawPath(path, Paint()..color = fill)
+        ..drawPath(
+          path,
+          _line(s, 1)
+            ..strokeWidth = s * 0.018
+            ..strokeJoin = StrokeJoin.round,
+        );
     }
   }
 
