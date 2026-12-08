@@ -8,7 +8,7 @@ import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
-const _ids = ['character.exo', 'character.ola'];
+const _ids = ['character.exo', 'character.ola', 'character.bloo'];
 
 Widget _host(Widget child, {bool disableAnimations = false}) => MediaQuery(
   data: MediaQueryData(disableAnimations: disableAnimations),
@@ -23,7 +23,7 @@ Widget _host(Widget child, {bool disableAnimations = false}) => MediaQuery(
 );
 
 void main() {
-  testWidgets('every state builds for both characters at 48 and 160 without exceptions', (tester) async {
+  testWidgets('every state builds for every character at 48 and 160 without exceptions', (tester) async {
     for (final id in _ids) {
       for (final state in CharacterState.values) {
         for (final size in [48.0, 160.0]) {

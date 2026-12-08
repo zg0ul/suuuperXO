@@ -21,7 +21,7 @@ class SymbolView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(markColorsProvider);
+    final theme = ref.watch(equippedBoardThemeProvider);
     final String style = styleId ?? ref.watch(equippedSymbolStyleProvider);
     final isX = player == Player.playerOne;
     return CustomPaint(
@@ -29,7 +29,8 @@ class SymbolView extends ConsumerWidget {
       painter: _SymbolPainter(
         isX: isX,
         style: style,
-        color: color ?? (isX ? marks.x : marks.o),
+        color: color ?? (isX ? theme.x : theme.o),
+        outline: theme.preview,
         strokeWidth: strokeWidth ?? size * 0.22,
       ),
     );

@@ -38,27 +38,37 @@ class _CharacterPainter extends CustomPainter {
 
     final b = s * 0.72;
     final outline = s * 0.04;
-    final rrect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset.zero, width: b, height: b),
-      Radius.circular(b * spec.cornerRadius),
-    );
+    final body = spec.body(b);
 
     canvas
       ..save()
       ..translate(s * (0.5 + motion.dx), s * (0.54 + motion.dy))
       ..rotate(spec.tilt + motion.rot)
       ..scale(motion.sx, motion.sy)
-      // Solid offset shadow (no blur), sized to include the outline.
-      ..drawRRect(rrect.inflate(outline / 2).shift(Offset(0, s * 0.06)), Paint()..color = _ink)
-      ..drawRRect(rrect, Paint()..color = color)
-      ..drawRRect(
-        rrect,
+      // Solid offset shadow (no blur): the body grown by the outline width.
+      ..drawPath(
+        body.shift(Offset(0, s * 0.06)),
         Paint()
           ..color = _ink
           ..style = PaintingStyle.stroke
-          ..strokeWidth = outline,
-      );
+          ..strokeWidth = outline
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(body.shift(Offset(0, s * 0.06)), Paint()..color = _ink)
+      ..drawPath(body, Paint()..color = color)
+      ..drawPath(
+        body,
+        Paint()
+          ..color = _ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = outline
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..save()
+      ..translate(spec.faceAnchor.dx * b, spec.faceAnchor.dy * b)
+      ..scale(spec.faceScale);
     _paintFace(canvas, face, b, s, animated ? _blinkAmount(t) : 0);
+    canvas.restore();
     _paintBadge(canvas, b, s);
     canvas.restore();
 
@@ -134,11 +144,9 @@ class _CharacterPainter extends CustomPainter {
       ..restore();
   }
 
-  /// Side badge at the lower-right corner (in body space, so it tilts with the body).
+  /// Side badge (in body space, so it tilts with the body).
   void _paintBadge(Canvas canvas, double b, double s) {
-    final r = b * spec.cornerRadius;
-    final corner = b / 2 - r + r / math.sqrt2 - s * 0.04;
-    final center = Offset(corner, corner);
+    final center = spec.badgeAnchor * b;
     canvas.drawCircle(center, s * 0.13, Paint()..color = _ink);
     final paint = _line(s, 1)
       ..color = const Color(0xFFFFFFFF)
