@@ -37,7 +37,9 @@ class SetupScreen extends HookConsumerWidget {
     final difficulty = useState(BotDifficulty.medium);
 
     void startGame() {
-      ref.read(gameControllerProvider.notifier).startGame(mode: params.mode);
+      ref
+          .read(gameControllerProvider.notifier)
+          .startGame(mode: params.mode, bot: params.vsBot ? difficulty.value : null);
       context.go(
         '/game',
         extra: GameParams(

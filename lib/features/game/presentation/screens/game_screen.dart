@@ -152,7 +152,7 @@ class GameScreen extends HookConsumerWidget {
                       child: MetaBoardWidget(
                         game: gameState,
                         lastMove: controller.lastMove,
-                        onMove: controller.makeMove,
+                        onMove: controller.isBotTurn ? null : controller.makeMove,
                       ),
                     ),
                   ),
