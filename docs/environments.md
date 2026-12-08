@@ -69,3 +69,11 @@ flutter build ipa --flavor staging --release   # needs a distribution certificat
 - The lint `NoSuchMethodError … removeLast` means the build ran on JDK 17. See Build above.
 - CocoaPods "did not set the base configuration": each `ios/Flutter/<Config>-<flavor>.xcconfig` must include its matching `Pods-Runner.<config>-<flavor>.xcconfig`. Re-run `pod install` after changing configurations.
 - An online "Play Together" error in a prod build is expected until a production Firebase project exists.
+
+## Ads (AdMob)
+
+- Interstitials only, between matches: at most one per 3 finished matches and at least 10 minutes apart (`lib/features/ads/interstitial_policy.dart`). No banners or rewarded ads. `adsRemovedProvider` is the single switch for a future Remove Ads purchase.
+- **dev and staging always use Google's official test ids**, hard-coded in `AdConfig.forFlavor`. They cannot be changed at runtime.
+- **prod requests no ads** (`AdConfig.forFlavor` returns null and logs why). The native App ID still has to exist or the SDK crashes at launch, so Android `admobAppId` (build.gradle.kts) and iOS `ADMOB_APP_ID` (`ios/Flutter/*-prod.xcconfig`) hold Google's test App ID for now.
+- **Prod release blocker:** create the AdMob account and add real ids (app + interstitial unit, Android and iOS): the two native App IDs above plus the unit ids in `AdConfig`.
+- Consent uses the UMP flow bundled with google_mobile_ads. Ads load only if `canRequestAds()`. ATT is not implemented.
