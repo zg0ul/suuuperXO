@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
@@ -103,7 +104,15 @@ class RoomScreen extends HookConsumerWidget {
                   ),
                 ),
                 if (room.phase == RoomPhase.finished)
-                  _result(context, room, match, client.uid, controller, canAct)
+                  _result(
+                    context,
+                    room,
+                    match,
+                    client.uid,
+                    controller,
+                    canAct,
+                    ref.read(interstitialControllerProvider),
+                  )
                 else
                   TextButton(
                     onPressed: canAct ? () => unawaited(_confirmResign(context, controller)) : null,
@@ -174,6 +183,7 @@ class RoomScreen extends HookConsumerWidget {
     String uid,
     RoomController controller,
     bool canAct,
+    InterstitialController ads,
   ) {
     final l10n = context.l10n;
     final outcome = match.outcome;
@@ -201,7 +211,13 @@ class RoomScreen extends HookConsumerWidget {
           spacing: AppSpacing.s8,
           children: [
             FilledButton(
-              onPressed: canAct && !voted ? () => unawaited(controller.voteRematch(accept: true)) : null,
+              // An allowed interstitial plays before the vote, so a rematch's turn clock never starts under it.
+              onPressed: canAct && !voted
+                  ? () async {
+                      await ads.maybeShowAtBreak();
+                      await controller.voteRematch(accept: true);
+                    }
+                  : null,
               child: Text(l10n.roomRematch),
             ),
             if (room.rematchVotes.isNotEmpty)

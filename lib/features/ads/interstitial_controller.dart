@@ -68,7 +68,12 @@ class InterstitialController {
   /// Call at a natural break (player leaves the result or starts the next match). Never mid-match.
   Future<void> maybeShowAtBreak() async {
     final ad = _ready;
-    if (!_enabled || _showing || ad == null) return;
+    if (!_enabled || _showing) return;
+    if (ad == null) {
+      // A failed or expired preload is retried at the next break instead of disabling ads for the session.
+      unawaited(_preload());
+      return;
+    }
     if (!policy.shouldShow(
       matchesSinceLastAd: _matchesSinceLastAd,
       lastShown: _lastShown,

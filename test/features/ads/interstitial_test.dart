@@ -12,14 +12,21 @@ class _Ad implements LoadedInterstitial {
 }
 
 class _Gateway implements AdGateway {
-  _Gateway({this.canRequest = true});
+  _Gateway({this.canRequest = true, this.failFirstLoads = 0});
   final bool canRequest;
+  int failFirstLoads;
+  int attempts = 0;
   final ads = <_Ad>[];
   int get loads => ads.length;
   @override
   Future<bool> initialize() async => canRequest;
   @override
   Future<LoadedInterstitial?> loadInterstitial(String unitId) async {
+    attempts++;
+    if (failFirstLoads > 0) {
+      failFirstLoads--;
+      return null;
+    }
     final ad = _Ad();
     ads.add(ad);
     return ad;
@@ -102,6 +109,18 @@ void main() {
       clock = t0.add(const Duration(minutes: 10));
       await c.maybeShowAtBreak();
       expect(g.ads[1].shown, 1);
+    });
+
+    test('a failed preload is retried at the next break', () async {
+      final g = _Gateway(failFirstLoads: 1);
+      final c = make(g);
+      await c.init();
+      matches(c, 3);
+      await c.maybeShowAtBreak(); // nothing loaded yet: triggers a retry instead of showing
+      await Future<void>.delayed(Duration.zero);
+      expect(g.attempts, 2);
+      await c.maybeShowAtBreak();
+      expect(g.ads.first.shown, 1);
     });
 
     test('disabled config never loads', () async {

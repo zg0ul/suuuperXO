@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:math';
+
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -82,6 +84,7 @@ class GameScreen extends HookConsumerWidget {
     // Win overlay waits for the macro line to draw and be read.
     useEffect(() {
       if (gameState.result != GameResult.inProgress) {
+        ref.read(interstitialControllerProvider).onMatchFinished();
         final hold = gameState.result == GameResult.tied ? drawHold : winLineHold;
         final t = Timer(hold, () => showWin.value = true);
         return t.cancel;
@@ -241,11 +244,17 @@ class GameScreen extends HookConsumerWidget {
               timedOut: controller.timedOut,
               xColor: xColor,
               oColor: oColor,
-              onPlayAgain: () {
+              // The ad (if the cap allows one) plays before the next game starts, so no Speed clock runs under it.
+              onPlayAgain: () async {
+                await ref.read(interstitialControllerProvider).maybeShowAtBreak();
+                if (!context.mounted) return;
                 controller.resetGame();
                 showWin.value = false;
               },
-              onMenu: () => context.go('/home'),
+              onMenu: () async {
+                await ref.read(interstitialControllerProvider).maybeShowAtBreak();
+                if (context.mounted) context.go('/home');
+              },
             ),
         ],
       ),

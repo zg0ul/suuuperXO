@@ -13,9 +13,7 @@ class MatchHistoryStore {
     final raw = prefs.getString(key);
     if (raw == null) return [];
     try {
-      return [
-        for (final e in jsonDecode(raw) as List) MatchSummary.fromJson((e as Map).cast<String, Object?>()),
-      ];
+      return [for (final e in jsonDecode(raw) as List) MatchSummary.fromJson((e as Map).cast<String, Object?>())];
     } on Object {
       return []; // ponytail: a corrupt list is dropped rather than crashing Stats
     }
@@ -30,10 +28,12 @@ class MatchHistoryStore {
   });
 
   /// Inserts [summary] unless its matchId is already stored, so re-observing a finished match keeps its date and position.
-  Future<void> recordOnce(MatchSummary summary) => _serial(() async {
+  /// Returns true only when the summary was newly inserted.
+  Future<bool> recordOnce(MatchSummary summary) => _serial(() async {
     final list = await load();
-    if (list.any((m) => m.matchId == summary.matchId)) return;
+    if (list.any((m) => m.matchId == summary.matchId)) return false;
     await _save((list..insert(0, summary)).take(maxMatches).toList());
+    return true;
   });
 
   Future<void> remove(String matchId) => _serial(() async {
@@ -45,9 +45,9 @@ class MatchHistoryStore {
 
   // Read-modify-write must not interleave (e.g. a record then an undo's remove).
   static Future<void> _tail = Future.value();
-  static Future<void> _serial(Future<void> Function() op) {
+  static Future<T> _serial<T>(Future<T> Function() op) {
     final run = _tail.then((_) => op());
-    _tail = run.catchError((_) {});
+    _tail = run.then((_) {}, onError: (_) {});
     return run;
   }
 

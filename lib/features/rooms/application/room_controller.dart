@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
@@ -138,7 +139,7 @@ class RoomController extends Notifier<RoomViewState> {
       _ => stats.MatchOutcome.loss,
     };
     try {
-      await ref
+      final isNew = await ref
           .read(matchHistoryStoreProvider)
           .recordOnce(
             stats.MatchSummary(
@@ -151,7 +152,10 @@ class RoomController extends Notifier<RoomViewState> {
               online: true,
             ),
           );
-      if (ref.mounted) ref.invalidate(matchHistoryProvider);
+      if (!ref.mounted) return;
+      ref.invalidate(matchHistoryProvider);
+      // Counted once per match (recordOnce dedups re-emitted snapshots) toward the interstitial cap.
+      if (isNew) ref.read(interstitialControllerProvider).onMatchFinished();
     } on Exception {
       // Stats are best-effort and must never disturb the live room.
     }
