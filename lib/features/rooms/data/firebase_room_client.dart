@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/firebase_options.dart';
@@ -46,7 +47,7 @@ class FirebaseRoomClient implements RoomClient {
   /// Initializes Firebase lazily and signs in anonymously only when no user exists.
   static Future<RoomClient> connect() async {
     final emulator = _emulatorHost.trim();
-    final options = emulator.isEmpty ? DefaultFirebaseOptions.currentPlatform : _demoOptions;
+    final options = emulator.isEmpty ? cloudOptionsFor(appFlavor) : _demoOptions;
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(options: options);
     }
@@ -76,6 +77,16 @@ class FirebaseRoomClient implements RoomClient {
       functionsBase: origin.isEmpty ? null : _functionsBaseUri(origin, Firebase.app().options.projectId),
     );
   }
+
+  /// Firebase project per build flavor. Staging shares `suuuperxo-dev` until it gets its
+  /// own project; prod has none yet, so it fails here instead of silently using dev data.
+  @visibleForTesting
+  static FirebaseOptions cloudOptionsFor(String? flavor) => switch (flavor) {
+    'dev' || 'staging' => DefaultFirebaseOptions.currentPlatform,
+    _ => throw StateError(
+      'No Firebase project is configured for flavor "$flavor". Build with --flavor dev or staging.',
+    ),
+  };
 
   static Uri _functionsBaseUri(String origin, String projectId) {
     final uri = Uri.parse(origin.endsWith('/') ? origin : '$origin/');

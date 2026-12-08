@@ -1,0 +1,71 @@
+# Environments, builds and distribution
+
+## Flavors
+
+| | dev | staging | prod |
+|---|---|---|---|
+| App name | suuuperXO Dev | suuuperXO Staging | suuuperXO |
+| App ID (iOS bundle / Android package) | `com.zg0ul.suuuperxo.dev` | `com.zg0ul.suuuperxo.staging` | `com.zg0ul.suuuperxo` |
+| Firebase project | `suuuperxo-dev` | `suuuperxo-dev` (shared for now) | **none yet: online play refuses to start** |
+| iOS scheme / configs | `dev` / `*-dev` | `staging` / `*-staging` | `prod` / `*-prod` |
+
+All three install side by side on one device.
+
+- **Android:** `productFlavors` in `android/app/build.gradle.kts`. The launcher label comes from the `appName` manifest placeholder.
+- **iOS:** each flavor has its own scheme and `Debug-`, `Release-` and `Profile-` configurations. They use the `ios/Flutter/<Config>-<flavor>.xcconfig` files and the Podfile mapping. `PRODUCT_BUNDLE_IDENTIFIER` and `APP_DISPLAY_NAME` are set for each configuration.
+- **Dart:** `FirebaseRoomClient.cloudOptionsFor(appFlavor)` picks the Firebase project. An unknown flavor or `prod` throws instead of falling back to dev data. Offline play never touches Firebase.
+- The Firebase options come only from Dart (`lib/firebase_options.dart`). `google-services.json` and the Gradle google-services plugin were removed so each flavor's package name doesn't need its own Firebase app registration. Add them back per flavor (`src/<flavor>/google-services.json`) when Crashlytics or Analytics arrive, since those need registered apps.
+
+**Every build and run needs `--flavor`.** Plain `flutter run` fails on purpose.
+
+## Run locally
+
+```sh
+flutter run --flavor dev                     # against suuuperxo-dev
+flutter run --flavor dev --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1   # against local emulators
+```
+
+## Build
+
+Android release builds need **JDK 21 or newer**. AGP 9 lint crashes on 17 with `NoSuchMethodError: List.removeLast`. If Flutter picks up an older Android Studio JBR, either point Flutter at a newer JDK (`flutter config --jdk-dir <jdk21+>`) or build through Gradle:
+
+```sh
+flutter build appbundle --flavor staging --release
+# or, without changing the global Flutter JDK:
+(cd android && JAVA_HOME=$(/usr/libexec/java_home -v 21+) ./gradlew bundleStagingRelease)
+# → build/app/outputs/bundle/stagingRelease/app-staging-release.aab
+
+flutter build ipa --flavor staging --release   # needs a distribution certificate (see below)
+```
+
+## Android signing
+
+- The upload keystore lives **outside the repo** at `~/.keys/suuuperxo/upload-keystore.jks`. A backup copy of its `key.properties` is in the same folder. **Back both up in your password manager.** Losing the upload key means a Play support reset.
+- `android/key.properties` (gitignored) points Gradle at it. Without that file, release builds fall back to debug keys, and Play rejects those on upload.
+- Upload certificate SHA-256: `70:D3:44:06:78:28:57:B2:80:FA:23:64:42:D1:CA:6C:9F:28:0C:C2:02:F2:FD:2A:B9:20:BD:BD:5C:D4:B8:99`
+- Use Play App Signing (the default). Google holds the app signing key, and this file is only the upload key.
+
+## Distributing staging
+
+### Google Play (internal testing)
+
+1. In Play Console, create an app for `com.zg0ul.suuuperxo.staging` (name "suuuperXO Staging"). Play ties each listing to one package, so staging and prod are separate Console apps.
+2. Complete the minimum declarations Play requires before testing: app access, ads, content rating, target audience and data safety.
+3. Open **Testing → Internal testing**, create an email-list tester group and add your friend's Google account.
+4. Upload `app-staging-release.aab`. Bump `version:` in `pubspec.yaml` (`+build`) for every upload.
+5. Send the friend the opt-in link from the Internal testing page.
+
+### TestFlight
+
+1. Register the explicit App ID `com.zg0ul.suuuperxo.staging` (team `9T5A8JHLQQ`) in the Apple Developer portal. Create an App Store Connect app record for it.
+2. Only an *Apple Development* identity is installed on this Mac. Let Xcode create the distribution certificate (Xcode → Settings → Accounts → Manage Certificates → +, or automatic signing during archive).
+3. Run `flutter build ipa --flavor staging --release`, then upload `build/ios/ipa/*.ipa` with Transporter or `xcrun altool`. Alternatively, open `ios/Runner.xcworkspace` → scheme **staging** → Product → Archive → Distribute → TestFlight.
+4. Export compliance is pre-answered: `Info.plist` sets `ITSAppUsesNonExemptEncryption=false`, because the app uses only standard HTTPS.
+5. **External testers** (your friend, any Apple ID) need a TestFlight Beta App Review for the first build, usually within a day. **Internal testers** must be users on your App Store Connect team.
+
+## Troubleshooting
+
+- `Gradle task assembleDebug failed … specify a flavor` / iOS `scheme Runner not found`: add `--flavor dev|staging|prod`.
+- The lint `NoSuchMethodError … removeLast` means the build ran on JDK 17. See Build above.
+- CocoaPods "did not set the base configuration": each `ios/Flutter/<Config>-<flavor>.xcconfig` must include its matching `Pods-Runner.<config>-<flavor>.xcconfig`. Re-run `pod install` after changing configurations.
+- An online "Play Together" error in a prod build is expected until a production Firebase project exists.

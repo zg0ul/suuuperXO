@@ -2,9 +2,13 @@
 
 SuuuperXO is an Ultimate Tic-Tac-Toe game for Flutter.
 
+## Environments
+
+The app has `dev`, `staging` and `prod` flavors, so every `flutter run` and `flutter build` needs `--flavor`. See [docs/environments.md](docs/environments.md) for builds, signing and TestFlight/Play distribution, and [docs/roadmap.md](docs/roadmap.md) for status and backlog.
+
 ## Quality checks
 
-Use Flutter 3.35.5 and Node.js 22 to match CI. From the repository root, run:
+Use Flutter 3.50.2 (see `.fvmrc`) and Node.js 22 to match CI. From the repository root, run:
 
 ```sh
 flutter pub get --enforce-lockfile
@@ -36,4 +40,4 @@ npm exec --yes --package=firebase-tools@15.38.1 -- firebase emulators:exec \
   'npm --prefix functions run test:emulator'
 ```
 
-For a local two-device match, start those emulators with `firebase emulators:start` using the same demo project. Build each app with `--dart-define=FIREBASE_EMULATOR_HOST=<reachable-host>`. Use `127.0.0.1` from the iOS Simulator and `10.0.2.2` from the Android Emulator when the backend runs on the same machine. Use separate guest sessions and open **Play Together** on both devices.
+For a local two-device match, start those emulators with `firebase emulators:start` using the same demo project. Build each app with `--flavor dev --dart-define=FIREBASE_EMULATOR_HOST=<reachable-host>`. Use `127.0.0.1` from the iOS Simulator and `10.0.2.2` from the Android Emulator when the backend runs on the same machine. Use separate guest sessions and open **Play Together** on both devices.
