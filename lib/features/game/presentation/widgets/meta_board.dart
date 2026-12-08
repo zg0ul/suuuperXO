@@ -6,7 +6,9 @@ import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/feedback/move_feedback.dart';
+import 'package:suuuperxo/features/game/domain/win_line.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 
 class MetaBoardWidget extends ConsumerStatefulWidget {
   final GameState game;
@@ -23,9 +25,19 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
   GameState get game => widget.game;
   BoardMove? get lastMove => widget.lastMove;
 
+  // Set only when the result flips to a win while this widget is alive, so a finished
+  // game that is first shown (restored room, rebuilt screen) stays static.
+  List<int>? _winLine;
+
   @override
   void didUpdateWidget(MetaBoardWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final wasPlaying = oldWidget.game.result == GameResult.inProgress;
+    if (game.result == GameResult.inProgress) {
+      _winLine = null;
+    } else if (wasPlaying) {
+      _winLine = macroWinLine(game);
+    }
     // Driven by the rendered state (not tap handlers) so online moves feel the same.
     final haptics = ref.read(hapticsProvider);
     switch (moveFeedback(
@@ -61,6 +73,17 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
 
               // 9 small boards
               for (int i = 0; i < 9; i++) _buildSmallBoard(i, size, boardSize, settings),
+
+              if (_winLine case final line?)
+                Positioned.fill(
+                  child: WinLine(
+                    line: line,
+                    color: game.result == GameResult.wonByPlayerOne ? settings.xColor : settings.oColor,
+                    strokeWidth: size * 0.035,
+                    duration: const Duration(milliseconds: 400),
+                    animate: true,
+                  ),
+                ),
             ],
           ),
         );

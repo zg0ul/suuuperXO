@@ -5,9 +5,11 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/game/domain/win_line.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 
 part 'small_board_parts/winner_overlay.dart';
 
@@ -35,6 +37,8 @@ class SmallBoardWidget extends ConsumerStatefulWidget {
   ConsumerState<SmallBoardWidget> createState() => _SmallBoardWidgetState();
 }
 
+const _winnerLineDuration = Duration(milliseconds: 250);
+
 class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
   // True only after this board was seen going active -> closed, so restored boards stay static.
   bool _captured = false;
@@ -59,6 +63,8 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
     final radius = widget.roundedStyle ? 6.0 : 2.0;
     final winner = board.status;
     final submitMove = isActive ? widget.onMove : null;
+    // Only a board captured while watched draws its line; restored boards stay static.
+    final line = _captured ? smallBoardWinLine(board) : null;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -89,6 +95,17 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
                 ),
               ),
 
+          if (line != null)
+            Positioned.fill(
+              child: WinLine(
+                line: line,
+                color: winner == BoardStatus.wonByPlayerOne ? xColor : oColor,
+                strokeWidth: boardSize * 0.06,
+                duration: _winnerLineDuration,
+                animate: true,
+              ),
+            ),
+
           // Board winner overlay
           if (winner != BoardStatus.active)
             Positioned.fill(
@@ -96,6 +113,7 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
                 status: winner,
                 boardIndex: boardIndex,
                 animate: _captured,
+                delay: line == null ? Duration.zero : _winnerLineDuration,
                 xColor: xColor,
                 oColor: oColor,
                 boardSize: boardSize,

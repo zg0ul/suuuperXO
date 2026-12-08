@@ -6,6 +6,7 @@ class _WinnerOverlay extends StatelessWidget {
   final BoardStatus status;
   final int boardIndex;
   final bool animate;
+  final Duration delay;
   final Color xColor;
   final Color oColor;
   final double boardSize;
@@ -15,6 +16,7 @@ class _WinnerOverlay extends StatelessWidget {
     required this.status,
     required this.boardIndex,
     required this.animate,
+    required this.delay,
     required this.xColor,
     required this.oColor,
     required this.boardSize,
@@ -37,8 +39,8 @@ class _WinnerOverlay extends StatelessWidget {
     );
     if (!animate || MediaQuery.disableAnimationsOf(context)) return overlay;
 
-    final fade = overlay.animate().fadeIn(duration: _duration);
-    return isTied ? fade : fade.scale(begin: const Offset(0.8, 0.8), duration: _duration, curve: Curves.easeOutBack);
+    final fade = overlay.animate(delay: delay).fadeIn(duration: _duration);
+    return isTied ? fade : fade.scale(begin: const Offset(0.8, 0.8), delay: delay, duration: _duration, curve: Curves.easeOutBack);
   }
 
   Widget _tied() => Container(
