@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:flutter/semantics.dart';
 
 import 'dart:ui' show Tristate;
@@ -23,7 +25,13 @@ class _FakeHaptics implements Haptics {
   void select() => calls.add('select');
 }
 
+late SharedPreferences _prefs;
+
 void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    _prefs = await SharedPreferences.getInstance();
+  });
   final repo = GameRepository();
   final initial = GameState.initial();
 
@@ -154,7 +162,10 @@ Widget _board(
   void Function(int board, int cell)? onMove,
   Haptics? haptics,
 }) => ProviderScope(
-  overrides: [if (haptics != null) hapticsProvider.overrideWithValue(haptics)],
+  overrides: [
+    sharedPreferencesProvider.overrideWithValue(_prefs),
+    if (haptics != null) hapticsProvider.overrideWithValue(haptics),
+  ],
   child: MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,

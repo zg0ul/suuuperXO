@@ -22,7 +22,10 @@ class BottomNavWidget extends ConsumerWidget {
   const BottomNavWidget({super.key, required this.active});
 
   static const _barHeight = AppSpacing.s64;
-  static const _playRise = AppSpacing.s14;
+  // Play square (56) + gap (4) sits above the label row, so the label baseline matches the side tabs.
+  static const _playRise = AppSpacing.s32;
+  // Side tabs stay centred in the same 78pt band as before the bar grew.
+  static const _sideTop = _playRise - AppSpacing.s14;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,6 +42,11 @@ class BottomNavWidget extends ConsumerWidget {
 
     _NavItem side(NavTab tab, String label, IconData icon, VoidCallback onTap) =>
         _NavItem(label: label, icon: icon, active: active == tab, color: xColor, onTap: onTap);
+
+    Widget sideSlot(Widget child) => Padding(
+      padding: const EdgeInsets.only(top: _sideTop),
+      child: child,
+    );
 
     return SizedBox(
       height: _barHeight + _playRise + bottomInset,
@@ -60,9 +68,13 @@ class BottomNavWidget extends ConsumerWidget {
             bottom: bottomInset,
             child: Row(
               children: [
-                Expanded(child: side(NavTab.home, l10n.home, Icons.home_rounded, () => go(NavTab.home, '/home'))),
                 Expanded(
-                  child: side(NavTab.stats, l10n.stats, Icons.show_chart_rounded, () => go(NavTab.stats, '/stats')),
+                  child: sideSlot(side(NavTab.home, l10n.home, Icons.home_rounded, () => go(NavTab.home, '/home'))),
+                ),
+                Expanded(
+                  child: sideSlot(
+                    side(NavTab.stats, l10n.stats, Icons.show_chart_rounded, () => go(NavTab.stats, '/stats')),
+                  ),
                 ),
                 Expanded(
                   child: _PlayItem(
@@ -73,14 +85,18 @@ class BottomNavWidget extends ConsumerWidget {
                   ),
                 ),
                 Expanded(
-                  child: side(NavTab.shop, l10n.shop, Icons.shopping_bag_outlined, () => go(NavTab.shop, '/shop')),
+                  child: sideSlot(
+                    side(NavTab.shop, l10n.shop, Icons.shopping_bag_outlined, () => go(NavTab.shop, '/shop')),
+                  ),
                 ),
                 Expanded(
-                  child: side(
-                    NavTab.settings,
-                    l10n.settings,
-                    Icons.settings_outlined,
-                    () => go(NavTab.settings, '/settings'),
+                  child: sideSlot(
+                    side(
+                      NavTab.settings,
+                      l10n.settings,
+                      Icons.settings_outlined,
+                      () => go(NavTab.settings, '/settings'),
+                    ),
                   ),
                 ),
               ],

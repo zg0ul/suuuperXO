@@ -1,3 +1,5 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -9,7 +11,13 @@ import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
+late SharedPreferences _prefs;
+
 void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    _prefs = await SharedPreferences.getInstance();
+  });
   testWidgets('only legal empty cells forward the selected move', (tester) async {
     final game = GameRepository().makeMove(GameState.initial(), 0, 0);
     final moves = <(int, int)>[];
@@ -80,6 +88,7 @@ void main() {
 
 Widget _board(GameState game, {({int boardIdx, int cellIdx})? lastMove, void Function(int board, int cell)? onMove}) =>
     ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(_prefs)],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         home: Center(

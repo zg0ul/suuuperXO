@@ -45,19 +45,6 @@ class ModeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.none),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () => context.go('/home'),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary, size: 16),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.s12),
                       Text(
                         context.l10n.selectMode,
                         style: GoogleFonts.spaceGrotesk(
