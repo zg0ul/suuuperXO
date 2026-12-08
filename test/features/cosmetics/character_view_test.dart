@@ -1,0 +1,139 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+
+const _ids = ['character.exo', 'character.ola'];
+
+Widget _host(Widget child, {bool disableAnimations = false}) => MediaQuery(
+  data: MediaQueryData(disableAnimations: disableAnimations),
+  child: Localizations(
+    locale: const Locale('en'),
+    delegates: AppLocalizations.localizationsDelegates,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(child: child),
+    ),
+  ),
+);
+
+void main() {
+  testWidgets('every state builds for both characters at 48 and 160 without exceptions', (tester) async {
+    for (final id in _ids) {
+      for (final state in CharacterState.values) {
+        for (final size in [48.0, 160.0]) {
+          await tester.pumpWidget(_host(CharacterView(characterId: id, state: state, size: size)));
+          await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: '$id $state $size');
+          expect(tester.getSize(find.byType(CharacterView)), Size.square(size));
+        }
+      }
+    }
+  });
+
+  testWidgets('unknown id falls back to Exo', (tester) async {
+    await tester.pumpWidget(_host(const CharacterView(characterId: 'character.nope')));
+    expect(find.bySemanticsLabel('Exo, idle'), findsOneWidget);
+  });
+
+  testWidgets('semantics label is localized and overridable', (tester) async {
+    await tester.pumpWidget(_host(const CharacterView(characterId: 'character.ola', state: CharacterState.happy)));
+    expect(find.bySemanticsLabel('Ola, happy'), findsOneWidget);
+    await tester.pumpWidget(_host(const CharacterView(characterId: 'character.ola', semanticLabel: 'You')));
+    expect(find.bySemanticsLabel('You'), findsOneWidget);
+  });
+
+  testWidgets('reduced motion and animate:false leave no scheduled frames', (tester) async {
+    await tester.pumpWidget(
+      _host(const CharacterView(characterId: 'character.exo', state: CharacterState.victory), disableAnimations: true),
+    );
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(
+      _host(const CharacterView(characterId: 'character.ola', state: CharacterState.thinking, animate: false)),
+    );
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('animated view schedules frames, and stops when animate flips off', (tester) async {
+    await tester.pumpWidget(_host(const CharacterView(characterId: 'character.exo')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+
+    await tester.pumpWidget(_host(const CharacterView(characterId: 'character.exo', animate: false)));
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('changing state and body color mid-animation pumps without error', (tester) async {
+    await tester.pumpWidget(_host(const CharacterView(characterId: 'character.exo')));
+    await tester.pump(const Duration(milliseconds: 500));
+    for (final state in CharacterState.values) {
+      await tester.pumpWidget(
+        _host(CharacterView(characterId: 'character.exo', state: state, bodyColor: const Color(0xFF123456))),
+      );
+      await tester.pump(const Duration(milliseconds: 90));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('contact sheet', skip: Platform.environment['CHAR_SHEET'] != '1', (tester) async {
+    const cell = 160.0;
+    const gap = 16.0;
+    final key = GlobalKey();
+    tester.view.physicalSize = Size(
+      2 * gap + CharacterState.values.length * (cell + gap),
+      2 * gap + _ids.length * (cell + gap),
+    );
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        RepaintBoundary(
+          key: key,
+          child: ColoredBox(
+            color: const Color(0xFF1A1D3A),
+            child: Padding(
+              padding: const EdgeInsets.all(gap),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final id in _ids)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: gap),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final state in CharacterState.values)
+                            Padding(
+                              padding: const EdgeInsets.only(right: gap),
+                              child: CharacterView(characterId: id, state: state, size: cell, animate: false),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('build/character_sheet.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(bytes!.buffer.asUint8List());
+    });
+  });
+}
