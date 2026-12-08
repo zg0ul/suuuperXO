@@ -19,7 +19,6 @@
       }
     }
   },
-  "prototypeRemoveAdsPrice": "$2.99",
   "tutorialCellThree": "Cell 3",
   "tutorialBoardThree": "Board 3",
   "routeNotFound": "Route not found: {route}",
@@ -70,11 +69,13 @@
   "midnightSakura": "Midnight Sakura",
   "obsidianGold": "Obsidian Gold",
   "shop": "Shop",
+  "equipped": "Equipped",
+  "comingSoon": "Coming soon",
+  "themesFreeNote": "Free while suuuperXO is in testing",
   "haptics": "Haptics",
   "removeAds": "Remove Ads",
   "removeAdsDescription": "One-time purchase. Clean forever.",
   "themes": "THEMES",
-  "owned": "Owned",
   "playerNumber": "Player {player}",
   "@playerNumber": {
     "placeholders": {
