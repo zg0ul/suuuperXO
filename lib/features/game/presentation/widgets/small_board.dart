@@ -37,6 +37,10 @@ class SmallBoardWidget extends ConsumerStatefulWidget {
   ConsumerState<SmallBoardWidget> createState() => _SmallBoardWidgetState();
 }
 
+/// The solid tile that covers a won board: the side's colour at 28% over the board [surface], fully opaque.
+/// Marks drawn on it must keep 3:1 contrast (checked per theme in the cosmetics tests).
+Color wonTileFill(Color surface, Color mark) => Color.alphaBlend(mark.withValues(alpha: 0.28), surface);
+
 const _winnerLineDuration = Duration(milliseconds: 250);
 
 class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
@@ -117,6 +121,7 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
                 xColor: xColor,
                 oColor: oColor,
                 ink: theme.ink,
+                surface: theme.preview,
                 boardSize: boardSize,
                 radius: radius,
               ),

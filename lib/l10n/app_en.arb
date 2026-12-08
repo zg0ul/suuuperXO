@@ -68,6 +68,70 @@
   "victoryConfetti": "Confetti",
   "victoryMascotDance": "Mascot Dance",
   "haptics": "Haptics",
+  "you": "You",
+  "undo": "Undo",
+  "turnYours": "Your turn!",
+  "turnThinking": "Thinking…",
+  "turnUpNext": "Up next",
+  "resultYouWon": "You won!",
+  "resultGiantSlayer": "Giant slayer!",
+  "resultFlawless": "Flawless!",
+  "resultSpeedrun": "Speedrun!",
+  "resultPhotoFinish": "Photo finish!",
+  "resultTimesUp": "Time's up!",
+  "resultSoClose": "So close!",
+  "resultToughOne": "Tough one.",
+  "resultLost": "Good game!",
+  "resultStalemate": "Stalemate!",
+  "resultWonSubline": "{player} won in {moves, plural, one{1 move} other{{moves} moves}} · Boards {winnerBoards} to {loserBoards}",
+  "@resultWonSubline": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "winnerBoards": {
+        "type": "int"
+      },
+      "loserBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultTimeoutSubline": "Out of time after {moves, plural, one{1 move} other{{moves} moves}} · Boards {winnerBoards} to {loserBoards}",
+  "@resultTimeoutSubline": {
+    "placeholders": {
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "winnerBoards": {
+        "type": "int"
+      },
+      "loserBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultDrawSubline": "Drawn after {moves, plural, one{1 move} other{{moves} moves}} · Boards {firstBoards} to {secondBoards}",
+  "@resultDrawSubline": {
+    "placeholders": {
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "firstBoards": {
+        "type": "int"
+      },
+      "secondBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultRematchBubble": "Rematch?",
   "characterExo": "Exo",
   "characterOla": "Ola",
   "characterBloo": "Bloo",

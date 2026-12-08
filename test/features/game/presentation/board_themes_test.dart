@@ -15,6 +15,7 @@ import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 /// X = 1, O = 2, anything else empty; 9 chars row-major.
@@ -78,5 +79,34 @@ void main() {
           ..writeAsBytesSync(bytes!.buffer.asUint8List());
       });
     }
+  });
+
+  testWidgets('a won small board is covered by an opaque tile, so cell marks do not show through', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Center(
+            child: SmallBoardWidget(
+              board: _board('XXXOO..O.', BoardStatus.wonByPlayerOne),
+              boardIndex: 0,
+              isActive: false,
+              boardSize: 120,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final theme = boardThemeById('board.default_dark');
+    final fill = wonTileFill(theme.preview, theme.x);
+    expect(fill.a, 1.0);
+    final tiles = tester
+        .widgetList<Container>(find.byType(Container))
+        .where((c) => c.decoration is BoxDecoration && (c.decoration! as BoxDecoration).color == fill);
+    expect(tiles, hasLength(1));
   });
 }

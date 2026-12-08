@@ -120,6 +120,9 @@ class _CharacterViewState extends State<CharacterView> with SingleTickerProvider
   }
 }
 
+/// The mascot's own body colour (before any override), for screens that must not clash with it.
+Color characterBodyColor(String characterId) => _specFor(characterId).color;
+
 String _stateLabel(AppLocalizations l10n, CharacterState state) => switch (state) {
   CharacterState.idle => l10n.characterStateIdle,
   CharacterState.thinking => l10n.characterStateThinking,

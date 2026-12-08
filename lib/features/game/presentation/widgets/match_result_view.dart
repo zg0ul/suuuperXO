@@ -1,0 +1,133 @@
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+
+part 'match_result_view_parts/confetti_painter.dart';
+
+/// One mascot on the results screen.
+typedef ResultMascot = ({String characterId, CharacterState state, Player side, double size});
+
+/// Full-screen result: a big headline, a factual stats line, the two mascots and the two ways out.
+///
+/// A win throws confetti; a loss or draw stays quiet. The background is always the dark canvas, never a bright fill:
+/// a mascot's body colour must stay visible whichever character is equipped.
+class MatchResultView extends StatelessWidget {
+  const MatchResultView({
+    super.key,
+    required this.celebrate,
+    required this.headline,
+    required this.subline,
+    required this.left,
+    required this.right,
+    required this.onPlayAgain,
+    required this.onMenu,
+    this.bubble,
+  });
+
+  static const background = AppTheme.canvas;
+
+  /// Win look: confetti behind the mascots.
+  final bool celebrate;
+  final String headline;
+  final String subline;
+  final ResultMascot left;
+  final ResultMascot right;
+
+  /// A mascot line under the characters (loss and draw).
+  final String? bubble;
+  final VoidCallback onPlayAgain;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    Widget pop(Widget child, {int delay = 0}) => reduceMotion
+        ? child
+        : child
+              .animate(delay: delay.ms)
+              .fadeIn(duration: 250.ms)
+              .scale(begin: const Offset(0.85, 0.85), duration: 350.ms, curve: Curves.easeOutBack);
+
+    return Container(
+      color: background,
+      child: Stack(
+        children: [
+          if (celebrate) const Positioned.fill(child: CustomPaint(painter: _ConfettiPainter())),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.s24, AppSpacing.s32, AppSpacing.s24, AppSpacing.s24),
+              child: Column(
+                children: [
+                  pop(
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        headline,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.style(AppTypography.display, weight: FontWeight.w700, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.s8),
+                  Text(
+                    subline,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.style(
+                      AppTypography.bodyLarge,
+                      weight: FontWeight.w500,
+                      color: AppTheme.muted,
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: pop(
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                spacing: AppSpacing.s16,
+                                children: [for (final m in [left, right]) CharacterView(characterId: m.characterId, state: m.state, size: m.size, side: m.side)],
+                              ),
+                              if (bubble case final text?) ...[
+                                const SizedBox(height: AppSpacing.s16),
+                                SpeechBubble(text: text),
+                              ],
+                            ],
+                          ),
+                          delay: 120,
+                        ),
+                      ),
+                    ),
+                  ),
+                  StickerButton(label: l10n.playAgain, onPressed: onPlayAgain),
+                  const SizedBox(height: AppSpacing.s8),
+                  StickerButton(
+                    label: l10n.menu,
+                    onPressed: onMenu,
+                    variant: StickerVariant.secondary,
+                    size: StickerSize.medium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
