@@ -15,7 +15,9 @@ LockerStatus lockerStatusOf(
   required Loadout loadout,
 }) {
   if (loadout[item.category] == item.id) return LockerStatus.equipped;
-  return entitlements.owns(item.id) ? LockerStatus.owned : LockerStatus.locked;
+  // Owned-but-not-yet-released items (e.g. a free coming-soon effect) can't be equipped, so they read as locked.
+  final usable = item.availability == Availability.available && entitlements.owns(item.id);
+  return usable ? LockerStatus.owned : LockerStatus.locked;
 }
 
 extension LockerStatusLabel on LockerStatus {

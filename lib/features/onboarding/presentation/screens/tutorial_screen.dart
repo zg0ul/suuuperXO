@@ -53,7 +53,8 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
       _phase == TutorialPhase.winBoard || _phase == TutorialPhase.sendsOla || _phase == TutorialPhase.followRule;
 
   void _play(int board, int cell) {
-    if (!_repo.isValidMove(_game, board, cell)) return;
+    // Taps can land before the rebuild that disables the board (e.g. two quick taps in step two).
+    if (!_playerMoves || !_repo.isValidMove(_game, board, cell)) return;
     // Steps one and two only accept the scripted cell; step two also avoids the finished centre board.
     final rejected = switch (_phase) {
       TutorialPhase.winBoard => cell != tutorialWinCell,

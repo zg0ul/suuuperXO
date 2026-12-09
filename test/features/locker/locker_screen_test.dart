@@ -154,6 +154,13 @@ void main() {
     expect(marks.single.styleId, 'symbol.pixel');
   });
 
+  testWidgets('an unreleased item opened by link reads as locked and cannot be equipped', (tester) async {
+    await _pumpLocker(tester, start: '/locker/victory.mascot_dance');
+    final l10n = _l10n(tester);
+    expect(find.text(l10n.lockerStatusOwned), findsNothing);
+    expect(find.text(l10n.lockerEquip), findsNothing);
+  });
+
   testWidgets('previewing a board theme shows it without changing the loadout', (tester) async {
     await _pumpLocker(tester);
     final l10n = _l10n(tester);

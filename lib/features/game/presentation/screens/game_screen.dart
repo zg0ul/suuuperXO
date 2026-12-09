@@ -130,7 +130,11 @@ class GameScreen extends HookConsumerWidget {
                       else
                         Text(
                           l10n.matchTurn(inProgress ? moves + 1 : moves),
-                          style: AppTypography.style(AppTypography.label, weight: FontWeight.w600, color: AppTheme.muted),
+                          style: AppTypography.style(
+                            AppTypography.label,
+                            weight: FontWeight.w600,
+                            color: AppTheme.muted,
+                          ),
                         ),
                       Expanded(
                         child: _PlayerIndicator(
@@ -151,7 +155,10 @@ class GameScreen extends HookConsumerWidget {
                   height: AppSpacing.s40,
                   child: Center(
                     child: _isFreeMove(gameState, moves)
-                        ? FittedBox(fit: BoxFit.scaleDown, child: SpeechBubble(text: l10n.freeMoveHint))
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SpeechBubble(text: l10n.freeMoveHint),
+                          )
                         : null,
                   ),
                 ),
@@ -221,7 +228,15 @@ class GameScreen extends HookConsumerWidget {
             ),
 
           // Result
-          if (showWin.value && !inProgress) _result(context, ref, controller, showWin, gameState, myCharacter, theirCharacter),
+          if (showWin.value && !inProgress)
+            // The takeover covers the board: screen readers must not reach the cells underneath.
+            BlockSemantics(
+              child: Semantics(
+                scopesRoute: true,
+                explicitChildNodes: true,
+                child: _result(context, ref, controller, showWin, gameState, myCharacter, theirCharacter),
+              ),
+            ),
         ],
       ),
     );

@@ -50,10 +50,8 @@
   "selectMode": "Select Mode",
   "midnightSakura": "Midnight Sakura",
   "obsidianGold": "Obsidian Gold",
-  "shop": "Shop",
   "equipped": "Equipped",
   "comingSoon": "Coming soon",
-  "themesFreeNote": "Free while suuuperXO is in testing",
   "locker": "Locker",
   "lockerTabCharacters": "Characters",
   "lockerTabSymbols": "Symbols",
@@ -218,9 +216,6 @@
       }
     }
   },
-  "removeAds": "Remove Ads",
-  "removeAdsDescription": "One-time purchase. Clean forever.",
-  "themes": "THEMES",
   "playerNumber": "Player {player}",
   "@playerNumber": {
     "placeholders": {
@@ -465,5 +460,11 @@
   "resultWin": "Win",
   "resultLoss": "Loss",
   "resultDraw": "Draw",
-  "winRate": "Win rate"
+  "winRate": "Win rate",
+  "sideX": "X",
+  "sideO": "O",
+  "playerIndicatorLabel": "{name}, playing {side}, {status}",
+  "@playerIndicatorLabel": {
+    "placeholders": {"name": {"type": "String"}, "side": {"type": "String"}, "status": {"type": "String"}}
+  }
 }
