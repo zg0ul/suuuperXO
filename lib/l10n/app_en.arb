@@ -232,7 +232,7 @@
   "impossible": "Impossible",
   "bot": "Bot",
   "playerSetup": "Player Setup",
-  "startGame": "Start Game →",
+  "startGame": "Start game",
   "matchTurn": "Turn {turn}",
   "@matchTurn": {
     "placeholders": {

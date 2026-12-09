@@ -8,10 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
@@ -32,6 +34,8 @@ final _screens = <String, (Widget, NavTab?)>{
   'mode': (const ModeScreen(), NavTab.play),
   'locker': (const LockerScreen(), NavTab.locker),
   'locker_item': (const LockerItemScreen(itemId: 'symbol.pixel'), null),
+  'setup_bot': (const SetupScreen(params: SetupParams(mode: GameMode.classic, vsBot: true)), null),
+  'setup_pass': (const SetupScreen(params: SetupParams(mode: GameMode.speed)), null),
 };
 
 Future<void> _loadBundledFonts() async {

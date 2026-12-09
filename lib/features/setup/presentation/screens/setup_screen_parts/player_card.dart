@@ -1,165 +1,84 @@
 part of '../setup_screen.dart';
 
-class _PlayerCard extends HookConsumerWidget {
-  final int player;
-  final String symbol;
-  final Color color;
+/// One side: its mascot (badged with the side it plays), an optional name, and for the bot its difficulty.
+class _PlayerCard extends StatelessWidget {
+  final Player side;
+  final String characterId;
   final TextEditingController controller;
-  final int avatarIdx;
-  final ValueChanged<int> onAvatarChange;
-  final bool isBot;
-  final BotDifficulty difficulty;
-  final ValueChanged<BotDifficulty> onDifficultyChange;
+  final String hint;
+  final BotDifficulty? difficulty;
+  final ValueChanged<BotDifficulty>? onDifficultyChange;
 
   const _PlayerCard({
-    required this.player,
-    required this.symbol,
-    required this.color,
+    required this.side,
+    required this.characterId,
     required this.controller,
-    required this.avatarIdx,
-    required this.onAvatarChange,
-    required this.isBot,
-    required this.difficulty,
-    required this.onDifficultyChange,
+    required this.hint,
+    this.difficulty,
+    this.onDifficultyChange,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.s16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return StickerCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Player header
           Row(
             children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(6)),
-                child: Center(
-                  child: Text(
-                    symbol,
-                    style: GoogleFonts.spaceGrotesk(
-                      fontWeight: FontWeight.w800,
-                      fontSize: AppTypography.body,
-                      color: color,
+              CharacterView(characterId: characterId, state: CharacterState.idle, size: 56, side: side),
+              const SizedBox(width: AppSpacing.s16),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  maxLength: 16,
+                  textCapitalization: TextCapitalization.words,
+                  style: AppTypography.style(AppTypography.titleLarge, weight: FontWeight.w600, color: Colors.white),
+                  cursorColor: AppTheme.yellow,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: AppTypography.style(
+                      AppTypography.titleLarge,
+                      weight: FontWeight.w600,
+                      color: AppTheme.muted,
+                    ),
+                    counterText: '',
+                    filled: true,
+                    fillColor: AppTheme.ink.withValues(alpha: 0.35),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppSticker.radiusSm),
+                      borderSide: BorderSide.none,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s10),
-              Text(
-                context.l10n.playerNumber(player),
-                style: GoogleFonts.spaceGrotesk(
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.body,
-                  color: AppTheme.textPrimary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.s16),
-
-          // Avatar picker
-          SizedBox(
-            height: AppSpacing.s56,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 6,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.s10),
-              itemBuilder: (_, i) {
-                final selected = avatarIdx == i;
-                return GestureDetector(
-                  onTap: () => onAvatarChange(i),
-                  child: AnimatedScale(
-                    scale: selected ? 1.1 : 1.0,
-                    duration: const Duration(milliseconds: 150),
-                    child: AvatarWidget(seed: i, size: 48, showRing: selected, ringColor: color),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s16),
-
-          // Name input
-          Container(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: color.withValues(alpha: 0.33), width: 1.5)),
-            ),
-            padding: const EdgeInsets.only(bottom: AppSpacing.s6),
-            child: TextField(
-              controller: controller,
-              style: GoogleFonts.spaceGrotesk(
-                fontWeight: FontWeight.w600,
-                fontSize: AppTypography.titleSmall,
-                color: AppTheme.textPrimary,
-              ),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-                hintText: isBot ? context.l10n.bot : context.l10n.playerNumber(player),
-              ),
-              cursorColor: AppTheme.textSecondary,
-            ),
-          ),
-
-          // Bot difficulty
-          if (isBot) ...[
-            const SizedBox(height: AppSpacing.s14),
+          if (difficulty case final current?) ...[
+            const SizedBox(height: AppSpacing.s16),
             Text(
-              context.l10n.difficulty,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: AppTypography.labelSmall,
-                color: AppTheme.textSecondary,
-                letterSpacing: AppTypography.labelTracking,
-                fontWeight: FontWeight.w600,
-              ),
+              l10n.difficulty,
+              style: AppTypography.style(AppTypography.labelSmall, weight: FontWeight.w600, color: AppTheme.muted),
             ),
             const SizedBox(height: AppSpacing.s8),
-            Row(
-              children: BotDifficulty.values.map((d) {
-                final active = difficulty == d;
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.s6),
-                    child: GestureDetector(
-                      onTap: () => onDifficultyChange(d),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-                        decoration: BoxDecoration(
-                          color: active ? color.withValues(alpha: 0.13) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: active ? color : Colors.white.withValues(alpha: 0.12)),
-                        ),
-                        child: Center(
-                          child: Text(
-                            switch (d) {
-                              BotDifficulty.easy => context.l10n.easy,
-                              BotDifficulty.medium => context.l10n.medium,
-                              BotDifficulty.hard => context.l10n.hard,
-                              BotDifficulty.impossible => context.l10n.impossible,
-                            },
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: AppTypography.caption,
-                              fontWeight: FontWeight.w600,
-                              color: active ? color : AppTheme.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+            Wrap(
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              children: [
+                for (final d in BotDifficulty.values)
+                  TabChip(
+                    label: switch (d) {
+                      BotDifficulty.easy => l10n.easy,
+                      BotDifficulty.medium => l10n.medium,
+                      BotDifficulty.hard => l10n.hard,
+                      BotDifficulty.impossible => l10n.impossible,
+                    },
+                    selected: d == current,
+                    onTap: () => onDifficultyChange?.call(d),
                   ),
-                );
-              }).toList(),
+              ],
             ),
           ],
         ],
