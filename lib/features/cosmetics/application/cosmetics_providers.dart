@@ -7,8 +7,19 @@ import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
+import 'package:suuuperxo/features/cosmetics/domain/unlock_progress.dart';
+import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
-final entitlementsProvider = Provider<EntitlementService>((ref) => const LocalEntitlements());
+/// Reactive: owning an item can change when a match finishes, so the loadout re-resolves and equipping works at once.
+final entitlementsProvider = Provider<EntitlementService>(
+  (ref) => LocalEntitlements(matches: ref.watch(matchesCompletedProvider)),
+);
+
+/// Progress toward unlocking [id]; null when the item is unknown or its condition has no measurable progress.
+final unlockProgressProvider = Provider.family<UnlockProgress?, String>((ref, id) {
+  final def = cosmeticById(id);
+  return def == null ? null : UnlockProgress.of(def.unlock, matches: ref.watch(matchesCompletedProvider));
+});
 
 /// Equipped cosmetic id per category.
 typedef Loadout = Map<CosmeticCategory, String>;
@@ -30,6 +41,9 @@ class LoadoutNotifier extends Notifier<Loadout> {
 
   @override
   Loadout build() {
+    // Rebuild when ownership changes (history loads, a match finishes): a stored item that was unowned a moment ago
+    // is restored, and persisted choices are re-read from prefs.
+    ref.watch(entitlementsProvider);
     // Same tolerance as AppSettingsNotifier: unreadable storage means defaults, never a crash.
     Object? read(String key) {
       try {
@@ -86,10 +100,16 @@ final equippedBoardThemeProvider = Provider<BoardThemeDefinition>(
   (ref) => boardThemeById(ref.watch(loadoutProvider)[CosmeticCategory.boardTheme]),
 );
 
-/// X/O colours for every mark and accent; comes from the equipped board theme.
+/// X/O colours for marks ON the board (cells, won boards, win lines); from the equipped board theme.
 final markColorsProvider = Provider<MarkColors>((ref) {
   final t = ref.watch(equippedBoardThemeProvider);
   return (x: t.x, o: t.o);
+});
+
+/// X/O colours for app chrome around the board (logo, player indicators, buttons) on the dark app surfaces.
+final accentColorsProvider = Provider<MarkColors>((ref) {
+  final t = ref.watch(equippedBoardThemeProvider);
+  return (x: t.accentX, o: t.accentO);
 });
 
 final equippedSymbolStyleProvider = Provider<String>(

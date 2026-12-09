@@ -212,7 +212,7 @@ void main() {
       expect(find.text('Bot (Hard)'), findsOneWidget);
       expect(find.text('Bot (Easy)'), findsOneWidget);
       expect(find.text('Same Device'), findsNWidgets(2));
-      expect(find.text('D'), findsOneWidget);
+      expect(find.text('Draw'), findsOneWidget);
     });
   });
 }

@@ -1,147 +1,62 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
-import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
-class ModeScreen extends ConsumerWidget {
+part 'mode_screen_parts/mode_card.dart';
+
+class ModeScreen extends StatelessWidget {
   const ModeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final xColor = ref.watch(markColorsProvider).x;
-
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final modes = [
-      _ModeData(
+      (
         mode: GameMode.classic,
-        label: context.l10n.classic,
-        icon: Icons.grid_4x4_outlined,
-        desc: context.l10n.classicDescription,
+        label: l10n.classic,
+        icon: Icons.grid_view_rounded,
+        desc: l10n.classicDescription,
+        color: AppTheme.teal,
       ),
-      _ModeData(
+      (
         mode: GameMode.speed,
-        label: context.l10n.speed,
-        icon: Icons.timer_outlined,
-        desc: context.l10n.speedDescription,
+        label: l10n.speed,
+        icon: Icons.bolt_rounded,
+        desc: l10n.speedDescription,
+        color: AppTheme.pink,
       ),
     ];
 
     return Scaffold(
-      backgroundColor: AppTheme.bg,
-      body: Stack(
-        children: [
-          const MetaBgWidget(opacity: 0.04),
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.none),
-                  child: Row(
-                    children: [
-                      Text(
-                        context.l10n.selectMode,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontWeight: FontWeight.w700,
-                          fontSize: AppTypography.title,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s16),
-
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-                    child: GridView.count(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.9,
-                      crossAxisSpacing: AppSpacing.s12,
-                      mainAxisSpacing: AppSpacing.s12,
-                      children: modes.map((m) {
-                        return GestureDetector(
-                          onTap: () => context.go('/setup', extra: SetupParams(mode: m.mode)),
-                          child: Stack(
-                            children: [
-                              AnimatedOpacity(
-                                opacity: 1.0,
-                                duration: const Duration(milliseconds: 200),
-                                child: Container(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    AppSpacing.s16,
-                                    AppSpacing.s20,
-                                    AppSpacing.s16,
-                                    AppSpacing.s20,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.surface,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: AppTheme.border),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          color: xColor.withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Icon(m.icon, color: xColor, size: 24),
-                                      ),
-                                      const SizedBox(height: AppSpacing.s10),
-                                      Text(
-                                        m.label,
-                                        style: GoogleFonts.spaceGrotesk(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: AppTypography.titleSmall,
-                                          color: AppTheme.textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: AppSpacing.s4),
-                                      Text(
-                                        m.desc,
-                                        style: GoogleFonts.spaceGrotesk(
-                                          fontSize: AppTypography.labelSmall,
-                                          color: AppTheme.textSecondary,
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s16),
-              ],
+      backgroundColor: AppTheme.canvas,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s24, AppSpacing.s20, AppSpacing.s16),
+          children: [
+            Text(
+              l10n.selectMode,
+              style: AppTypography.style(AppTypography.headlineLarge, weight: FontWeight.w700, color: Colors.white),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.s20),
+            for (final m in modes) ...[
+              _ModeCard(
+                label: m.label,
+                description: m.desc,
+                icon: m.icon,
+                color: m.color,
+                onTap: () => context.go('/setup', extra: SetupParams(mode: m.mode)),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+            ],
+          ],
+        ),
       ),
     );
   }
-}
-
-class _ModeData {
-  final GameMode mode;
-  final String label;
-  final IconData icon;
-  final String desc;
-
-  const _ModeData({required this.mode, required this.label, required this.icon, required this.desc});
 }

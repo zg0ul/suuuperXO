@@ -19,8 +19,6 @@
       }
     }
   },
-  "tutorialCellThree": "Cell 3",
-  "tutorialBoardThree": "Board 3",
   "routeNotFound": "Route not found: {route}",
   "@routeNotFound": {
     "placeholders": {
@@ -52,22 +50,155 @@
   "selectMode": "Select Mode",
   "midnightSakura": "Midnight Sakura",
   "obsidianGold": "Obsidian Gold",
-  "shop": "Shop",
   "equipped": "Equipped",
   "comingSoon": "Coming soon",
-  "themesFreeNote": "Free while suuuperXO is in testing",
+  "locker": "Locker",
+  "lockerTabCharacters": "Characters",
+  "lockerTabSymbols": "Symbols",
+  "lockerTabBoards": "Boards",
+  "lockerTabEffects": "Effects",
+  "lockerStageBubble": "Ooh, shiny!",
+  "lockerStatusOwned": "Owned",
+  "lockerStatusLocked": "Locked",
+  "lockerRarityRare": "Rare",
+  "lockerRarityEpic": "Epic",
+  "lockerRarityLegendary": "Legendary",
+  "lockerKindCharacter": "character",
+  "lockerKindSymbol": "symbol style",
+  "lockerKindBoard": "board theme",
+  "lockerKindEffect": "placement effect",
+  "lockerItemSemantics": "{name} {kind}, {status}",
+  "@lockerItemSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "lockerUnlockNext": "Unlock next",
+  "lockerUnlockMatches": "{count, plural, one{Complete 1 match} other{Complete {count} matches}}",
+  "@lockerUnlockMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lockerProgressMatches": "{current} / {target, plural, one{1 match} other{{target} matches}}",
+  "@lockerProgressMatches": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "target": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lockerUnlockUnavailable": "Not available yet",
+  "lockerBack": "Back",
+  "lockerMiniBoard": "Mini board",
+  "lockerFullBoard": "Full board",
+  "lockerTapHint": "Tap a cell to try it",
+  "lockerReset": "Reset",
+  "lockerPlaysX": "Plays X",
+  "lockerPlaysO": "Plays O",
+  "lockerEquip": "Equip",
+  "lockerPreviewOnly": "Preview only until you unlock it.",
+  "lockerDescriptionCharacter": "A buddy who reacts to every move. Cosmetic only.",
+  "lockerDescriptionSymbol": "Changes how X and O are drawn. Works with every board theme. Cosmetic only.",
+  "lockerDescriptionBoard": "Recolors the whole board and its marks. Cosmetic only.",
+  "lockerDescriptionEffect": "How a mark lands when you place it. Cosmetic only.",
+  "lockerAdsRemoved": "Ads removed, thanks!",
+  "lockerRemoveAdsSoon": "Remove ads — coming soon",
   "cosmeticExo": "Exo",
   "cosmeticOla": "Ola",
+  "cosmeticBloo": "Bloo",
   "symbolNeon": "Neon",
   "symbolChunky": "Chunky",
   "symbolDoodle": "Doodle",
+  "symbolPixel": "Pixel",
   "placePop": "Pop",
   "placeStamp": "Stamp",
   "victoryConfetti": "Confetti",
   "victoryMascotDance": "Mascot Dance",
   "haptics": "Haptics",
+  "you": "You",
+  "undo": "Undo",
+  "turnYours": "Your turn!",
+  "turnThinking": "Thinking…",
+  "turnUpNext": "Up next",
+  "resultYouWon": "You won!",
+  "resultGiantSlayer": "Giant slayer!",
+  "resultFlawless": "Flawless!",
+  "resultSpeedrun": "Speedrun!",
+  "resultPhotoFinish": "Photo finish!",
+  "resultTimesUp": "Time's up!",
+  "resultSoClose": "So close!",
+  "resultToughOne": "Tough one.",
+  "resultLost": "Good game!",
+  "resultStalemate": "Stalemate!",
+  "resultWonSubline": "{player} won in {moves, plural, one{1 move} other{{moves} moves}} · Boards {winnerBoards} to {loserBoards}",
+  "@resultWonSubline": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "winnerBoards": {
+        "type": "int"
+      },
+      "loserBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultTimeoutSubline": "Out of time after {moves, plural, one{1 move} other{{moves} moves}} · Boards {winnerBoards} to {loserBoards}",
+  "@resultTimeoutSubline": {
+    "placeholders": {
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "winnerBoards": {
+        "type": "int"
+      },
+      "loserBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultDrawSubline": "Drawn after {moves, plural, one{1 move} other{{moves} moves}} · Boards {firstBoards} to {secondBoards}",
+  "@resultDrawSubline": {
+    "placeholders": {
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "firstBoards": {
+        "type": "int"
+      },
+      "secondBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultRematchBubble": "Rematch?",
   "characterExo": "Exo",
   "characterOla": "Ola",
+  "characterBloo": "Bloo",
   "characterStateIdle": "idle",
   "characterStateThinking": "thinking",
   "characterStateSurprised": "surprised",
@@ -85,9 +216,6 @@
       }
     }
   },
-  "removeAds": "Remove Ads",
-  "removeAdsDescription": "One-time purchase. Clean forever.",
-  "themes": "THEMES",
   "playerNumber": "Player {player}",
   "@playerNumber": {
     "placeholders": {
@@ -156,7 +284,6 @@
   "noGamesYetBody": "Finish a game against the bot or a friend to see your stats here.",
   "onlineFriend": "Online · Friend",
   "draws": "Draws",
-  "drawAbbreviation": "D",
   "botEasy": "Bot (Easy)",
   "gamesPlayed": "Games Played",
   "wins": "Wins",
@@ -174,21 +301,59 @@
       }
     }
   },
-  "win": "WIN",
   "ultimateStrategy": "Ultimate Strategy",
-  "tutorialForcedBoardTitle": "Every move sets the\nnext battleground",
-  "tutorialForcedBoardBody": "Playing in cell 3 forces your opponent to board 3. Every decision ripples forward.",
-  "tutorialMetaBoardTitle": "Capture three boards\nin a row to win",
-  "tutorialMetaBoardBody": "Win local boards to control the meta-board. Three in a row takes the match.",
-  "tutorialPracticeTitle": "Simple to learn.\nHard to master.",
+  "tutorialStep1Title": "Win small boards",
+  "tutorialStep1Prompt": "Get three in a row to win a small board. You already have two X's, so try finishing the row!",
+  "tutorialStep1Nudge": "Close! Look at the middle row and finish it.",
+  "tutorialStep1Won": "That board is yours! Now for the twist.",
+  "tutorialStep2Title": "Your move sends me",
+  "tutorialStep2Prompt": "The cell you pick sends me to the matching board. Tap any cell in the glowing board.",
+  "tutorialStep2Nudge": "Not that one for now. Pick any other cell in the glowing board.",
+  "tutorialStep2Thinking": "You played the {position} cell, so I have to play in the {position} board. Let me think...",
+  "@tutorialStep2Thinking": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialStep3Title": "Your turn, follow the rule",
+  "tutorialStep3Prompt": "I played the {position} cell, so you go to the {position} board. Pick any cell there.",
+  "@tutorialStep3Prompt": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialFinishTitle": "Now win the game",
+  "tutorialFinishPrompt": "Win three small boards in a row to win the game!",
+  "tutorialFreeMove": "Free move: if you're sent to a finished board, play anywhere.",
+  "tutorialPosition": "{index, select, 0{top left} 1{top} 2{top right} 3{left} 4{center} 5{right} 6{bottom left} 7{bottom} 8{bottom right} other{}}",
+  "@tutorialPosition": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialProgressSemantics": "Step {current} of {total}",
+  "@tutorialProgressSemantics": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "skip": "Skip",
-  "startPlaying": "Start Playing",
-  "tutorialNext": "Next →",
+  "tutorialNext": "Next",
+  "tutorialLetsPlay": "Let's play!",
   "home": "Home",
   "play": "Play",
   "logoWordmark": "Suuuper",
-  "winAbbreviation": "W",
-  "lossAbbreviation": "L",
   "playTogether": "Play Together",
   "playTogetherDescription": "Invite a friend or share this device",
   "privateRoom": "Private Room",
@@ -259,22 +424,47 @@
   "boardCellSemantics": "Board {board}, cell {cell}, {mark, select, playerOne{X} playerTwo{O} other{empty}}",
   "@boardCellSemantics": {
     "placeholders": {
-      "board": {"type": "int"},
-      "cell": {"type": "int"},
-      "mark": {"type": "String"}
+      "board": {
+        "type": "int"
+      },
+      "cell": {
+        "type": "int"
+      },
+      "mark": {
+        "type": "String"
+      }
     }
   },
   "boardWonSemantics": "Board {board}, won by {mark, select, playerOne{X} other{O}}",
   "@boardWonSemantics": {
     "placeholders": {
-      "board": {"type": "int"},
-      "mark": {"type": "String"}
+      "board": {
+        "type": "int"
+      },
+      "mark": {
+        "type": "String"
+      }
     }
   },
   "boardTiedSemantics": "Board {board}, tied",
   "@boardTiedSemantics": {
     "placeholders": {
-      "board": {"type": "int"}
+      "board": {
+        "type": "int"
+      }
     }
+  },
+  "heroBubble": "Ready to play?",
+  "withAFriend": "With a friend",
+  "passAndPlay": "Pass & play",
+  "resultWin": "Win",
+  "resultLoss": "Loss",
+  "resultDraw": "Draw",
+  "winRate": "Win rate",
+  "sideX": "X",
+  "sideO": "O",
+  "playerIndicatorLabel": "{name}, playing {side}, {status}",
+  "@playerIndicatorLabel": {
+    "placeholders": {"name": {"type": "String"}, "side": {"type": "String"}, "status": {"type": "String"}}
   }
 }

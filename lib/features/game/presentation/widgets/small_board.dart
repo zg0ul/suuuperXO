@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
@@ -38,6 +37,10 @@ class SmallBoardWidget extends ConsumerStatefulWidget {
   ConsumerState<SmallBoardWidget> createState() => _SmallBoardWidgetState();
 }
 
+/// The solid tile that covers a won board: the side's colour at 28% over the board [surface], fully opaque.
+/// Marks drawn on it must keep 3:1 contrast (checked per theme in the cosmetics tests).
+Color wonTileFill(Color surface, Color mark) => Color.alphaBlend(mark.withValues(alpha: 0.28), surface);
+
 const _winnerLineDuration = Duration(milliseconds: 250);
 
 class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
@@ -57,9 +60,9 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
     final boardSize = widget.boardSize;
     final isActive = widget.isActive;
     final lastMove = widget.lastMove;
-    final marks = ref.watch(markColorsProvider);
-    final xColor = marks.x;
-    final oColor = marks.o;
+    final theme = ref.watch(equippedBoardThemeProvider);
+    final xColor = theme.x;
+    final oColor = theme.o;
     final cellSize = boardSize / 3;
     final radius = widget.roundedStyle ? 6.0 : 2.0;
     final winner = board.status;
@@ -72,10 +75,10 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
       child: Stack(
         children: [
           // Background
-          Container(color: isActive ? AppTheme.amberDim : Colors.transparent),
+          Container(color: isActive ? theme.activeFill : Colors.transparent),
 
           // Inner grid lines
-          CustomPaint(size: Size(boardSize, boardSize), painter: _InnerGridPainter()),
+          CustomPaint(size: Size(boardSize, boardSize), painter: _InnerGridPainter(theme.ink)),
 
           // Cells as 3x3 grid
           for (int row = 0; row < 3; row++)
@@ -117,6 +120,8 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
                 delay: line == null ? Duration.zero : _winnerLineDuration,
                 xColor: xColor,
                 oColor: oColor,
+                ink: theme.ink,
+                surface: theme.preview,
                 boardSize: boardSize,
                 radius: radius,
               ),
@@ -128,10 +133,14 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
 }
 
 class _InnerGridPainter extends CustomPainter {
+  final Color ink;
+
+  const _InnerGridPainter(this.ink);
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.12)
+      ..color = ink.withValues(alpha: 0.12)
       ..strokeWidth = 1.0;
 
     final third = size.width / 3;
@@ -142,5 +151,5 @@ class _InnerGridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_InnerGridPainter old) => false;
+  bool shouldRepaint(_InnerGridPainter old) => old.ink != ink;
 }

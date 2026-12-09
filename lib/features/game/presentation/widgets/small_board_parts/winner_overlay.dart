@@ -9,6 +9,8 @@ class _WinnerOverlay extends StatelessWidget {
   final Duration delay;
   final Color xColor;
   final Color oColor;
+  final Color ink;
+  final Color surface;
   final double boardSize;
   final double radius;
 
@@ -19,6 +21,8 @@ class _WinnerOverlay extends StatelessWidget {
     required this.delay,
     required this.xColor,
     required this.oColor,
+    required this.ink,
+    required this.surface,
     required this.boardSize,
     required this.radius,
   });
@@ -44,12 +48,12 @@ class _WinnerOverlay extends StatelessWidget {
   }
 
   Widget _tied() => Container(
-    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(radius)),
+    decoration: BoxDecoration(color: ink.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(radius)),
     child: Center(
       child: Container(
         width: boardSize * 0.4,
         height: 3,
-        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+        decoration: BoxDecoration(color: ink.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
       ),
     ),
   );
@@ -60,7 +64,8 @@ class _WinnerOverlay extends StatelessWidget {
     final strokeWidth = boardSize * 0.11;
 
     return Container(
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.28), borderRadius: BorderRadius.circular(radius)),
+      // Opaque on purpose: the cell marks underneath must not show through.
+      decoration: BoxDecoration(color: wonTileFill(surface, color), borderRadius: BorderRadius.circular(radius)),
       child: Center(
         child: SymbolView(
           player: isX ? Player.playerOne : Player.playerTwo,

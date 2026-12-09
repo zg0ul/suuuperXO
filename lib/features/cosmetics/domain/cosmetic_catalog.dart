@@ -6,25 +6,37 @@ const _allStates = {...CharacterState.values};
 const cosmeticCatalog = <CosmeticDefinition>[
   CosmeticDefinition(id: CosmeticIds.characterExo, category: CosmeticCategory.character, supportedStates: _allStates),
   CosmeticDefinition(id: CosmeticIds.characterOla, category: CosmeticCategory.character, supportedStates: _allStates),
+  CosmeticDefinition(
+    id: CosmeticIds.characterBloo,
+    category: CosmeticCategory.character,
+    supportedStates: _allStates,
+    unlock: MatchesCompleted(10),
+  ),
   CosmeticDefinition(id: 'symbol.neon', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.chunky', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.doodle', category: CosmeticCategory.symbolStyle),
-  // Themes recolour marks only: the in-game board stays dark, so marks must hit >=3:1 on the real board layers
-  // (dark surface, amber active tint, last-move highlight); the catalog test composites and checks them.
-  // ponytail: [preview] is a swatch colour only; board-surface theming arrives with the Playful board rebuild.
+  CosmeticDefinition(id: CosmeticIds.symbolPixel, category: CosmeticCategory.symbolStyle, unlock: MatchesCompleted(20)),
+  // Each theme owns the whole board surface. Marks must hit >=3:1 on every layer they sit on (board, active
+  // tint, last-move highlight, won-board fill); the catalog test composites and checks all of them per theme.
   BoardThemeDefinition(
     id: 'board.default_dark',
     preview: Color(0xFF0D0F1A),
     x: Color(0xFF00D4AA),
     o: Color(0xFFFF6B9D),
   ),
+  // A genuinely light board: ink grid, darker marks, and a darker amber so the legal-move border still reads.
   BoardThemeDefinition(
     id: 'board.arctic_white',
     preview: Color(0xFFF0F4FF),
-    x: Color(0xFF3B82F6),
-    o: Color(0xFFFF8A80),
+    x: Color(0xFF1E40AF),
+    o: Color(0xFFC2410C),
+    ink: Color(0xFF1B2440),
+    activeFill: Color(0x66FFB347),
+    activeBorder: Color(0xFFB45309),
+    chromeX: Color(0xFF3B82F6),
+    chromeO: Color(0xFFFB923C),
   ),
-  BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), x: Color(0xFF22C55E), o: Color(0xFFEA580C)),
+  BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), x: Color(0xFF22C55E), o: Color(0xFFF06A10)),
   BoardThemeDefinition(id: 'board.neon_arcade', preview: Color(0xFF0A0A1A), x: Color(0xFF00FFFF), o: Color(0xFFFF00FF)),
   BoardThemeDefinition(
     id: 'board.midnight_sakura',
@@ -81,6 +93,8 @@ BoardThemeDefinition boardThemeById(String? id) {
 abstract final class CosmeticIds {
   static const characterExo = 'character.exo';
   static const characterOla = 'character.ola';
+  static const characterBloo = 'character.bloo';
+  static const symbolPixel = 'symbol.pixel';
   static const symbolChunky = 'symbol.chunky';
   static const symbolDoodle = 'symbol.doodle';
   static const placeStamp = 'place.stamp';

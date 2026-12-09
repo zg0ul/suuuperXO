@@ -1,63 +1,99 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
-import 'package:suuuperxo/shared/widgets/avatar_widget.dart';
-import 'package:suuuperxo/shared/widgets/logo_widget.dart';
-import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
-import 'package:suuuperxo/shared/widgets/pill_widget.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/logo_widget.dart';
+import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
+import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 
-part 'home_screen_parts/play_card.dart';
+part 'home_screen_parts/action_tile.dart';
+part 'home_screen_parts/blob.dart';
+part 'home_screen_parts/hero.dart';
 
 class HomeScreen extends HookConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(markColorsProvider);
-    final xColor = marks.x;
-    final oColor = marks.o;
-    final activeMode = useState<GameMode>(GameMode.classic);
-
-    final modes = [
-      (mode: GameMode.classic, label: context.l10n.classic, dimmed: false),
-      (mode: GameMode.speed, label: context.l10n.speed, dimmed: false),
-    ];
+    final l10n = context.l10n;
+    final mode = useState<GameMode>(GameMode.classic);
 
     return Scaffold(
-      backgroundColor: AppTheme.bg,
+      backgroundColor: AppTheme.canvas,
       body: Stack(
         children: [
-          const MetaBgWidget(opacity: 0.045),
+          const _Blob(alignment: Alignment(-1.5, -0.55), color: AppTheme.teal),
+          const _Blob(alignment: Alignment(1.6, -0.05), color: AppTheme.pink),
           SafeArea(
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20, vertical: AppSpacing.s16),
-                  child: Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s24, AppSpacing.s20, AppSpacing.s16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight - AppSpacing.s40),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      AvatarWidget(seed: 2, size: 40, showRing: true, ringColor: xColor),
-                      const SizedBox(width: AppSpacing.s10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: LogoWidget(size: LogoSize.lg),
+                      ),
+                      const SizedBox(height: AppSpacing.s4),
+                      Text(
+                        l10n.ultimateStrategyTag,
+                        style: AppTypography.style(
+                          AppTypography.label,
+                          weight: FontWeight.w600,
+                          color: AppTheme.muted,
+                          letterSpacing: AppTypography.wordmarkTracking,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s32),
+                      const _Hero(),
+                      const SizedBox(height: AppSpacing.s28),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: AppSpacing.s8,
+                        runSpacing: AppSpacing.s8,
                         children: [
-                          Text(
-                            context.l10n.playerOne,
-                            style: GoogleFonts.spaceGrotesk(
-                              fontWeight: FontWeight.w600,
-                              fontSize: AppTypography.body,
-                              color: AppTheme.textPrimary,
+                          for (final m in [(GameMode.classic, l10n.classic), (GameMode.speed, l10n.speed)])
+                            TabChip(label: m.$2, selected: mode.value == m.$1, onTap: () => mode.value = m.$1),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.s20),
+                      StickerButton(
+                        label: l10n.playVsBot,
+                        onPressed: () => context.go('/setup', extra: SetupParams(mode: mode.value, vsBot: true)),
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ActionTile(
+                              icon: Icons.group_rounded,
+                              label: l10n.withAFriend,
+                              color: AppTheme.pink,
+                              onTap: () => unawaited(context.push<void>('/play-together', extra: mode.value)),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.s14),
+                          Expanded(
+                            child: _ActionTile(
+                              icon: Icons.phone_android_rounded,
+                              label: l10n.passAndPlay,
+                              color: AppTheme.periwinkle,
+                              onTap: () => context.go('/setup', extra: SetupParams(mode: mode.value)),
                             ),
                           ),
                         ],
@@ -65,74 +101,7 @@ class HomeScreen extends HookConsumerWidget {
                     ],
                   ),
                 ),
-
-                // Hero logo
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
-                  child: Column(
-                    children: [
-                      const LogoWidget(size: LogoSize.lg),
-                      const SizedBox(height: AppSpacing.s6),
-                      Text(
-                        context.l10n.ultimateStrategyTag,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: AppTypography.label,
-                          color: AppTheme.textSecondary,
-                          letterSpacing: AppTypography.wordmarkTracking,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Mode pills
-                SizedBox(
-                  height: AppSpacing.s40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
-                    children: modes.map((m) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.s8),
-                        child: PillWidget(
-                          label: m.label,
-                          active: activeMode.value == m.mode,
-                          color: xColor,
-                          dimmed: m.dimmed,
-                          onTap: () => activeMode.value = m.mode,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s20),
-
-                // Play cards
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
-                    child: Column(
-                      children: [
-                        _PlayCard(
-                          icon: Icons.people_outline,
-                          title: context.l10n.playTogether,
-                          subtitle: context.l10n.playTogetherDescription,
-                          color: oColor,
-                          onTap: () => unawaited(context.push<void>('/play-together', extra: activeMode.value)),
-                        ),
-                        const SizedBox(height: AppSpacing.s12),
-                        _PlayCard(
-                          icon: Icons.smart_toy_outlined,
-                          title: context.l10n.playVsBot,
-                          subtitle: context.l10n.practiceYourStrategy,
-                          color: xColor,
-                          onTap: () => context.go('/setup', extra: SetupParams(mode: activeMode.value, vsBot: true)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],

@@ -12,32 +12,30 @@ class _MenuModal extends StatelessWidget {
     return GestureDetector(
       onTap: onDismiss,
       child: Container(
-        color: Colors.black.withValues(alpha: 0.7),
+        color: AppTheme.ink.withValues(alpha: 0.7),
         alignment: Alignment.bottomCenter,
         child: GestureDetector(
           onTap: () {},
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s24, AppSpacing.s20, AppSpacing.s36),
-            decoration: const BoxDecoration(
-              color: AppTheme.surface,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: AppSpacing.s20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              child: StickerCard(
+                color: AppTheme.card,
+                padding: const EdgeInsets.all(AppSpacing.s16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s8,
+                  children: [
+                    StickerButton(label: context.l10n.restart, onPressed: onRestart, variant: StickerVariant.secondary),
+                    StickerButton(
+                      label: context.l10n.quitToMenu,
+                      onPressed: onQuit,
+                      variant: StickerVariant.danger,
+                      size: StickerSize.medium,
+                    ),
+                  ],
                 ),
-                AppBtn(label: context.l10n.restart, variant: BtnVariant.secondary, onTap: onRestart),
-                const SizedBox(height: AppSpacing.s10),
-                AppBtn(label: context.l10n.quitToMenu, variant: BtnVariant.ghost, onTap: onQuit),
-              ],
+              ),
             ),
           ),
         ),

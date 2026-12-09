@@ -1,10 +1,9 @@
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 
@@ -12,7 +11,6 @@ late SharedPreferences _prefs;
 
 void main() {
   setUpAll(() async {
-    GoogleFonts.config.allowRuntimeFetching = false;
     SharedPreferences.setMockInitialValues({});
     _prefs = await SharedPreferences.getInstance();
   });
@@ -21,7 +19,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/stats',
       routes: [
-        for (final path in ['/home', '/stats', '/modes', '/shop', '/settings'])
+        for (final path in ['/home', '/stats', '/modes', '/locker', '/settings'])
           GoRoute(
             path: path,
             builder: (_, _) => Scaffold(
@@ -49,7 +47,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final router = await pumpNav(tester);
 
-    for (final label in ['Home', 'Stats', 'Play', 'Shop', 'Settings']) {
+    for (final label in ['Home', 'Stats', 'Play', 'Locker', 'Settings']) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     expect(
@@ -57,8 +55,8 @@ void main() {
       matchesSemantics(label: 'Stats', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Shop')),
-      matchesSemantics(label: 'Shop', isButton: true, hasSelectedState: true, hasTapAction: true),
+      tester.getSemantics(find.bySemanticsLabel('Locker')),
+      matchesSemantics(label: 'Locker', isButton: true, hasSelectedState: true, hasTapAction: true),
     );
 
     // Tapping the active tab is a no-op.
@@ -73,12 +71,16 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Play label sits on the same line as the side tab labels, with the square raised above the bar', (
-    tester,
-  ) async {
+  testWidgets('every label stays visible and Play is a 64pt sticker raised above the bar', (tester) async {
     await pumpNav(tester);
-    final play = tester.getRect(find.text('Play')).top;
-    expect(play, closeTo(tester.getRect(find.text('Stats')).top, 0.5));
-    expect(play, closeTo(tester.getRect(find.text('Shop')).top, 0.5));
+    for (final label in ['Home', 'Stats', 'Locker', 'Settings']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    final play = tester.getRect(find.text('Play'));
+    final stats = tester.getRect(find.text('Stats'));
+    // The Play sticker rises above the side tabs.
+    expect(play.top, lessThan(stats.top));
+    final square = tester.getRect(find.ancestor(of: find.text('Play'), matching: find.byType(AnimatedContainer)).first);
+    expect(square.width, greaterThanOrEqualTo(64));
   });
 }
