@@ -10,14 +10,14 @@ Run `python3 -m http.server 8000 --directory website` from the repository root, 
 
 Connect the GitHub repository in Coolify and choose the branch containing `website/`. The files must be committed and pushed before Coolify can build them.
 
-| Setting | Value |
-| --- | --- |
-| Build pack / strategy | Dockerfile |
-| Base Directory | `/website` |
-| Dockerfile Location | `/Dockerfile` (relative to the base directory) |
-| Ports Exposes | `80` |
-| Domain | `https://suuuperxo.zg0ul.com` |
-| Health check, if enabled | HTTP `GET /` on port `80` |
+| Setting                  | Value                                          |
+| ------------------------ | ---------------------------------------------- |
+| Build pack / strategy    | Dockerfile                                     |
+| Base Directory           | `/website`                                     |
+| Dockerfile Location      | `/Dockerfile` (relative to the base directory) |
+| Ports Exposes            | `80`                                           |
+| Domain                   | `https://suuuperxo.zg0ul.com`                  |
+| Health check, if enabled | HTTP `GET /` on port `80`                      |
 
 No environment variables, persistent storage, build command or custom start command are needed. The official Nginx image supplies the start command. Use Coolify's proxy for HTTPS; do not configure TLS inside this container. These paths follow [Coolify's Dockerfile build-context settings](https://coolify.io/docs/applications/builds/dockerfile).
 
@@ -25,7 +25,7 @@ In Cloudflare, point `suuuperxo.zg0ul.com` at the VPS and ensure Coolify can pro
 
 The Dockerfile explicitly copies only public pages and assets into Nginx's document root. README, Dockerfile, and the Flutter repository are not served. Directory index pages work without an SPA fallback.
 
-After deployment, check `/`, `/privacy/`, `/delete-account/`, `/robots.txt`, `/sitemap.xml`, and an asset such as `/assets/style.css`. Confirm `/README.md`, `/Dockerfile`, and `/missing-page` return 404. The two policy pages remain drafts until the launch decisions below are resolved.
+After deployment, check `/`, `/privacy/`, `/delete-account/`, `/robots.txt`, `/sitemap.xml`, and an asset such as `/assets/style.css`. Confirm `/README.md`, `/Dockerfile`, and `/missing-page` return 404. Confirm the published policy pages match the current app and operational practices.
 
 ## Local container check
 
@@ -38,12 +38,13 @@ docker run --rm -p 8080:80 suuuperxo-website
 
 Open `http://localhost:8080/`. No Flutter build is involved.
 
-## Launch decisions
+## Policy commitments and game launch checklist
 
-- Configure DNS/HTTPS for the confirmed domain and route and test `suuuperXO@zg0ul.com`.
-- Confirm the responsible operator/controller identity and contact details.
-- Confirm authentication methods and the fields exposed in public rankings.
-- Document actual data collection, AdMob and Firebase Analytics/Crashlytics configurations, consent, and applicable privacy disclosures; agree the final privacy policy with the owner.
-- Implement and verify account deletion, identity verification, in-app deletion, deletion scope, retained data, backups, retention periods and response SLA; update the deletion page to reflect reality.
-- Remove draft notices and `noindex` only after the policies and processes are approved and operational; add final legal pages to the sitemap.
-- Confirm app store links and availability before adding download buttons. Provide reviewer credentials and mark app access as requiring login where online features require it.
+The owner confirmed that `suuuperXO@zg0ul.com` receives requests and will be monitored, the intended audience is ages 13 and older, closed-room live state, invites and command receipts are removed within seven days, and verified deletion requests are completed within 30 days. The policy pages describe these commitments; publishing them does not implement or verify the supporting app and backend processes.
+
+- [ ] Deploy the website and verify its public policy pages, mailbox and HTTPS.
+- [ ] Implement and test seven-day cleanup for room state, invites and command receipts.
+- [ ] Implement and test deletion of online identity, profile and history, closing active rooms, and removing identifying details from opponents’ results and public rankings where offered. Check provider-held account-linked data, backups and any necessary retention.
+- [ ] Establish and test a practical guest identity and minimal verification process for requests. Add a discoverable in-app path to the public deletion request page before store launch.
+- [ ] Configure and verify production Firebase, analytics, crash reporting, ads and consent against the policy and store disclosures. Update disclosures as actual integrations and data practices change.
+- [ ] Confirm app store links and availability before adding download buttons. Provide reviewer access appropriate to the released online features.
