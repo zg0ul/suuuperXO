@@ -9,6 +9,7 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/invite_sharing.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
+import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/play_together_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
@@ -29,6 +30,7 @@ void main() {
     String location = '/play-together',
     GameMode mode = GameMode.classic,
     List<String>? shared,
+    bool offline = false,
     Size size = const Size(390, 844),
     double textScale = 1,
   }) async {
@@ -61,7 +63,9 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          roomClientProvider.overrideWith((ref) async => client),
+          roomClientProvider.overrideWith(
+            (ref) async => offline ? throw const RoomFailure('network-request-failed') : client,
+          ),
           if (shared != null) inviteSharerProvider.overrideWithValue((text, {origin}) async => shared.add(text)),
         ],
         child: MaterialApp.router(
@@ -208,6 +212,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(client.calls, ['start']);
     });
+  });
+
+  testWidgets('a failed connection says so at once instead of spinning', (tester) async {
+    await mount(tester, FakeRoomClient(), offline: true);
+    await tester.tap(find.text('Create Room'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Private rooms are unavailable right now. Try again.'), findsOneWidget);
+    expect(find.text('Create Room'), findsOneWidget);
   });
 
   group('in the room', () {

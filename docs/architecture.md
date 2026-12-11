@@ -56,7 +56,7 @@ Arrows mean "may import". `domain` imports nothing but other `domain` code, so r
 | `firebase_in_data_only` | Firebase SDKs stay in `data/` and `core/telemetry/` |
 | `ads_sdk_in_ads_only` | The AdMob SDK stays in `features/ads/` |
 
-`tool/check_architecture.dart` enforces these. Seventeen older violations are listed there as `knownExceptions`. The check also fails when an entry goes stale, so the list can only shrink.
+`tool/check_architecture.dart` enforces these. Fifteen older violations are listed there as `knownExceptions`. The check also fails when an entry goes stale, so the list can only shrink.
 
 ## An online move
 
@@ -94,6 +94,36 @@ stateDiagram-v2
 ```
 
 Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
+
+## Invite links
+
+```mermaid
+sequenceDiagram
+  participant H as Host
+  participant G as Friend's phone
+  participant W as Website
+  participant F as Cloud Function
+  H->>G: shares https://suuuperxo.zg0ul.com/join/CODE
+  alt app installed
+    G->>G: the system opens the app on the join screen
+    G->>F: previewRoom(code)
+    F-->>G: mode and timer
+    G->>F: joinRoom(code), after a tap on Join
+  else not installed
+    G->>W: opens the same link as a page
+    W-->>G: shows the code and how to get the game
+  end
+```
+
+| Flavor | Link | Opens |
+|---|---|---|
+| prod | `/join/CODE` | suuuperXO |
+| staging | `/staging/join/CODE` | suuuperXO Staging |
+| dev | `/dev/join/CODE` | suuuperXO Dev |
+
+- **Opening a link never joins by itself.** The friend sees the invitation first and taps Join.
+- **The path is the contract.** It appears in `rooms/domain/invite_link.dart`, `android/app/build.gradle.kts`, `ios/Runner/Runner.entitlements` and `website/`. `test/features/rooms/invite_link_test.dart` fails when they disagree.
+- **The website proves the app may open the link** through `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. A new signing key must be added there first.
 
 ## What is stored
 
@@ -137,7 +167,7 @@ Add a row when a choice would be expensive to reverse.
 
 ## Known structural debt
 
-1. Data-wiring providers for `game`, `rooms` and `stats` are in `presentation/`; move them to `application/`.
+1. Data-wiring providers for `game` and `stats` are in `presentation/`; move them to `application/`.
 2. The Dart rules are pure but live in `game/data/`; move them to `game/domain/`.
 3. Cosmetic definitions in `domain` carry Flutter colours and translated names.
 4. `features/ads` has no layer folders.
