@@ -1,0 +1,9 @@
+{
+  "applinks": {
+    "details": [
+      { "appIDs": ["9T5A8JHLQQ.com.zg0ul.suuuperxo"], "components": [{ "/": "/join/*" }] },
+      { "appIDs": ["9T5A8JHLQQ.com.zg0ul.suuuperxo.staging"], "components": [{ "/": "/staging/join/*" }] },
+      { "appIDs": ["9T5A8JHLQQ.com.zg0ul.suuuperxo.dev"], "components": [{ "/": "/dev/join/*" }] }
+    ]
+  }
+}
