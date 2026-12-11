@@ -23,7 +23,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Flavor-aware Firebase selection. Prod fails loudly.
 - ✅ Android upload key and signing via `key.properties`
 - ✅ Staging release AAB and iOS staging release build compile
-- 🟡 Play Console app exists; internal testing needs its first AAB and declarations
+- ✅ Play internal testing live with 1.0.0 (2) for the "friends & family" list (2026-12-11)
 - 🟡 App Store Connect record exists; TestFlight needs a distribution certificate, the first build and test information
 - 🟡 Multiplayer resilience (2026-12-08, iOS sim ↔ Android emulator on `suuuperxo-dev`): ✅ resume room after app kill, ✅ rematch (marks swap), ✅ offline input gating + auto-reconnect, ✅ background/foreground. ⬜ Two physical phones on different networks, opponent abandoning mid-match
 - ⬜ Own `suuuperxo-staging` Firebase project (Blaze). Staging shares dev until then.
