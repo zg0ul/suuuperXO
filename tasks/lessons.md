@@ -20,3 +20,6 @@
 
 ## Riverpod
 - Riverpod 3 retries a failing provider by itself, so the screen keeps showing a spinner. For anything a person waits on, set `retry: (_, _) => null` and offer a "Try again" button.
+
+## Android release builds
+- Debug builds skip code shrinking. A release build once crashed at launch while every test passed. Install and open the release build before uploading it.
