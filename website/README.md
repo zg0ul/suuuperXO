@@ -23,9 +23,13 @@ No environment variables, persistent storage, build command or custom start comm
 
 In Cloudflare, point `suuuperxo.zg0ul.com` at the VPS and ensure Coolify can provision its HTTPS certificate. If the Cloudflare proxy is enabled, use [Full (strict) SSL/TLS](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/) after the origin certificate is valid.
 
+## Invite links
+
+`/join/CODE`, `/staging/join/CODE` and `/dev/join/CODE` all serve `join/index.html`. When the app is installed, the phone opens it instead of this page, because `.well-known/` names the apps allowed to handle those paths. `nginx.conf` holds the routes and serves both `.well-known` files as JSON **without a redirect**, which Apple and Google require.
+
 The Dockerfile explicitly copies only public pages and assets into Nginx's document root. README, Dockerfile, and the Flutter repository are not served. Directory index pages work without an SPA fallback.
 
-After deployment, check `/`, `/privacy/`, `/delete-account/`, `/robots.txt`, `/sitemap.xml`, and an asset such as `/assets/style.css`. Confirm `/README.md`, `/Dockerfile`, and `/missing-page` return 404. Confirm the published policy pages match the current app and operational practices.
+After deployment, check `/join/ABCD2345`, `/staging/join/ABCD2345`, `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` (200, `application/json`, no redirect). Also check `/`, `/privacy/`, `/delete-account/`, `/robots.txt`, `/sitemap.xml`, and an asset such as `/assets/style.css`. Confirm `/README.md`, `/Dockerfile`, and `/missing-page` return 404. Confirm the published policy pages match the current app and operational practices.
 
 ## Local container check
 
