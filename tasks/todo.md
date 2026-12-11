@@ -10,6 +10,19 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Next release blockers:** implement seven-day room/invite/receipt cleanup, verified online identity/history deletion within 30 days, guest ownership verification and in-app deletion/consent controls. Then finalize store privacy declarations against the actual build, activate/test real AdMob IDs, and prepare signed store builds. AdMob app/store association and crawler verification remain pending; Play still requires 12 distinct testers opted in continuously for 14 days before production access.
 - **Repository state:** app/backend integration, documentation, task notes, native production config files and artwork remain local/uncommitted. The current feature checkout also retains copies of the already-published website files; its branch/index were preserved. Git writes were limited to the approved website publication; privacy implementation has not started.
 
+# In-app data deletion (2026-12-11, `feat/data-deletion`)
+
+Owner chose: being signed in as the guest is the verification, so deletion is a Settings button. Version 1.0 ships without ads.
+
+- [x] `deleteMyData` callable (`functions/src/accounts.ts`): closes and purges every room the player is in, deletes their results, receipts, rate-limit counters and the Auth user, and nulls their ID in opponents' result copies. Safe to repeat.
+- [x] Emulator tests (`functions/test/accounts.emulator.test.ts`): everything above, others' data untouched, repeat and unsigned calls. Suite 14/14.
+- [x] App: Settings → PRIVACY → Delete online data → confirmation sheet → server deletion, sign-out, local session cleared. A phone with no online session reports nothing to delete without signing in. Provider and widget tests; the widget tests were seen failing first.
+- [x] Website deletion and privacy pages describe the in-app path; architecture, guide, roadmap and functions guide updated.
+- [x] `tool/check.sh`: 340 Flutter tests (35 skipped), analysis clean, 20 Functions tests.
+- [x] Room cleanup deployed to `suuuperxo-dev` (all 13 Functions updated).
+- [ ] Deploy to dev and production. Production needs the `game-runtime` identity allowed to delete Auth users.
+- [ ] Ship a build with the button (1.0.0 build 4 or later) before store release review. Build 3 in the stores predates it.
+
 # Seven-day room cleanup (2026-12-11, `feat/room-cleanup`)
 
 The privacy page promises that live room state, invite records and command receipts are removed within seven days after a room closes. Owner approved starting this release blocker.

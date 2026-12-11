@@ -17,6 +17,10 @@ abstract interface class RoomClient {
 
   Future<void> saveActiveRoom(String? roomId);
   Future<void> clearActiveRoom(String roomId);
+
+  /// Deletes this player's online identity and everything the server keeps about them, then forgets the
+  /// session on this phone. The next online game starts as a new guest.
+  Future<void> deleteOnlineData();
   Stream<RoomUpdate> watchRoom(String roomId);
   Future<int> getRoomClock(String roomId);
   Future<RoomPreview> previewRoom(String code);

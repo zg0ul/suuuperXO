@@ -159,15 +159,18 @@ sequenceDiagram
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
 | `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | 24 h after closing |
-| `players/{uid}/results/{matchId}` | Finished match summary | That player | **Never** |
+| `players/{uid}/results/{matchId}` | Finished match summary | That player | When that player deletes their data; the opponent's copy loses their ID |
 | `invites/{code}` | Room code lookup, host's mascot | Server only | With its room (stops working after 24 h) |
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
-| `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | **Never** |
+| `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
+| Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
 | Phone storage | Settings, cosmetics, last 100 matches, active room | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
-> **Release blocker.** The published privacy page promises that verified deletion requests finish within 30 days. The backend cannot delete a player's results, rate-limit counters or identity yet, and in-app verification of a guest identity for deletion requests is unimplemented. Room state, invites and receipts already go a day after closing, inside the promised seven days. Rooms closed before that shipped have no purge time and stay; production had none.
+**Deleting a player's data.** Settings → Delete online data calls `deleteMyData` (`functions/src/accounts.ts`). Being signed in as that guest is the verification. It closes and purges every room the player is in (the other player sees it close), deletes their results, receipts, rate-limit counters and finally the Auth user, and removes their ID from opponents' copies of shared results. Each step tolerates a retry. A phone that never played online has no session (`FirebaseRoomClient.hasSession`), so the app reports nothing to delete without signing in. Email requests on the website cover players who no longer have the app.
+
+Room state, invites and receipts go a day after closing, inside the promised seven days. Rooms closed before that shipped have no purge time and stay; production had none.
 
 ## How the rules are enforced
 

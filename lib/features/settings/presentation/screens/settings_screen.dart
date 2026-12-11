@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,14 +9,18 @@ import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/rooms/application/online_data_deletion.dart';
 import 'package:suuuperxo/features/settings/application/app_icon_controller.dart';
 import 'package:suuuperxo/features/settings/domain/app_icon.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 import 'package:suuuperxo/shared/widgets/sticker_toggle.dart';
 
 part 'settings_screen_parts/app_icon_picker.dart';
 part 'settings_screen_parts/app_icon_tile.dart';
+part 'settings_screen_parts/delete_data_row.dart';
+part 'settings_screen_parts/delete_data_sheet.dart';
 part 'settings_screen_parts/info_row.dart';
 part 'settings_screen_parts/section.dart';
 part 'settings_screen_parts/toggle_row.dart';
@@ -60,6 +65,8 @@ class SettingsScreen extends ConsumerWidget {
                 children: [_AppIconPicker(selected: appIcon)],
               ),
             ],
+            const SizedBox(height: AppSpacing.s8),
+            _Section(title: l10n.privacy, children: const [_DeleteDataRow()]),
             const SizedBox(height: AppSpacing.s8),
             _Section(
               title: l10n.about,

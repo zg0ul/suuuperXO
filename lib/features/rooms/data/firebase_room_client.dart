@@ -177,6 +177,15 @@ class FirebaseRoomClient implements RoomClient {
   Future<void> saveActiveRoom(String? roomId) => _writeActiveRoom(roomId);
 
   @override
+  Future<void> deleteOnlineData() async {
+    await _call('deleteMyData', {});
+    final (auth, _) = await backend();
+    await auth.signOut();
+    await _writeActiveRoom(null);
+    await _preferences.remove(_sessionKey);
+  }
+
+  @override
   Future<void> clearActiveRoom(String roomId) => _writeActiveRoom(null, expectedRoom: roomId);
 
   Future<void> _writeActiveRoom(String? roomId, {String? expectedRoom}) {

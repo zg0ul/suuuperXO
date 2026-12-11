@@ -404,6 +404,24 @@ export async function expireRoom(roomId: string, nowMs: number): Promise<boolean
   });
 }
 
+/**
+ * Closes a room at once and makes it due for purging now, whatever its phase. Used when a player deletes their
+ * data: a match in progress ends without a result, and the other player sees the room close.
+ */
+export async function closeRoomForPurge(roomId: string, nowMs: number): Promise<void> {
+  const ref = roomRef(roomId);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const room = snap.data() as RoomRecord;
+    if (room.phase === 'closed') {
+      tx.update(ref, { dueAtMs: nowMs });
+    } else {
+      tx.update(ref, { phase: 'closed', revision: room.revision + 1, dueAtMs: nowMs });
+    }
+  });
+}
+
 function purgeDue(snapshot: FirebaseFirestore.DocumentSnapshot, nowMs: number): boolean {
   const room = snapshot.data() as RoomRecord | undefined;
   return room?.phase === 'closed' && typeof room.dueAtMs === 'number' && nowMs >= room.dueAtMs;

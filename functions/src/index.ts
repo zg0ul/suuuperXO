@@ -14,6 +14,7 @@ import {
   submitMove as submitMoveCommand,
   voteRematch as voteRematchCommand,
 } from './matches.js';
+import { deletePlayerData } from './accounts.js';
 
 export { finalizeRoomDeadline, scheduleRoomDeadline, sweepRoomDeadlines } from './deadlines.js';
 export { capBilling } from './billing.js';
@@ -95,3 +96,6 @@ export const voteRematch = onCall(async (request) =>
 export const leaveRoom = onCall(async (request) =>
   leaveRoomCommand(authenticatedUid(request), inputField(request, 'commandId'), inputField(request, 'roomId')),
 );
+
+/** Deletes the caller's online identity and data. Takes no input. */
+export const deleteMyData = onCall(async (request) => deletePlayerData(authenticatedUid(request)));
