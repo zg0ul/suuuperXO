@@ -1,3 +1,14 @@
+# New logo and choosable app icons (2026-12-11)
+
+- [x] Zoom is the default icon (iOS, Android, website favicon); Pop and Board can be chosen in Settings
+- [x] One SVG master per icon, rendered by `tool/build_icons.swift`
+- [x] Checked on the iPhone 17 Pro simulator (debug) and a Pixel 8 Pro emulator (release)
+- [ ] Owner: upload the 512 px icon to the Play Console listing; ship a new build to testers
+- [ ] Separate, older bug: on the Pixel emulator Flutter's raster thread sometimes crashes (SIGSEGV in libflutter, Impeller on OpenGLES) after returning from the home screen. Staging 1.0.0 (2) does it too (2 of 8 tries). Check on a physical phone
+
+Verified: default icon, every switch, the choice after a restart, Android reopening by itself, invite links with an alternate icon.
+Not verified: physical phones, launchers other than Pixel's, updating over a Play or TestFlight install.
+
 # Friends can play: rooms redesign, invite links, test tracks (2026-12-11, `feat/room-invites`)
 
 - [x] Rebuild rooms on the Playful design: create, join, lobby, match, result

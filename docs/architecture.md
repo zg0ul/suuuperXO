@@ -161,6 +161,7 @@ Clients cannot write to Firestore at all (`firestore.rules`).
 | 2026-12-08 | First release is friends-only | Prove the shared match first | Playtest data supports ranked play |
 | 2026-12-08 | Interstitial ads only, at breaks | Never interrupt a match | Not planned |
 | 2026-12-11 | Stay on Firebase, no custom VPS backend | Online rooms already work on it, with no servers to run | Measured cost or latency becomes a problem |
+| 2026-12-11 | Own platform channel for launcher icons, no package | Little native code, and the system remembers the choice | A third platform is added |
 | 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |
 
 Add a row when a choice would be expensive to reverse.

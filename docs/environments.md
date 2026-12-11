@@ -37,6 +37,16 @@ All in project `suuuperxo-dev` (dev and staging share it for now, but use separa
 
 **Every build and run needs `--flavor`.** Plain `flutter run` fails on purpose.
 
+## App icons
+
+Players choose between three launcher icons in Settings: Zoom (the default), Pop and Board.
+
+- **Masters:** `assets/icon/{zoom,pop,board}.svg`. After editing one, run `swift tool/build_icons.swift` (macOS) to redraw every iOS and Android size. Do not edit the generated PNGs, and do not use `flutter_launcher_icons`: it would overwrite the setup below.
+- **iOS:** one icon set per icon in `Assets.xcassets`. The alternates are listed in the `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` build setting. iOS shows its own alert after a change.
+- **Android:** one `activity-alias` per icon in `AndroidManifest.xml`; `LauncherIcons.kt` enables exactly one. Android closes the app when its launcher entry changes, so `IconChangeActivity.kt` makes the change and reopens the app. **Never rename a published alias**, or the app disappears from players' home screens.
+- The system remembers the choice, so the app stores nothing.
+- The Play Console listing icon (512 px) is uploaded by hand.
+
 ## Run locally
 
 ```sh

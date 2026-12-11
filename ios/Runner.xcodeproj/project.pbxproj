@@ -554,6 +554,7 @@
 			baseConfigurationReference = AF15F60522003EB7AD11FC44 /* Profile-staging.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = "suuuperXO Staging";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -596,6 +597,7 @@
 			baseConfigurationReference = E4468019FD9C34021E027035 /* Debug-prod.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = suuuperXO;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -621,6 +623,7 @@
 			baseConfigurationReference = 43E890A343E3981052B7A37D /* Release-staging.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = "suuuperXO Staging";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -811,6 +814,7 @@
 			baseConfigurationReference = 1FBF9D3BADE57BC36349AB93 /* Profile-prod.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = suuuperXO;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -996,6 +1000,7 @@
 			baseConfigurationReference = B04F9449E166EF9E6AADD4A9 /* Debug-staging.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = "suuuperXO Staging";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -1021,6 +1026,7 @@
 			baseConfigurationReference = 97725545A34128801E247B08 /* Debug-dev.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = "suuuperXO Dev";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -1094,6 +1100,7 @@
 			baseConfigurationReference = 1BC2545984E7D48FD1C60E7F /* Release-prod.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = suuuperXO;
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -1292,6 +1299,7 @@
 			baseConfigurationReference = F8F8C868131165A19423BF2C /* Release-dev.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = "suuuperXO Dev";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
@@ -1334,6 +1342,7 @@
 			baseConfigurationReference = DE23BAB2242B9C6F86846404 /* Profile-dev.xcconfig */;
 			buildSettings = {
 				APP_DISPLAY_NAME = "suuuperXO Dev";
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "AppIconPop AppIconBoard";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
