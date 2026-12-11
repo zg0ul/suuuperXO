@@ -1,0 +1,39 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zg0ul.suuuperxo",
+      "sha256_cert_fingerprints": [
+        "70:D3:44:06:78:28:57:B2:80:FA:23:64:42:D1:CA:6C:9F:28:0C:C2:02:F2:FD:2A:B9:20:BD:BD:5C:D4:B8:99"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zg0ul.suuuperxo.staging",
+      "sha256_cert_fingerprints": [
+        "70:D3:44:06:78:28:57:B2:80:FA:23:64:42:D1:CA:6C:9F:28:0C:C2:02:F2:FD:2A:B9:20:BD:BD:5C:D4:B8:99",
+        "B7:F6:A5:63:8F:83:A7:93:EC:01:37:FD:2B:7E:4F:EA:F0:AF:D8:12:15:61:8E:33:4E:0F:2F:E6:FA:28:FE:0A"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.zg0ul.suuuperxo.dev",
+      "sha256_cert_fingerprints": [
+        "BB:13:70:6B:7A:19:04:A4:33:E1:F0:3F:48:D0:78:EE:01:B2:E2:5E:E0:18:95:B6:93:10:26:53:E3:EA:5C:5A"
+      ]
+    }
+  }
+]

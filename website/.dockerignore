@@ -9,3 +9,8 @@
 !privacy/index.html
 !delete-account/
 !delete-account/index.html
+!nginx.conf
+!join/
+!join/index.html
+!.well-known/
+!.well-known/**

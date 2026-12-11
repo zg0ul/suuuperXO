@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>You’re invited — suuuperXO</title>
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="A friend wants to play suuuperXO with you." />
+    <meta property="og:title" content="Play suuuperXO with me!" />
+    <meta property="og:description" content="Tap to join my room. Nine little boards, one big game." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://suuuperxo.zg0ul.com/assets/social-card.png" />
+    <link rel="icon" href="/assets/favicon.svg" />
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script src="/assets/join.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header wrap">
+      <a class="logo" href="/" aria-label="suuuperXO home"
+        >suuuper<span>X</span><b>O</b><i>✳</i></a
+      >
+    </header>
+    <main class="wrap join" id="main">
+      <div id="invite" hidden>
+        <h1>You’re <em>invited!</em></h1>
+        <p>A friend is waiting for you in suuuperXO.</p>
+        <div class="join-card">
+          <span class="join-label">Room code</span>
+          <strong id="code"></strong>
+          <button class="button yellow" id="copy" type="button">Copy code</button>
+        </div>
+        <a class="button yellow" id="open" hidden>Open in suuuperXO</a>
+        <h2>Already have the app?</h2>
+        <p>Open it, tap <b>With a friend</b>, and paste the code.</p>
+        <h2>Don’t have it yet?</h2>
+        <p>
+          suuuperXO is in testing. Ask the friend who invited you for access, install it, then tap their link again.
+        </p>
+      </div>
+      <div id="broken">
+        <h1>Check that <em>link</em></h1>
+        <p>This invite link is incomplete. Ask your friend to share it again.</p>
+      </div>
+    </main>
+  </body>
+</html>

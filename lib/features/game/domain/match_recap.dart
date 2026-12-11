@@ -58,6 +58,12 @@ class MatchRecap {
 
 int movesPlayed(GameState g) => g.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length);
 
+/// The mover may pick any open board (no constraint, or sent to a finished board), after the opening move.
+bool isFreeMove(GameState g) =>
+    g.result == GameResult.inProgress &&
+    movesPlayed(g) > 0 &&
+    (g.nextBoardIndex == null || g.boards[g.nextBoardIndex!].status != BoardStatus.active);
+
 int _boardsWon(GameState g, BoardStatus status) => g.boards.where((b) => b.status == status).length;
 
 /// Summarises a finished [g]. With a [bot] the human is player one and the headline speaks to them

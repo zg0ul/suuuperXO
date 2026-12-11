@@ -16,6 +16,7 @@ import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/screen_header.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 import 'package:suuuperxo/shared/widgets/tab_chip.dart';
@@ -64,50 +65,7 @@ class SetupScreen extends HookConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s8),
-              child: Row(
-                children: [
-                  StickerCard(
-                    color: AppTheme.cardRaised,
-                    radius: AppSticker.radiusSm,
-                    depth: AppSticker.shadowSm,
-                    padding: EdgeInsets.zero,
-                    width: AppSpacing.s48,
-                    height: AppSpacing.s48,
-                    semanticLabel: l10n.lockerBack,
-                    onTap: () => context.go('/home'),
-                    child: const Center(
-                      child: Icon(Icons.chevron_left_rounded, color: Colors.white, size: AppSpacing.s32),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.playerSetup,
-                          style: AppTypography.style(
-                            AppTypography.headlineLarge,
-                            weight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          modeLabel,
-                          style: AppTypography.style(
-                            AppTypography.body,
-                            weight: FontWeight.w600,
-                            color: AppTheme.yellow,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ScreenHeader(title: l10n.playerSetup, subtitle: modeLabel, onBack: () => context.go('/home')),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s16, AppSpacing.s16, AppSpacing.s16),
