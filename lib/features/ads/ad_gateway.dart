@@ -15,6 +15,12 @@ abstract interface class AdGateway {
 
   /// Returns null on load failure.
   Future<LoadedInterstitial?> loadInterstitial(String unitId);
+
+  /// Whether the consent message requires a way to change choices later (for example in the EEA and UK).
+  Future<bool> privacyOptionsRequired();
+
+  /// Shows the consent choices again. Returns whether ads may still be requested afterwards.
+  Future<bool> showPrivacyOptions();
 }
 
 class AdMobGateway implements AdGateway {
@@ -42,6 +48,32 @@ class AdMobGateway implements AdGateway {
       return true;
     } catch (e) {
       debugPrint('Ads: consent/init failed, ads disabled: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> privacyOptionsRequired() async {
+    try {
+      final status = await ConsentInformation.instance.getPrivacyOptionsRequirementStatus();
+      return status == PrivacyOptionsRequirementStatus.required;
+    } catch (e) {
+      debugPrint('Ads: privacy options status failed: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> showPrivacyOptions() async {
+    try {
+      await ConsentForm.showPrivacyOptionsForm((error) {
+        if (error != null) debugPrint('Ads: privacy options form failed: ${error.message}');
+      });
+      if (!await ConsentInformation.instance.canRequestAds()) return false;
+      await MobileAds.instance.initialize();
+      return true;
+    } catch (e) {
+      debugPrint('Ads: privacy options failed: $e');
       return false;
     }
   }

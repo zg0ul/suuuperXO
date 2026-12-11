@@ -53,6 +53,14 @@ Future<void> _ask(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('screen readers announce the delete row as a button', (tester) async {
+    await _pumpSettings(tester, () async => OnlineDataDeletion.deleted);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Delete online data')),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+  });
+
   testWidgets('deleting online data asks first, and cancelling deletes nothing', (tester) async {
     final calls = await _pumpSettings(tester, () async => OnlineDataDeletion.deleted);
     await _ask(tester);

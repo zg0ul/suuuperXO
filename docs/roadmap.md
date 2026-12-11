@@ -51,7 +51,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 ## Phase 2: monetization and social launch
 
-- 🟨 AdMob: test ads enforced in non-prod and interstitial policy are in (no banners, decided). **Prod release blocker: add real AdMob ids (app + unit, both platforms)**, see docs/environments.md. Screen wiring pending.
+- 🟨 AdMob: interstitials at breaks (no banners, decided), test units outside prod release builds, real ids in prod since build 4, and Settings → Ad privacy choices. Waiting on AdMob account approval and published consent messages, see docs/environments.md.
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
 - 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
 - 🟡 HTTPS invite links: app, website and tests are in (2026-12-11). ⬜ Verified on phones with the deployed website

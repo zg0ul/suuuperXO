@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// Which ad unit to request, per flavor. Hard-coded on purpose: non-prod builds can never
-/// serve real ads, and prod serves none until real unit ids exist.
+/// Which ad unit to request, per flavor. Hard-coded on purpose: only a prod release build can
+/// request real ads. dev, staging and debug or profile prod builds always get Google's test units.
 class AdConfig {
   const AdConfig({required this.interstitialUnitId});
 
@@ -11,12 +11,18 @@ class AdConfig {
   static const _androidTest = 'ca-app-pub-3940256099942544/1033173712';
   static const _iosTest = 'ca-app-pub-3940256099942544/4411468910';
 
-  /// `null` means ads are disabled (prod, unknown flavor, unsupported platform).
-  static AdConfig? forFlavor(String? flavor, TargetPlatform platform) {
-    if (flavor != 'dev' && flavor != 'staging') return null;
+  // suuuperXO's "Between matches" interstitials. Their native App IDs live in
+  // android/app/build.gradle.kts and ios/Flutter/*-prod.xcconfig.
+  static const _androidProd = 'ca-app-pub-5540822569369217/1498483028';
+  static const _iosProd = 'ca-app-pub-5540822569369217/3320324447';
+
+  /// `null` means ads are disabled (unknown flavor, unsupported platform).
+  static AdConfig? forFlavor(String? flavor, TargetPlatform platform, {bool release = kReleaseMode}) {
+    if (flavor != 'dev' && flavor != 'staging' && flavor != 'prod') return null;
+    final real = flavor == 'prod' && release;
     return switch (platform) {
-      TargetPlatform.android => const AdConfig(interstitialUnitId: _androidTest),
-      TargetPlatform.iOS => const AdConfig(interstitialUnitId: _iosTest),
+      TargetPlatform.android => AdConfig(interstitialUnitId: real ? _androidProd : _androidTest),
+      TargetPlatform.iOS => AdConfig(interstitialUnitId: real ? _iosProd : _iosTest),
       _ => null,
     };
   }

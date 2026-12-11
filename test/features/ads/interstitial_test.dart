@@ -13,7 +13,9 @@ class _Ad implements LoadedInterstitial {
 
 class _Gateway implements AdGateway {
   _Gateway({this.canRequest = true, this.failFirstLoads = 0});
-  final bool canRequest;
+  bool canRequest;
+  bool optionsRequired = true;
+  int optionsShown = 0;
   int failFirstLoads;
   int attempts = 0;
   final ads = <_Ad>[];
@@ -30,6 +32,15 @@ class _Gateway implements AdGateway {
     final ad = _Ad();
     ads.add(ad);
     return ad;
+  }
+
+  @override
+  Future<bool> privacyOptionsRequired() async => optionsRequired;
+
+  @override
+  Future<bool> showPrivacyOptions() async {
+    optionsShown++;
+    return canRequest;
   }
 }
 
@@ -67,9 +78,34 @@ void main() {
         expect(AdConfig.forFlavor(f, TargetPlatform.iOS)!.interstitialUnitId, 'ca-app-pub-3940256099942544/4411468910');
       }
     });
-    test('prod, unknown, null flavor and other platforms are disabled', () {
-      expect(AdConfig.forFlavor('prod', TargetPlatform.android), isNull);
-      expect(AdConfig.forFlavor('prod', TargetPlatform.iOS), isNull);
+    test('dev and staging release builds still use test ids', () {
+      for (final f in ['dev', 'staging']) {
+        expect(
+          AdConfig.forFlavor(f, TargetPlatform.android, release: true)!.interstitialUnitId,
+          'ca-app-pub-3940256099942544/1033173712',
+        );
+      }
+    });
+    test('only a prod release build requests the real units', () {
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.android, release: true)!.interstitialUnitId,
+        'ca-app-pub-5540822569369217/1498483028',
+      );
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.iOS, release: true)!.interstitialUnitId,
+        'ca-app-pub-5540822569369217/3320324447',
+      );
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.android, release: false)!.interstitialUnitId,
+        'ca-app-pub-3940256099942544/1033173712',
+      );
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.iOS, release: false)!.interstitialUnitId,
+        'ca-app-pub-3940256099942544/4411468910',
+      );
+    });
+    test('unknown, null flavor and other platforms are disabled', () {
+      expect(AdConfig.forFlavor('prod', TargetPlatform.macOS, release: true), isNull);
       expect(AdConfig.forFlavor('whatever', TargetPlatform.iOS), isNull);
       expect(AdConfig.forFlavor(null, TargetPlatform.android), isNull);
       expect(AdConfig.forFlavor('dev', TargetPlatform.macOS), isNull);
@@ -160,6 +196,38 @@ void main() {
       matches(c, 3);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 0);
+    });
+
+    test('without ads the privacy choices are never offered', () async {
+      final g = _Gateway();
+      final c = make(g, cfg: null);
+      expect(await c.privacyOptionsRequired(), isFalse);
+      await c.showPrivacyOptions();
+      expect(g.optionsShown, 0);
+    });
+
+    test('the privacy choices are offered when the consent message requires them', () async {
+      final g = _Gateway();
+      expect(await make(g).privacyOptionsRequired(), isTrue);
+      g.optionsRequired = false;
+      expect(await make(g).privacyOptionsRequired(), isFalse);
+    });
+
+    test('withdrawing consent stops ads, and granting it again brings them back', () async {
+      final g = _Gateway();
+      final c = make(g);
+      await c.init();
+      g.canRequest = false;
+      await c.showPrivacyOptions();
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      expect(g.ads.every((ad) => ad.shown == 0), isTrue);
+
+      g.canRequest = true;
+      await c.showPrivacyOptions();
+      await c.maybeShowAtBreak();
+      expect(g.ads[0].shown, 0, reason: 'the ad loaded under the old choices is dropped');
+      expect(g.ads[1].shown, 1);
     });
   });
 }

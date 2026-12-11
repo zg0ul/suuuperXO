@@ -14,6 +14,11 @@ final adGatewayProvider = Provider<AdGateway>((ref) => AdMobGateway());
 final adConfigProvider = Provider<AdConfig?>((ref) => AdConfig.forFlavor(appFlavor, defaultTargetPlatform));
 final adClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Settings shows its "Ad privacy choices" row only when this is true.
+final adPrivacyOptionsRequiredProvider = FutureProvider<bool>(
+  (ref) => ref.watch(interstitialControllerProvider).privacyOptionsRequired(),
+);
+
 final interstitialControllerProvider = Provider<InterstitialController>(
   (ref) => InterstitialController(
     gateway: ref.watch(adGatewayProvider),
@@ -47,9 +52,12 @@ class InterstitialController {
   bool _enabled = false;
   bool _loading = false;
   Future<void>? _inFlight;
+  Future<void>? _initialized;
 
   /// Consent + SDK init + first preload. Safe to call unawaited; never throws.
-  Future<void> init() async {
+  Future<void> init() => _initialized ??= _init();
+
+  Future<void> _init() async {
     if (config == null) {
       debugPrint('Ads: disabled for flavor "$appFlavor" (no ad unit ids configured).');
       return;
@@ -60,6 +68,33 @@ class InterstitialController {
     } catch (e) {
       debugPrint('Ads: init failed: $e');
     }
+  }
+
+  /// Whether Settings must offer a way to change ad consent. False when ads are off for this build.
+  Future<bool> privacyOptionsRequired() async {
+    if (config == null) return false;
+    await init();
+    try {
+      return await gateway.privacyOptionsRequired();
+    } catch (e) {
+      debugPrint('Ads: privacy options status failed: $e');
+      return false;
+    }
+  }
+
+  /// Reopens the consent choices, then follows them. A preloaded ad was requested under the old
+  /// choices, so it is dropped either way.
+  Future<void> showPrivacyOptions() async {
+    if (config == null) return;
+    await init();
+    try {
+      _enabled = await gateway.showPrivacyOptions();
+    } catch (e) {
+      debugPrint('Ads: privacy options failed: $e');
+      _enabled = false;
+    }
+    _ready = null;
+    if (_enabled) await _preload();
   }
 
   /// Call once each time a match finishes.

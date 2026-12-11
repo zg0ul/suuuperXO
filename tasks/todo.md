@@ -5,11 +5,25 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Stores:** 1.0.0 (3) is in review on both. Play's closed track (Alpha) is "Active, release in review". TestFlight's external group **Friends** is "Waiting for Review" and has 0 testers. Neither store has a production or App Store review submission. Build 3 predates the in-app delete button.
 - **Play gate:** the opt-in URL becomes active once the closed test is published. The lists hold 7 distinct email addresses; Play needs 12 testers opted in for 14 consecutive days.
 - **Firebase:** all 14 Functions, including room cleanup and `deleteMyData`, are deployed to `suuuperxo-dev` and `suuuperxo` and smoke-tested live on both. Production `game-runtime` holds the custom role `playerDataDeletion` (only `firebaseauth.users.delete`).
-- **Ads:** 1.0 ships without ads. Play's ads declaration is No. The advertising ID is declared as used for Analytics only, because build 3 keeps the permission (owner's choice). AdMob approval and consent remain for a later version.
+- **Ads:** build 3 has no ads. From build 4 (owner, 2026-12-12: "this is production"), prod release builds request real AdMob interstitials. Store declarations still say no ads and must change before build 4 ships.
 - **Next:**
   - Build 4 with the delete button, swapped in before any store release review. Apple requires in-app deletion at App Store review.
   - Redeploy the website: the privacy and deletion pages now describe in-app deletion, and `assetlinks.json` needs Play's app-signing key (below) for invite links.
   - Recruit testers, and test on real devices.
+
+# Build 4 (2026-12-12, `feat/build-4`)
+
+- [x] Version 1.0.0+4. App changes since build 3: Settings → Delete online data, on-brand snackbars, and production ads.
+- [x] Production ads: `AdConfig` gives prod release builds the real interstitial units (test units everywhere else), the prod native App IDs are real, and Settings → Privacy shows Ad privacy choices when UMP requires it. Unit and widget tests cover each.
+- [x] Snackbars float as a sticker: raised card, ink border, rounded corners (`AppTheme.theme.snackBarTheme`).
+- [x] The delete row is announced as a button.
+- [x] Launch screens: both platforms still had Flutter's template, a white screen before the dark app. iOS: the storyboard is now plain `#1A1D3A` (`AppTheme.canvas`) and the 1×1 placeholder `LaunchImage` set is removed. Android: `LaunchTheme` and `NormalTheme` use a single `@color/launch_background`, so Android 12+'s system splash uses it too. A plain colour, not a logo: Apple recommends launch screens resemble the first frame, and the app icon is player-chosen.
+- [x] `assetlinks.json` lists Play's app-signing certificates for `com.zg0ul.suuuperxo` (`C4:00…AB:60` from Console's Digital Asset Links snippet, `FB:53…98:E7` current classical) next to the upload key. The post-quantum key isn't used for APK signature checks.
+- [ ] Upload build 4 to Play's closed track (Alpha) and to TestFlight.
+- [ ] Once build 4 is live, update Play Data safety to say users can delete their data in the app.
+- [ ] Ads console work: publish AdMob's European and US privacy messages for both apps; Play → App content → Ads: Yes; Play Data safety: advertising ID and the AdMob data types used for advertising; Apple App Privacy: AdMob's data types for third-party advertising; remove "Version 1.0 does not contain ads." from review notes; add the ads sentence back to the listings if wanted.
+- [ ] Associate both AdMob apps with their store listings once public, so AdMob app review can start. Until approved, real requests get no fill.
+- [ ] Verify on devices: no white flash at launch, and an https invite link opens the Play-installed app.
 
 # Store testing submissions (2026-12-11)
 

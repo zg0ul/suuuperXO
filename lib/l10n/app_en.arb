@@ -42,6 +42,7 @@
   "appIconRestartHint": "The app restarts when you change its icon.",
   "appIconChangeFailed": "The icon could not be changed. Try again.",
   "privacy": "PRIVACY",
+  "adPrivacyChoices": "Ad privacy choices",
   "deleteOnlineData": "Delete online data",
   "deleteOnlineDataTitle": "Delete your online data?",
   "deleteOnlineDataMessage": "This deletes your online player ID, your online match history and any rooms you are in. Friends keep their results without your ID. Games and stats on this phone stay.",

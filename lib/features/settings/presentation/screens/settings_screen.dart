@@ -9,6 +9,7 @@ import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/rooms/application/online_data_deletion.dart';
 import 'package:suuuperxo/features/settings/application/app_icon_controller.dart';
 import 'package:suuuperxo/features/settings/domain/app_icon.dart';
@@ -17,6 +18,7 @@ import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 import 'package:suuuperxo/shared/widgets/sticker_toggle.dart';
 
+part 'settings_screen_parts/ad_privacy_row.dart';
 part 'settings_screen_parts/app_icon_picker.dart';
 part 'settings_screen_parts/app_icon_tile.dart';
 part 'settings_screen_parts/delete_data_row.dart';
@@ -33,6 +35,7 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final settings = ref.watch(appSettingsProvider);
     final appIcon = ref.watch(appIconProvider).value;
+    final adChoices = ref.watch(adPrivacyOptionsRequiredProvider).value ?? false;
     final notifier = ref.read(appSettingsProvider.notifier);
 
     return Scaffold(
@@ -66,7 +69,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: AppSpacing.s8),
-            _Section(title: l10n.privacy, children: const [_DeleteDataRow()]),
+            _Section(title: l10n.privacy, children: [if (adChoices) const _AdPrivacyRow(), const _DeleteDataRow()]),
             const SizedBox(height: AppSpacing.s8),
             _Section(
               title: l10n.about,

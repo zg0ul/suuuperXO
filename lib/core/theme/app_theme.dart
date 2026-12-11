@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 
 class AppTheme {
@@ -48,5 +49,17 @@ class AppTheme {
     fontFamily: AppTypography.family,
     scaffoldBackgroundColor: canvas,
     colorScheme: const ColorScheme.dark(surface: surface, primary: xDefault, onSurface: textPrimary),
+    // Snackbars float as a small sticker: raised card fill, ink border, rounded corners.
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: cardRaised,
+      elevation: 0,
+      contentTextStyle: AppTypography.style(AppTypography.bodyLarge, weight: FontWeight.w600, color: textPrimary),
+      actionTextColor: yellow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSticker.radiusSm),
+        side: const BorderSide(color: ink, width: AppSticker.border),
+      ),
+    ),
   );
 }
