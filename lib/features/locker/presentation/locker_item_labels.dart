@@ -1,0 +1,73 @@
+import 'dart:math' as math;
+
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
+import 'package:suuuperxo/features/cosmetics/domain/unlock_progress.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/status_tag.dart';
+
+enum LockerStatus { equipped, owned, locked }
+
+LockerStatus lockerStatusOf(
+  CosmeticDefinition item, {
+  required EntitlementService entitlements,
+  required Loadout loadout,
+}) {
+  if (loadout[item.category] == item.id) return LockerStatus.equipped;
+  // Owned-but-not-yet-released items (e.g. a free coming-soon effect) can't be equipped, so they read as locked.
+  final usable = item.availability == Availability.available && entitlements.owns(item.id);
+  return usable ? LockerStatus.owned : LockerStatus.locked;
+}
+
+extension LockerStatusLabel on LockerStatus {
+  String label(AppLocalizations l10n) => switch (this) {
+    LockerStatus.equipped => l10n.equipped,
+    LockerStatus.owned => l10n.lockerStatusOwned,
+    LockerStatus.locked => l10n.lockerStatusLocked,
+  };
+
+  TagKind get tagKind => switch (this) {
+    LockerStatus.equipped => TagKind.equipped,
+    LockerStatus.owned => TagKind.owned,
+    LockerStatus.locked => TagKind.locked,
+  };
+}
+
+extension LockerItemLabels on CosmeticDefinition {
+  String kind(AppLocalizations l10n) => switch (category) {
+    CosmeticCategory.character => l10n.lockerKindCharacter,
+    CosmeticCategory.symbolStyle => l10n.lockerKindSymbol,
+    CosmeticCategory.boardTheme => l10n.lockerKindBoard,
+    _ => l10n.lockerKindEffect,
+  };
+
+  String description(AppLocalizations l10n) => switch (category) {
+    CosmeticCategory.character => l10n.lockerDescriptionCharacter,
+    CosmeticCategory.symbolStyle => l10n.lockerDescriptionSymbol,
+    CosmeticCategory.boardTheme => l10n.lockerDescriptionBoard,
+    _ => l10n.lockerDescriptionEffect,
+  };
+
+  /// Null for common items: rarity is only called out when it is notable.
+  ({String label, TagKind kind})? rarityTag(AppLocalizations l10n) => switch (rarity) {
+    Rarity.common => null,
+    Rarity.rare => (label: l10n.lockerRarityRare, kind: TagKind.rare),
+    Rarity.epic => (label: l10n.lockerRarityEpic, kind: TagKind.epic),
+    Rarity.legendary => (label: l10n.lockerRarityLegendary, kind: TagKind.legendary),
+  };
+
+  String unlockText(AppLocalizations l10n) => switch (unlock) {
+    MatchesCompleted(:final count) => l10n.lockerUnlockMatches(count),
+    _ => l10n.lockerUnlockUnavailable,
+  };
+
+  /// Null when the condition has no measurable progress.
+  String? progressText(AppLocalizations l10n, UnlockProgress? progress) => switch (unlock) {
+    MatchesCompleted() when progress != null => l10n.lockerProgressMatches(
+      math.min(progress.current, progress.target),
+      progress.target,
+    ),
+    _ => null,
+  };
+}

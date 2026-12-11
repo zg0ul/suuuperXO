@@ -1,0 +1,358 @@
+# Current release handoff (2026-12-11, evening)
+
+This is the latest release status. The detailed sections below retain the evidence and earlier checkpoints.
+
+- **Stores:** 1.0.0 (3) is in review on both. Play's closed track (Alpha) is "Active, release in review". TestFlight's external group **Friends** is "Waiting for Review" and has 0 testers. Neither store has a production or App Store review submission. Build 3 predates the in-app delete button.
+- **Play gate:** the opt-in URL becomes active once the closed test is published. The lists hold 7 distinct email addresses; Play needs 12 testers opted in for 14 consecutive days.
+- **Firebase:** all 14 Functions, including room cleanup and `deleteMyData`, are deployed to `suuuperxo-dev` and `suuuperxo` and smoke-tested live on both. Production `game-runtime` holds the custom role `playerDataDeletion` (only `firebaseauth.users.delete`).
+- **Ads:** build 3 has no ads. From build 4 (owner, 2026-12-12: "this is production"), prod release builds request real AdMob interstitials. Store declarations still say no ads and must change before build 4 ships.
+- **Next:**
+  - Build 4 with the delete button, swapped in before any store release review. Apple requires in-app deletion at App Store review.
+  - Redeploy the website: the privacy and deletion pages now describe in-app deletion, and `assetlinks.json` needs Play's app-signing key (below) for invite links.
+  - Recruit testers, and test on real devices.
+
+# Build 4 (2026-12-12, `feat/build-4`)
+
+- [x] Version 1.0.0+4. App changes since build 3: Settings → Delete online data, on-brand snackbars, and production ads.
+- [x] Production ads: `AdConfig` gives prod release builds the real interstitial units (test units everywhere else), the prod native App IDs are real, and Settings → Privacy shows Ad privacy choices when UMP requires it. Unit and widget tests cover each.
+- [x] Snackbars float as a sticker: raised card, ink border, rounded corners (`AppTheme.theme.snackBarTheme`).
+- [x] The delete row is announced as a button.
+- [x] Launch screens: both platforms still had Flutter's template, a white screen before the dark app. iOS: the storyboard is now plain `#1A1D3A` (`AppTheme.canvas`) and the 1×1 placeholder `LaunchImage` set is removed. Android: `LaunchTheme` and `NormalTheme` use a single `@color/launch_background`, so Android 12+'s system splash uses it too. A plain colour, not a logo: Apple recommends launch screens resemble the first frame, and the app icon is player-chosen.
+- [x] `assetlinks.json` lists Play's app-signing certificates for `com.zg0ul.suuuperxo` (`C4:00…AB:60` from Console's Digital Asset Links snippet, `FB:53…98:E7` current classical) next to the upload key. The post-quantum key isn't used for APK signature checks.
+- [ ] Upload build 4 to Play's closed track (Alpha) and to TestFlight.
+- [ ] Once build 4 is live, update Play Data safety to say users can delete their data in the app.
+- [ ] Ads console work: publish AdMob's European and US privacy messages for both apps; Play → App content → Ads: Yes; Play Data safety: advertising ID and the AdMob data types used for advertising; Apple App Privacy: AdMob's data types for third-party advertising; remove "Version 1.0 does not contain ads." from review notes; add the ads sentence back to the listings if wanted.
+- [ ] Associate both AdMob apps with their store listings once public, so AdMob app review can start. Until approved, real requests get no fill.
+- [ ] Verify on devices: no white flash at launch, and an https invite link opens the Play-installed app.
+
+# Store testing submissions (2026-12-11)
+
+Codex did this through Computer Use in the owner's Chrome and Xcode, with the owner's approval at each legal or credential step.
+
+- [x] **Play:**
+  - Ads set to No.
+  - Build 1.0.0 (3) uploaded from `work/release/suuuperxo-prod-1.0.0-3.aab`: versionCode 3, API 24+, target 36, mapping and native symbols attached.
+  - Alpha release 1 is named `1.0.0 (3) — first closed test`, with tester notes.
+  - 16 changes sent for review. After a reload the track shows Active, release in review, and App content says "You're all caught up".
+- [x] **Play Data safety, submitted.** Account creation is "Other", described as: "An anonymous guest account is created automatically the first time a player uses online play through Firebase anonymous sign-in. It uses a random user ID, with no name, email or password." Deletion URL https://suuuperxo.zg0ul.com/delete-account/.
+  - Data types, all collected, not shared and not ephemeral:
+    - User IDs: optional, App functionality and Account management.
+    - Approximate location: required, Analytics.
+    - Crash logs and Diagnostics: required, Analytics.
+    - App interactions: required, App functionality and Analytics.
+    - Other user-generated content (gameplay): optional, App functionality and Analytics.
+    - Device or other IDs: required, Analytics.
+  - Encryption in transit: Yes. Advertising ID: Yes, Analytics only.
+  - **Update once build 4 ships:** in-app deletion was not claimed for build 3.
+- [x] **Apple App Privacy, published:**
+  - All categories are linked to the user, none are used for tracking, and none for advertising.
+  - Coarse Location → Analytics.
+  - Gameplay Content, Device ID and Product Interaction → Analytics and App Functionality.
+  - User ID, Crash Data and Other Diagnostic Data → App Functionality.
+  - The listing description's ads sentence was removed. Review notes end "Version 1.0 does not contain ads."
+- [x] **Apple signing and TestFlight:**
+  - Apple Distribution certificate created (`82BD03B9…8AE4`).
+  - `flutter build ipa --flavor prod --release` produced 1.0.0 (3), uploaded through Xcode Organizer and processed.
+  - Upload warnings: missing dSYMs for 11 Google/Firebase frameworks, and Flutter's default launch image.
+  - An empty Internal group was created, plus the external **Friends** group (`60651d4f-84b1-40c3-99a4-132fd01506ba`). Build 3 was submitted for Beta App Review, with What to Test saved.
+- [ ] Invite testers to Friends once Apple approves the beta, and share the Play opt-in URL once the closed test is published.
+- [ ] Replace the default iOS launch image before App Store review.
+
+Play app signing is "In use", and nothing was changed. SHA-256 fingerprints:
+- Current classical key: `FB:53:99:CE:48:DB:41:10:56:9E:97:84:B4:45:22:92:F5:DD:00:08:AC:D6:A3:B1:32:CC:53:E1:F8:14:98:E7`.
+- Post-quantum key: `F0:FC:C1:5F:7D:42:EB:01:F2:68:2C:A3:24:EE:FA:59:9F:8C:F9:1E:B2:9B:05:8F:0F:15:F2:83:49:33:A5:E1`.
+- Console's Digital Asset Links snippet: `C4:00:CA:4C:EC:33:8E:01:FD:21:20:10:BA:4E:64:AD:0C:BF:8D:29:66:2E:0E:E4:8B:A7:B5:DE:BF:83:AB:60`.
+
+Check which of these belong in `website/.well-known/assetlinks.json` before redeploying.
+
+# In-app data deletion (2026-12-11, `feat/data-deletion`)
+
+Owner chose: being signed in as the guest is the verification, so deletion is a Settings button. Version 1.0 ships without ads.
+
+- [x] `deleteMyData` callable (`functions/src/accounts.ts`): closes and purges every room the player is in, deletes their results, receipts, rate-limit counters and the Auth user, and nulls their ID in opponents' result copies. Safe to repeat.
+- [x] Emulator tests (`functions/test/accounts.emulator.test.ts`): everything above, others' data untouched, repeat and unsigned calls. Suite 14/14.
+- [x] App: Settings → PRIVACY → Delete online data → confirmation sheet → server deletion, sign-out, local session cleared. A phone with no online session reports nothing to delete without signing in. Provider and widget tests; the widget tests were seen failing first.
+- [x] Website deletion and privacy pages describe the in-app path; architecture, guide, roadmap and functions guide updated.
+- [x] `tool/check.sh`: 340 Flutter tests (35 skipped), analysis clean, 20 Functions tests.
+- [x] Room cleanup deployed to `suuuperxo-dev` (all 13 Functions updated).
+- [x] Deployed to dev and production. Production `game-runtime` got custom role `playerDataDeletion` (only `firebaseauth.users.delete`). Live smoke on both: a closed room is due in 24.00 h; `deleteMyData` returns deleted, then the account lookup gives USER_NOT_FOUND. The first run on each project hit the new function's startup access delay. That left 2 orphan guests on dev, which can't be removed without their tokens, and 2 on prod, removed with `deletePlayerData` using the owner's CLI login. An unrelated prod guest (created 20:17 UTC, likely Play pre-launch testing) was left alone.
+- [ ] Ship a build with the button (1.0.0 build 4 or later) before store release review. Build 3 in the stores predates it.
+
+# Seven-day room cleanup (2026-12-11, `feat/room-cleanup`)
+
+The privacy page promises that live room state, invite records and command receipts are removed within seven days after a room closes. Owner approved starting this release blocker.
+
+- [x] Every close path (leave, waiting/finished expiry) stamps `dueAtMs = closedAt + 24h` instead of clearing it; leaving an already-closed room records a receipt without re-closing or postponing the purge.
+- [x] The existing one-minute sweep purges closed rooms whose `dueAtMs` passed: receipts in batches, then room, invite (only if it still points at that room) and late receipts in one transaction that rechecks the room.
+- [x] Emulator tests (`functions/test/cleanup.emulator.test.ts`): close stamps the purge time, a second leave keeps it, purge waits for the time, skips open rooms, removes room/invite/receipts, keeps results, other rooms and a reused invite code, is idempotent, and the sweep triggers it.
+- [x] Client: a watched room that is gone (missing, or `permission-denied` because rules check members) maps to `RoomError.closed`, shows "The room is closed." with Back to Home and no Reconnect, and is dropped from Resume. Tests were seen failing first.
+- [x] Updated `docs/architecture.md`, `docs/how-it-works.html` and `functions/AGENTS.md`; the privacy page text already matches.
+- [x] `tool/check.sh` passes: 333 Flutter tests (35 skipped), analysis clean, 20 Functions tests. Emulator suite: 12/12, including 5 new.
+
+Approach: reuse `dueAtMs` and its sweep, so no new scheduled Function or index (receipts are queried on `receipt.roomId`, an automatic single-field index). 24h grace keeps receipts for retries and the result readable; sweep outages have six days of margin.
+
+Not verified or not covered: nothing deployed, so production behaviour (index, runtime identity deleting documents) is untested. Rooms closed before this deploys have `dueAtMs: null` and stay (dev only; production test data was already removed). `joinRoom`'s expired-room branch writes and then throws, so its close is rolled back; the sweep's expiry closes those rooms instead. Rate-limit counters and per-player results belong to the deletion-request work.
+
+# Apple and Firebase setup (2026-12-11)
+
+Owner authorized Apple setup, use of the existing Firebase project, and automatic billing cutoff. Use the exact name `suuuperXO`, without a `Production` suffix. Production is Firebase project `suuuperxo` (number `211187181566`); every cloud command used an explicit project. Dev/staging remain on `suuuperxo-dev`. Later authorization covered only the three website files published through PRs #12–#14; app/backend changes remain uncommitted and no production store build was uploaded/submitted.
+
+- [x] Register and verify the Apple App ID and correct its description.
+- [x] Create the App Store Connect record named `suuuperXO`; save supported metadata, review contact, screenshots, age rating, privacy URLs, free pricing and beta information without submitting a build.
+- [x] Register Android and iOS apps (`com.zg0ul.suuuperxo`) in the owner's `suuuperxo` Firebase project and retrieve their native SDK configurations.
+- [x] Configure Firestore, rules and gameplay/timer Functions in `europe-west1`; verify the owner's existing anonymous Auth and billing link without replacing them.
+- [x] Integrate production native/Dart configurations and telemetry flavor routing; preserve dev/staging and non-blocking offline startup.
+- [x] Configure the project-only USD 10/calendar-month budget, validated notification handler and separate game/billing runtime permissions; leave billing enabled.
+- [x] Verify live guest play, participant reads and a Cloud Tasks timeout; remove only the recorded smoke-test data/accounts and verify removal.
+- [x] Run focused tests, required project checks, production native builds and independent reviews; record limitations.
+- [x] Create the AdMob account, payment profile and both platform app/interstitial registrations; save consent-message drafts and publish the website verification file.
+- [ ] Finish AdMob approval/store association/crawler checks, in-app consent controls and device verification; finalize both stores' privacy declarations against the release build.
+- [ ] Implement/verify promised seven-day room cleanup, verified deletion within 30 days and the in-app guest-ownership/request path before release.
+- [ ] Launch-test production builds and invite links on devices; prepare signed store artifacts, production TestFlight distribution and Play closed-test release.
+
+Approach: reuse the current backend and flavor boundaries with no new dependencies. The standard `firebase` binary is incompatible with this CPU; use `npm exec --yes --package=firebase-tools@15.38.1 -- firebase ...`. Browser work used Computer Use in the owner's Chrome session. Native Chrome View → Force Reload This Page resolved App Store Connect's stale/blank routes.
+
+Apple: registered App ID `com.zg0ul.suuuperxo`, team `9T5A8JHLQQ`, identifier resource `GMAX37J8M9`, Associated Domains enabled, exact description `suuuperXO`. Created App Store Connect record `6846118685` with matching SKU/bundle and English (U.S.). Version 1.0.0 remains Prepare for Submission with manual release selected. Saved descriptions/keywords/support/marketing/copyright, owner-provided private review contact, no reviewer credentials required, subtitle `Ultimate Tic-Tac-Toe`, Games → Board/Strategy, and licensed third-party content rights. Age questionnaire includes planned ads and frequent skill-based contests, with other listed content/capabilities absent; Apple calculated 13+ in 172 regions, regional exceptions and older-OS 12+, with an Afghanistan/Morocco restriction notice. Country eligibility is configured for all 175 regions; regional/compliance requirements still govern actual availability. No China-specific attestations/filing information were invented.
+
+Apple assets: generated eight opaque PNGs from existing Flutter fixture renders (not device captures): `work/app-store/iphone/` at 1206×2622 and `work/app-store/ipad/` at 2064×2752, each gameplay/home/locker/results. Capture tests passed after per-test platform overrides; temporary fixture source files were removed. Parent inspected representative phone/tablet images and independently checked PNG dimensions/color type. Apple accepted four screenshots in each slot; navigated away/back and verified both saved counts and filenames. No AI labels were applied. Privacy policy and privacy-choices/deletion URLs are saved, but the App Privacy questionnaire is unfinished/unpublished. Production TestFlight description, feedback email, public URLs, reviewer contact and no-login instructions are saved; no build or external group exists yet.
+
+Firebase core: Android `1:211187181566:android:f49005ab97deef5ce7c2af` and iOS `1:211187181566:ios:5153b5ef4224ba4fe7c2af` are registered as `suuuperXO`. Parent checked IDs and byte-identical generated config copies. Default Firestore Native is in `europe-west1`, with the repository rules deployed. Anonymous Auth, billing and Analytics were already enabled/linked by the owner. All twelve gameplay/timer Functions plus `capBilling` are active on Node 22 in `europe-west1`, min instances zero. Artifact Registry `gcf-artifacts` has a seven-day image cleanup policy, separate from the still-missing room-data cleanup.
+
+Cost control: budget `9eeef12f-fe17-4d99-83b1-e96a0d994d5f` is USD 10 per calendar month/current spend and filters only project `211187181566`. Only the Billing publisher can publish to its `budget-alerts` topic. `capBilling` validates budget ID/USD before unlinking billing when reported actual cost exceeds budget; billing remains enabled, and no real detachment or synthetic over-budget message was sent. Reporting can lag and overshoot USD 10; this is not a hard maximum bill. Manual relink/recovery and source budget-ID dependency are documented in `docs/environments.md`.
+
+Financial boundary review found and resolved the initial shared-identity risk: all game/timer executions now use `game-runtime`, with datastore/event-receiver project roles and resource-scoped queue enqueue, self-actAs and finalizer invocation. `billing-cutoff` has only project get/deleteBillingAssignment plus its own invocation grant. The game runtime cannot publish budget alerts, invoke the cutoff or impersonate it. The deadline invoker is declared in source so redeployment preserves the queue/service grants. Fresh round-two review and live metadata reads found no material correctness issue; separate platform/build identity roles were left intact.
+
+Live verification: two new anonymous users created/joined a room, read it as participants, started a match, submitted a move, reached a 30-second Speed timeout and left. Two ledger-matched tasks produced finalizer HTTP 204 at 17:49:38/39 UTC, with no sweep in the interval. Earlier queue denials shortly after policy application were followed by this successful controlled retry; IAM propagation is supported, not conclusively proven. Retry cleanup removed 12 recorded documents/two test users, with independent absent/404 reads and no matching tasks remaining. Prior failed-run cleanup was also verified. Evidence: `/tmp/suuuperxo-firebase-setup/{retry-timeline,smoke-retry-clean-verified}.log`.
+
+Client integration contract and checks:
+- [x] Test prod project/app routing and the existing release/debug telemetry policy first; observe failures, then preserve dev/staging and unknown/null behavior.
+- [x] Copy exact Android/iOS SDK files, add prod Dart options and allow prod through the room-client boundary.
+- [x] Enable normal prod native config/Crashlytics processing and retain unawaited telemetry startup.
+- [x] Add only the `prod` alias; default remains `suuuperxo-dev`, with no `firebase use` or legacy config overwrite.
+- [x] Update environments/architecture docs with current configuration, cost control and release blockers.
+- [x] Fix independent review's unsupported-platform fallback with a failing test, then reject web/non-Android/non-iOS targets; focused seven tests pass. Web guard was inspected, not browser-executed.
+- [x] Final `tool/check.sh`: 331 Flutter tests pass, 35 skipped; analysis clean; 20 Functions tests pass with lint/type checks. Seven deadline emulator tests pass using an explicit demo project. Emulator host Node 24 differs from deployed Node 22.
+- [x] Production iOS simulator SDK compile and signed Android release APK build succeed; embedded IDs/configs and Android upload certificate match. Neither artifact was launched.
+
+Build evidence: `.fvm/flutter_sdk/bin/flutter build ios --debug --flavor prod --simulator --no-pub` produced `build/ios/iphonesimulator/Runner.app`; Gradle `:app:assembleProdRelease` with JDK 21 produced `build/app/outputs/flutter-apk/app-prod-release.apk`. Both are `com.zg0ul.suuuperxo`, 1.0.0 (3), with the exact production Firebase app IDs. APK v2 signature verifies against documented SHA-256 `70:D3…B8:99`. Gradle executed the Crashlytics mapping task, but its normal log does not prove remote upload or skip. Logs: `/tmp/suuuperxo-firebase-integration/{ios-prod-simulator-build,android-prod-release-build,final-check}.log`. Runtime/telemetry delivery, device invite links, iOS distribution signing and store artifacts remain unverified. The generated iOS analytics flag was preserved; no claim of actual native Analytics collection was made.
+
+AdMob account creation is verified after the owner's reload. Owner explicitly approved the AdSense/AdMob agreement, account `zg0ul.contact@gmail.com`, Jordan (permanent payment country), and customized suggestions off. Owner completed the payment profile; parent verified AdMob Home now says Your payment profile is complete and Your account isn't approved yet. Account review is pending, and both apps still require production store associations for app review. No private review phone or invented address was reused for this new destination.
+
+- [x] Create separate unpublished Android/iOS registrations, each named `suuuperXO`; do not associate either with the staging listing.
+- [x] Create one `Between matches` interstitial for each platform, with an AdMob cap of one impression per user per 10 minutes; standard image/rich-media/video formats, no third-party mediation bidding, default optimized/all-price floor.
+- [x] Prepare the exact publisher verification file, Docker COPY and allowlist; document activation prerequisites. The subsequent website publication is recorded below; native ad configuration remains unchanged.
+- [x] Save the European consent draft for both apps with the public privacy URL, English, EEA/UK/Switzerland targeting and Consent/Manage options/Do not consent (refusal available in every targeted region). No consent message published.
+- [x] Save `suuuperXO US privacy` as a draft for both apps, English (U.S.), opt-out enabled, targeting all current/future supported US states. Verified both message lists show Draft; ad-partner settings and in-app consent withdrawal/US privacy options remain unfinished.
+- [x] Owner completes payment profile; verify the saved completion status without recording private billing details.
+- [ ] Associate the production store listings once available and obtain app/account review.
+- [x] Publish `app-ads.txt` through dev → staging → main and verify the exact publisher line at the public URL.
+- [ ] Verify AdMob crawler status, finalize consent/ad-partner/ATT configuration and in-app privacy options, then activate/test real production IDs before release.
+
+Verified AdMob IDs: Android app `ca-app-pub-5540822569369217~1690054714`, unit `ca-app-pub-5540822569369217/1498483028`; iOS app `ca-app-pub-5540822569369217~7189793401`, unit `ca-app-pub-5540822569369217/3320324447`. Google's displayed app-ads.txt snippet was copied exactly to `website/app-ads.txt`: `google.com, pub-5540822569369217, DIRECT, f08c47fec0942fa0`. Parent checked the bytes, Dockerfile, deny-by-default allowlist and nginx root path. `git diff --check` passes. Docker's daemon is unavailable, so local container HTTP/MIME behavior was not tested; the public file's contents were subsequently verified as recorded below, while AdMob crawler verification is pending. Production ads still request nothing, with test native App IDs retained until readiness checks are complete.
+
+AdMob's blank Privacy & messaging module was diagnosed through Chrome's visible DevTools console: Google consent scripts failed with `net::ERR_BLOCKED_BY_CLIENT`. Owner approved temporarily changing uBlock Origin Lite from Basic to No filtering only on `admob.google.com`; the module immediately loaded. After saving the drafts, restored and verified `basic On this website`, closed diagnostics, and handed the payment-profile form to the owner. The owner subsequently completed it, as verified above; the agent did not enter or submit private legal/payment details. Browser zoom was restored; temporary marketing/identifier and Finder Applications tabs were closed, preserving requested console tabs and the original Downloads tab.
+
+Follow-up after owner payment setup: inspected European consent account defaults (common ad-partner list, no additional ad-source auto-add, no consent syncing or special-feature opt-in enabled). Kept those consent settings unchanged pending app privacy work. Changed the account maximum ad-content rating from Mature Audiences to Teens for the declared 13+ audience; verified Teens, MA ads are blocked and Save disabled after saving. Reused the approved temporary site exception for these checks, then restored and verified Basic again.
+
+Website publication complete after explicit authorization to commit/push/promote only `website/app-ads.txt`, `website/Dockerfile`, and `website/.dockerignore` through dev → staging → main. Temporary Git indexes preserved the current checkout/index; no worktree was created. T3's PR create rejected a branch not checked out in a worktree and pushed nothing, so HTTPS/gh created the PRs and each was linked immediately. Verified three-file diffs, file-blob equality across promotion targets, mergeability and no unresolved threads before merging:
+
+- Dev: https://github.com/zg0ul/suuuperXO/pull/12, source `632268e8224707e7cb5380a5466fb8775799af20`, merged as `dd19d9f5dd7e1ddaac38ead8a6af478e8e62b8a0`; Flutter, Functions and GitGuardian checks passed.
+- Staging: https://github.com/zg0ul/suuuperXO/pull/13, source `a709e5788a48faab98191a3d32eafadd6c00a591`, merged as `594cc92e02bc2468be4f32b81f623a274e462cea`; its GitGuardian check passed.
+- Main: https://github.com/zg0ul/suuuperXO/pull/14, source `e34c103b55c7bd8ce11e50b2dcac4b5f7f4fc9f7`, merged as `ad7264bdb8946bbc6ac8a8eedf22237f16a7030b`; its GitGuardian check passed.
+
+The live URL initially returned 404 while deployment caught up, then Computer Use in Chrome verified `https://suuuperxo.zg0ul.com/app-ads.txt` displays exactly `google.com, pub-5540822569369217, DIRECT, f08c47fec0942fa0`. AdMob's crawler status is still unverified and requires the production store associations. Removed the task's three release branches only after confirming zero commits beyond their merged target and no worktree association; current checkout/index remained unchanged. Closed the temporary public-file inspection tab. App/backend changes and the feature checkout's copies of these website files remain uncommitted; no store builds uploaded. PR #12's watch was stopped after merging.
+
+# Play Console production preparation (2026-12-11)
+
+This section records the initial Play-only checkpoint. Apple, Firebase, AdMob and website work completed afterward is recorded above.
+
+- [x] Inspect the existing Play Console app, package, and remaining production checklist using Computer Use.
+- [x] Create the separate production draft after owner approval; save a clearer staging-name draft.
+- [x] Complete the 10 supported setup tasks, including the store listing, and verify saved state.
+- [x] Reuse the existing tester lists on the production app's Alpha closed track; configure country eligibility.
+- [x] Remove all asset AI labels at the owner's direction and verify the icon and banner flags after reopening their saved details.
+- [x] Save the supported data-safety answers as an unfinished draft; record remaining release blockers.
+- [ ] Prepare Apple production App ID/App Store Connect record for `com.zg0ul.suuuperxo`, signing/Associated Domains, iOS Firebase/AdMob configs, App Privacy and production TestFlight distribution. Keep the existing staging record.
+- [ ] Configure and verify production Firebase, AdMob IDs/consent, and the policy's deletion/cleanup behavior; finalize data safety against the actual release build.
+- [ ] Build, launch-test and upload a current production AAB; publish the closed test and have at least 12 distinct testers opt in continuously for 14 days before applying for production.
+
+Initial approach: compare the live checklist with release scope, privacy commitments, and build configuration; verify each saved step in the console. No Git writes or Firebase changes occurred at this initial checkpoint; later explicitly authorized work is recorded above.
+
+Production app: `suuuperXO`, package `com.zg0ul.suuuperxo`, Console app ID `4973377485134193360`, English (US), Game, Free. Owner explicitly approved Google's two creation declarations and IARC's separate terms. Final dashboard check shows **10/11 setup tasks completed**: privacy, reviewer access (no login required), ads (owner confirmed planned interstitials), content rating, 13+ target audience, government/financial/health declarations, Board category/public contact details, and store listing. IARC status is Completed: ESRB Everyone, PEGI 3. App review submission and build upload were not performed.
+
+Listing: short/full descriptions, existing 512px icon, new `work/play-store/feature-graphic.png` (1024x500, RGB, no alpha), and four existing app captures (`home`, `locker`, `match_dark`, `result_win`). Console accepted the assets and shows Ready to send for review. The icon and banner were initially labeled, then both labels were removed at the owner's instruction. After saving, reopened each asset's Details: "This asset was generated or edited with AI" is unchecked (Value 0) for both. The listing uses "Don't label assets"; screenshots were never labeled. Banner dimensions/alpha checked with `sips`; fresh visual review found no material issues. Brand philosophy: `work/play-store/design.md`.
+
+Tester transfer preparation: saved `friends & family` (5 entries) and `zg0ul` (2 entries) on Alpha track `4701048727504574395`, with `suuuperXO@zg0ul.com` for feedback and worldwide country eligibility. Track reports Select countries and Select testers completed; dashboard shows 2/5 closed-test tasks completed but locked until app setup is finished. No release exists, and 0 testers are opted in. Reserved opt-in URL: `https://play.google.com/apps/testing/com.zg0ul.suuuperxo`; Console disables it until a test release is published. Existing testers must opt in again and install the separate package; list counts may overlap and do not establish 12 distinct testers. Staging remains available for existing testers; only its name `suuuperXO Staging` was saved as a listing draft, so the app directory still shows its older name.
+
+Data safety: saved an unfinished Step 2 draft with collection/sharing = Yes and encryption in transit = Yes. Account-creation classification, data types, usage/handling and final declaration remain unfinished. Official Firebase and AdMob disclosure pages were read in the browser. Installed `google_mobile_ads` 9.2.0 uses Android Ads SDK 25.5.0, matching Google's disclosure read during setup: IP/general location, product interactions, diagnostics/crash/performance information, device/account identifiers, TLS encryption; Firebase Auth generates/stores a UID and collects IP for security, with HTTPS transport. Do not finalize merely from SDK dependency names: native telemetry/consent behavior and the promised seven-day cleanup/30-day deletion handling still need verification. Production Firebase was absent at this initial checkpoint and is now configured above; production ads remain disabled. No old production AAB was uploaded.
+
+Both public privacy/deletion pages loaded in Dia with the December 10, 2026 policy; support email and HTTPS website were saved in the production listing. Browser checks at this checkpoint confirmed 10/11 setup, 2/5 closed-test setup, 0 opted-in testers, the 12-testers/14-continuous-days gate, and disabled Apply for production. Only task notes and store artwork had changed at that stage. Subsequent backend deployment, tests/builds, Apple setup and website publication are recorded above; privacy-operation implementation and mobile production runtime remain unverified.
+
+Initial Apple inventory found only `suuuperXO Staging` (app ID `6846018222`). The separate production record `suuuperXO` (`6846118685`) and production Firebase client registrations were created later, as recorded above. Platform-specific signing, privacy forms and tester invitations remain separate. External TestFlight's first build requires beta review; Google's 12-testers/14-days gate is specific to Google Play.
+
+# New logo and choosable app icons (2026-12-11)
+
+- [x] Zoom is the default icon (iOS, Android, website favicon); Pop and Board can be chosen in Settings
+- [x] One SVG master per icon, rendered by `tool/build_icons.swift`
+- [x] Checked on the iPhone 17 Pro simulator (debug) and a Pixel 8 Pro emulator (release)
+- [x] Upload the 512 px icon to the production Play Console listing (recorded in release preparation above)
+- [ ] Ship a new build with the icon choices to testers
+- [ ] Separate, older bug: on the Pixel emulator Flutter's raster thread sometimes crashes (SIGSEGV in libflutter, Impeller on OpenGLES) after returning from the home screen. Staging 1.0.0 (2) does it too (2 of 8 tries). Check on a physical phone
+
+Verified: default icon, every switch, the choice after a restart, Android reopening by itself, invite links with an alternate icon.
+Not verified: physical phones, launchers other than Pixel's, updating over a Play or TestFlight install.
+
+# Two-phone playtest fixes (2026-12-11)
+
+- [x] Back slides back: setup is pushed, a match replaces setup, invite links open above Home
+- [x] Back during a local match opens the menu instead of leaving (Android back used to close the app)
+- [x] Your own online move shows at once; a refusal takes it back, a lost reply keeps it next to Retry
+- [x] Shape is the letter, colour is the player: a mascot and its marks share a colour that a rematch never changes; themes dress both players
+- [x] The friend's real mascot comes from the room (server and app)
+- [x] `createRoom`, `joinRoom` and `previewRoom` deployed to `suuuperxo-dev` (2026-12-11)
+- [ ] Owner: redeploy the website, the privacy page now mentions the chosen character (before or with the functions)
+- [ ] Owner: try it on the two phones with a new build; play five rematches and see whether anyone mixes up their side
+- [ ] Owner decision: keep one `submitMove` instance warm so the friend's phone updates faster (adds monthly cost)
+
+Verified with tests on the real router and a fake server, the functions emulator tests, and rendered screenshots. Not verified: phones, real network timing.
+
+# Friends can play: rooms redesign, invite links, test tracks (2026-12-11, `feat/room-invites`)
+
+- [x] Rebuild rooms on the Playful design: create, join, lobby, match, result
+- [x] Invite links per flavor; app, native projects, website and a test that they agree
+- [x] Show an error at once when the connection fails (Riverpod retried silently)
+- [x] Fix emulator mode on iOS (broken since the Crashlytics config landed)
+- [x] Merge to dev (#5); promote only `website/` to staging (#6) and main (#7)
+- [x] Website redeployed; live link files verified, Android reports the domain as verified
+- [x] Fix the Android release build crashing at launch (shrinker removed WorkManager's database constructor)
+- [x] Staging AAB
+- [ ] Staging IPA: blocked, Xcode's Apple account login was rejected
+- [ ] Tap a real invite link in another app on both platforms
+- [x] Play internal testing: 1.0.0 (2) live
+- [ ] Redeploy the website with Play's current signing key (81:AC…), or links open the browser on testers' phones
+- [x] TestFlight: 1.0.0 (2) uploaded and validated, "Friends" external group with a public link (50 testers)
+- [ ] TestFlight, owner: enter the review contact, then submit build 2 for Beta App Review
+
+Verified on the iOS simulator against local emulators, with a scripted friend: create, share sheet, friend joins, both move, resign, rematch with swapped marks, return Home; paste a whole message, preview, join as guest, 30 s timer, opponent leaves.
+Website container checked locally: join pages, link files as JSON, hidden files 404.
+Live on `suuuperxo-dev`: iOS simulator (staging debug) hosted, Android emulator (staging release) joined from the link, cold and warm; moves both ways, rejoin, resign.
+Not verified: links tapped in another app, physical phones.
+
+# Phase 0 — Staging readiness (branch `feat/flavors`)
+
+## Game website (2026-12-09)
+
+Approved approach: plain HTML/CSS in `website/`, self-hosted on the user's VPS. Match the game's Fredoka/navy/yellow/teal/pink visual identity. Contact: suuuperXO@zg0ul.com. No deployment or Git writes authorized.
+
+- [x] Inspect brand, game rules, and repo conventions; record intended release scope.
+- [x] Build landing page, shared local assets/styles, privacy draft, and deletion instructions.
+- [x] Add SEO metadata and VPS instructions; treat suuuperxo.zg0ul.com as provisional until owner confirms it.
+- [x] Independently review links, accessibility, responsive rendering, and policy claims.
+- [x] Record checks and remaining launch decisions (email routing, domain, account methods, deletion/retention practices, store links).
+
+Design: nine-board game becomes the landing page's main interactive rules illustration. Native brand takes precedence over generic design-skill palette/shadow rules. Planned accounts/rankings must be labeled as upcoming. Policy pages stay explicitly draft/noindex until operational practices are settled; do not invent deletion deadlines or retention periods.
+
+Verification: render desktop/mobile, check local navigation/assets, exercise the rules demo with mouse/keyboard and without JavaScript, and verify the VPS example serves only static files. No Flutter changes needed.
+
+Website verification (2026-12-09):
+- Chrome checks: all three pages at 1440/768/390/320px; no horizontal overflow, missing local links/assets, or JS exceptions; Fredoka loaded; unique titles/descriptions; draft policies are noindex.
+- Rule explorer: all nine position mappings correct, only one selection active, targets at least 24px even at 320px, native Enter activation works. Landing content remains readable with JavaScript disabled. Reviewed desktop, tablet and phone renders.
+- `node --check website/assets/site.js` and `git diff --check`: pass. Temporary browser check: `/tmp/suuuperxo-website-qa/check.mjs`; screenshots alongside it.
+- Fresh static review: unconfirmed deletion verification/confirmation promise removed. Mobile overflow traced to decorative stars and fixed at their positions; legal-page mobile back link restored.
+- Design inspector: 0 failures with explicit existing-brand/layout allowances (sticker shadows, labels, symbols, board illustration instead of stock pictures, limited motion). Two accepted warnings: decorative game glyphs inflate the font-size count; no honest gameplay footage is available. Source style lint flags these intentional brand patterns; it is not claimed clean.
+- VPS Caddy example reviewed against upstream docs; Caddy is not installed here, and no VPS deployment or live DNS/mailbox test was performed. Final domain, working email routing, data practices/retention/deletion and store links remain launch decisions in `website/README.md`. Legal pages are drafts, not ready for Play submission.
+
+
+Decisions (2026-12-08): prod ID `com.zg0ul.suuuperxo` (never uploaded), dev/staging use `.dev`/`.staging` suffixes.
+Staging uses the `suuuperxo-dev` Firebase project for now. Firebase writes not authorized this session.
+
+- [x] Baseline: analyze clean, 106 tests pass (includes uncommitted bot WIP)
+- [x] Android productFlavors dev/staging/prod, display names, drop google-services plugin (Dart supplies options)
+- [x] Android upload keystore outside repo + `key.properties` signing
+- [x] iOS build configurations + schemes per flavor, Podfile mapping, display names
+- [x] Dart: flavor → Firebase options; prod fails loudly
+- [x] Docs: `docs/environments.md`, `docs/roadmap.md`, README update
+- [x] Verify: analyze, tests, check_ui, `flutter build apk/appbundle` per flavor, iOS simulator build per flavor, dev room creation against suuuperxo-dev
+- [x] Knowledge-base note: https://github.com/zg0ul/zg0ul-notes/pull/55
+
+## Verification results (2026-12-08)
+- analyze: no issues · tests: 108 pass (incl. 2 new flavor tests) · check_ui: pass
+- Android: dev debug APK; staging + prod release AABs signed with upload key (SHA-256 70:D3…B8:99); package/labels checked with aapt2
+- iOS: dev/staging/prod simulator builds; staging release (no codesign) → com.zg0ul.suuuperxo.staging / "suuuperXO Staging"
+- Live: iOS sim (dev) created room on suuuperxo-dev, Android emulator (staging release) joined, moves synced both ways, resign result shown on both
+- Not verified: physical devices on separate networks, backgrounding/reconnect, rematch, uploads to TestFlight/Play (owner actions)
+
+# Phase 2.5 — Playful design system → staging (2026-12-08)
+
+Canonical direction: Premium Playful (canvas https://claude.ai/artifact/C9DjcQhsjG4kDa8RoaH4PH, "C · Playful" rows).
+Cosmetics foundation already on dev (0d134ac).
+
+Wave 1 (parallel)
+- [x] W1 Design system + shell: Fredoka bundled, Playful tokens, sticker button/card/chip/tag/progress/speech bubble, game nav (Home · Stats · raised PLAY · Locker slot · Settings), restyle Home, Mode, Stats, Settings
+- [x] W2 Cosmetics depth: themes own board surface + legal-move/active indicators, silhouette-based characters (+ Bloo, locked), real unlock progress from match history (MatchesCompleted), Pixel symbol (locked), contrast test across every theme × symbol
+
+Wave 2 (parallel, after wave 1 merges)
+- [x] W3 Locker replaces Shop: tabs, owned/locked grid, unlock progress rows, item preview (mini board + full board), locked items previewable, ad-free card states
+- [x] W4 Match + results: clean competitive board in Playful chrome, solid won boards, mascot results with stat-based messages
+- [x] W5 Interactive onboarding: Ola guides 3 real moves on a live board
+
+Ship
+- [x] Cross-family critic (2 rounds, Codex gpt-6.1-sol; all findings fixed), simulator walk-through 2026-12-09 (tutorial → Home → bot match → results → Locker) — 249 tests, analyze + check_ui clean
+- [ ] Re-skin Player Setup (last legacy screen on the match path)
+- [ ] Staging build to tester (needs: tester platform + distribution OK)
+
+Decisions: nav shows only working destinations (Daily/Ranked join when they exist); no banner ads (interstitial at breaks only; unavailable = continue instantly; ad-free = never); unlocks only from conditions the app can actually measure today.
+
+## Website UX review (2026-12-09)
+
+- [x] Fresh critic reviews rendered desktop/mobile, interactions and legal-page navigation without the original design rationale.
+- [x] Apply material findings and remove confusing or unnecessary patterns while preserving game branding.
+- [x] Recheck responsive layouts, rules interaction, keyboard access, local links and draft policy status; refresh shared preview.
+
+UX review verification:
+- Fresh critic found five material issues: unclaimed winning mini-boards, missing free-move exception, undersized demo buttons, premature readiness copy/noninteractive platform pills, and broken-looking no-JS demo. Also fixed misleading legal Home labels, added skip links, enlarged footer targets and button feedback.
+- Confirmed rule exception against `game_repository.dart:218-234`; no unfinished hero board now contains a winning line (browser check across all eight winning patterns).
+- T3 browser measurements at 320/390/600/768/801/850/1001/1440px: no positive horizontal overflow, demo cells >=45.9px, footer links >=44px. A 2px overflow at 1001px was traced to the right decorative star and fixed by anchoring it inside the illustration.
+- All nine selections mapped to the correct destination with one active cell. Real click → Tab → Enter selected top-center and updated live status. Script-blocked sandbox frame: no grid controls or contradictory prompt visible, static explanation visible.
+- Local link HEAD checks: no failures. Both legal pages at 320px: no overflow, Home navigation, skip link/main target, draft noindex preserved. `node --check website/assets/site.js` and `git diff --check` pass.
+- Refreshed social card from corrected hero in browser; refreshed the user's existing preview, closed review/test tabs. No deployment or policy status change.
+
+## Coolify deployment preparation (2026-12-09)
+
+- [x] Confirm domain `suuuperxo.zg0ul.com`; use user's existing Coolify GitHub deployment workflow.
+- [x] Add `website/Dockerfile` using official Nginx stable-alpine, port 80, explicit public-file copies; deny-by-default `website/.dockerignore`.
+- [x] Document Coolify Dockerfile build pack, base `/website`, Dockerfile `/Dockerfile`, exposed port `80`, HTTPS domain, optional health check, local commands and post-deploy routes. Remove provisional domain wording and superseded Caddy instructions.
+- [x] Check all COPY source paths, image destinations, confirmed domain metadata, and `git diff --check`.
+- [ ] Build/run container: Docker CLI exists, but `docker info` reports it cannot connect to the Docker daemon. Runtime verification remains for Coolify or a running local Docker engine.
+- [ ] Owner commits/pushes website files and deploys through Coolify; no Git writes or production deployment performed by agent.
+
+## Website promotion PRs (2026-12-09)
+
+- [x] Inspect remote branches: staging was absent; remote dev contained 76 commits beyond remote main. Isolated website tree from 58b7f86 on release/website (c6aa791) without changing the working checkout.
+- [x] Create staging from remote main; open and merge website-only staging PR https://github.com/zg0ul/suuuperXO/pull/1 after GitGuardian passed. Merge head ac1ec9187ba2e17dacc39587e256afa4f45f971d.
+- [x] Open production PR https://github.com/zg0ul/suuuperXO/pull/2 (staging → main), leave unmerged for owner. Verified mergeable, GitGuardian passed, no pending/failed checks or unresolved threads. Remote compare confirms exactly 16 added website files and no game changes.
+- [x] Preserve uncommitted task notes and unrelated work/. No worktrees created. Used authenticated HTTPS/CLI for writes because origin SSH authentication failed and connected GitHub integration lacked write permissions.
+
+## Finalize website policies (2026-12-09)
+
+- [x] Read existing policy drafts and release spec; confirm website production PR #2 is merged.
+- [x] Confirm working deletion mailbox, intended age audience, and retention/request handling commitments with owner: mailbox operational, 13+, seven-day cleanup, verified deletion within 30 days (2026-12-10).
+- [x] Prepare comprehensive privacy and deletion text tied to release scope and SDK disclosures; fresh content review found no material findings.
+- [x] Update and verify website policy pages, navigation, metadata and sitemap.
+- [x] Commit website-only changes and merge verified staging/production PRs after required owner facts are resolved.
+
+Policy finalization results (2026-12-10):
+- Final effective date December 10, 2026; removed draft notices/noindex, added provider disclosures, confirmed retention/deletion and 13+ audience, mailto deletion subject, updated footer labels/sitemap. README records unverified backend cleanup/deletion/guest identification/in-app path and production SDK setup before game release.
+- Chrome checks: homepage/privacy/deletion at 320/390/1440px; content, indexability/canonical metadata, local links/assets, main headings, contact/date/deadline, deletion subject, footer targets and no overflow/JS exceptions passed. Reviewed mobile privacy and desktop deletion renders. Test script/screenshots: /tmp/suuuperxo-policy-qa/. Source formatted; node syntax and git diff checks passed.
+- Commit on dev: d4623e0. Isolated website-only release commit ab86b5f; exactly five website files changed. Temporary-index safety check preserved working tree/index; no worktrees created.
+- Merged staging PR https://github.com/zg0ul/suuuperXO/pull/3 and production PR https://github.com/zg0ul/suuuperXO/pull/4 after GitGuardian passed, mergeable state/no unresolved threads; production main head 3e80b24. Remote main website tree cbde9d8290f5ee75fbdc6afcc5b98941fd606b9d exactly matches reviewed local website.
+- Public HTTP verification was blocked by Cloudflare HTTP403/error1010. Live redeployment/content not confirmed from this environment; no Cloudflare or Coolify settings changed. No claim of completed app-side deletion or cleanup verification.
+
+## Engineering rules and guide (2026-12-11)
+
+- [x] `AGENTS.md` as the single agent rules file, `CLAUDE.md` importing it, separate rules for `functions/`.
+- [x] `tool/check_architecture.dart` with tests; 17 existing violations listed as shrink-only exceptions.
+- [x] `tool/check.sh` used locally and by CI; formatting and stricter lints enforced (import order and whitespace cleaned up once).
+- [x] `docs/architecture.md`, `docs/how-it-works.html`, README and roadmap updates.
+- [ ] Owner reviews and commits. The CI workflow change has not run on GitHub yet.
+- [ ] Next, needs owner go-ahead: seven-day cleanup and account deletion (release blocker), then clear the boundary exceptions.

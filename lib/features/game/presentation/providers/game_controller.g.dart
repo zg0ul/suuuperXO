@@ -6,21 +6,47 @@ part of 'game_controller.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$gameControllerHash() => r'6b6fa743b55aef9dbe10adc8c15c3d8458ca3a7f';
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
 
-/// See also [GameController].
 @ProviderFor(GameController)
-final gameControllerProvider =
-    AutoDisposeNotifierProvider<GameController, GameState>.internal(
-      GameController.new,
-      name: r'gameControllerProvider',
-      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-          ? null
-          : _$gameControllerHash,
-      dependencies: null,
-      allTransitiveDependencies: null,
-    );
+final gameControllerProvider = GameControllerProvider._();
 
-typedef _$GameController = AutoDisposeNotifier<GameState>;
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
+final class GameControllerProvider extends $NotifierProvider<GameController, GameState> {
+  GameControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'gameControllerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$gameControllerHash();
+
+  @$internal
+  @override
+  GameController create() => GameController();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GameState value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<GameState>(value));
+  }
+}
+
+String _$gameControllerHash() => r'6f462a750deb15b1eccaf2eeb291157f7a432566';
+
+abstract class _$GameController extends $Notifier<GameState> {
+  GameState build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<GameState, GameState>;
+    final element =
+        ref.element as $ClassProviderElement<AnyNotifier<GameState, GameState>, GameState, Object?, Object?>;
+    return element.handleCreate(ref, build);
+  }
+}

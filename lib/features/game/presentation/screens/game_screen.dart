@@ -1,39 +1,295 @@
-import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
-import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
-import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'dart:async';
 
-class GameScreen extends ConsumerWidget {
-  const GameScreen({super.key});
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match_recap.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
+import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
+
+part 'game_screen_parts/menu_modal.dart';
+
+String _playerName(BuildContext context, GameParams params, Player player) => switch (player) {
+  Player.playerOne => params.p1Name ?? (params.vsBot ? context.l10n.you : context.l10n.playerNumber(1)),
+  Player.playerTwo => params.p2Name ?? (params.vsBot ? context.l10n.bot : context.l10n.playerNumber(2)),
+};
+
+class GameScreen extends HookConsumerWidget {
+  final GameParams params;
+
+  const GameScreen({super.key, required this.params});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final gameState = ref.watch(gameControllerProvider);
+    final controller = ref.read(gameControllerProvider.notifier);
+    final showMenu = useState(false);
+    final showWin = useState(false);
+    final timer = useState(15);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('SuuuperXO')),
-      body: Column(
-        children: [
-          // In GameScreen
-          Text('Current Player: ${gameState.currentPlayer == Player.playerOne ? "X" : "O"}'),
+    final isSpeed = params.mode == GameMode.speed;
 
-          if (gameState.result != GameResult.inProgress) ...[
-            Text('Winner: ${gameState.result}', style: const TextStyle(fontSize: 24)),
-            ElevatedButton(
-              onPressed: () {
-                ref.read(gameControllerProvider.notifier).resetGame();
-              },
-              child: const Text('Reset Game'),
+    final moves = movesPlayed(gameState);
+    final inProgress = gameState.result == GameResult.inProgress;
+    final showTimer = isSpeed && inProgress && !controller.isBotTurn;
+
+    // Player one wears the equipped mascot; the other side gets the fixed "other" one.
+    final myCharacter = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+    final theirCharacter = opponentCharacterFor(myCharacter);
+    final p1Moves = gameState.currentPlayer == Player.playerOne && inProgress;
+    final p2Moves = gameState.currentPlayer == Player.playerTwo && inProgress;
+
+    String status(bool moving, {required bool isBot}) => !moving
+        ? l10n.turnUpNext
+        : isBot
+        ? l10n.turnThinking
+        : l10n.turnYours;
+
+    // Speed timer: only the mover's clock runs (not while the bot thinks); expiry loses the game.
+    useEffect(() {
+      timer.value = 15;
+      if (!showTimer) return null;
+      final t = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (timer.value <= 1) {
+          controller.timeOut();
+        } else {
+          timer.value--;
+        }
+      });
+      return t.cancel;
+    }, [gameState.currentPlayer, showTimer, moves, controller.matchId]);
+
+    // Result waits for the macro line to draw and be read.
+    useEffect(() {
+      if (gameState.result != GameResult.inProgress) {
+        ref.read(interstitialControllerProvider).onMatchFinished();
+        final hold = gameState.result == GameResult.tied ? drawHold : winLineHold;
+        final t = Timer(hold, () => showWin.value = true);
+        return t.cancel;
+      }
+      return null;
+    }, [gameState.result]);
+
+    final canUndo = controller.canUndo;
+
+    // A back gesture must not throw away a running match: it opens the menu, where quitting is a choice.
+    return PopScope(
+      canPop: !inProgress,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) showMenu.value = !showMenu.value;
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.canvas,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  // Header: both players, with the clock (Speed) or the turn count between them.
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+                    child: Row(
+                      spacing: AppSpacing.s8,
+                      children: [
+                        Expanded(
+                          child: PlayerIndicator(
+                            name: _playerName(context, params, Player.playerOne),
+                            characterId: myCharacter,
+                            characterState: CharacterState.idle,
+                            side: Player.playerOne,
+                            active: p1Moves,
+                            status: status(p1Moves, isBot: false),
+                          ),
+                        ),
+                        if (showTimer)
+                          SpeedTimer(timer: timer.value)
+                        else
+                          Text(
+                            l10n.matchTurn(inProgress ? moves + 1 : moves),
+                            style: AppTypography.style(
+                              AppTypography.label,
+                              weight: FontWeight.w600,
+                              color: AppTheme.muted,
+                            ),
+                          ),
+                        Expanded(
+                          child: PlayerIndicator(
+                            name: _playerName(context, params, Player.playerTwo),
+                            characterId: theirCharacter,
+                            characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
+                            side: Player.playerTwo,
+                            active: p2Moves,
+                            status: status(p2Moves, isBot: params.vsBot),
+                            trailing: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Free-move hint (fixed height so the board does not jump)
+                  SizedBox(
+                    height: AppSpacing.s40,
+                    child: Center(
+                      child: isFreeMove(gameState)
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SpeechBubble(text: l10n.freeMoveHint),
+                            )
+                          : null,
+                    ),
+                  ),
+
+                  // Board: the hero. Chrome stays above and below it.
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(AppSpacing.s8),
+                          child: MetaBoardWidget(
+                            game: gameState,
+                            lastMove: controller.lastMove,
+                            onMove: controller.isBotTurn ? null : controller.makeMove,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Bottom controls; kept in the layout after the game ends so the board does not resize.
+                  Visibility(
+                    visible: inProgress,
+                    maintainSize: true,
+                    maintainState: true,
+                    maintainAnimation: true,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+                      child: Row(
+                        spacing: AppSpacing.s12,
+                        children: [
+                          Expanded(
+                            child: StickerButton(
+                              label: l10n.undo,
+                              onPressed: canUndo ? controller.undoMove : null,
+                              variant: StickerVariant.secondary,
+                              size: StickerSize.medium,
+                            ),
+                          ),
+                          Expanded(
+                            child: StickerButton(
+                              label: l10n.menu,
+                              onPressed: () => showMenu.value = true,
+                              variant: StickerVariant.accent,
+                              size: StickerSize.medium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
 
-          Expanded(
-            child: Center(child: MetaBoardWidget(boards: gameState.boards)),
-          ),
-        ],
+            // Menu modal
+            if (showMenu.value)
+              _MenuModal(
+                onDismiss: () => showMenu.value = false,
+                onRestart: () {
+                  controller.resetGame();
+                  showMenu.value = false;
+                  showWin.value = false;
+                },
+                onQuit: () => context.go('/home'),
+              ),
+
+            // Result
+            if (showWin.value && !inProgress)
+              // The takeover covers the board: screen readers must not reach the cells underneath.
+              BlockSemantics(
+                child: Semantics(
+                  scopesRoute: true,
+                  explicitChildNodes: true,
+                  child: _result(context, ref, controller, showWin, gameState, myCharacter, theirCharacter),
+                ),
+              ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _result(
+    BuildContext context,
+    WidgetRef ref,
+    GameController controller,
+    ValueNotifier<bool> showWin,
+    GameState gameState,
+    String myCharacter,
+    String theirCharacter,
+  ) {
+    final l10n = context.l10n;
+    final recap = recapMatch(gameState, bot: params.vsBot ? params.difficulty : null, timedOut: controller.timedOut);
+    final winner = recap.winner;
+    final winnerIsYou = params.vsBot && winner == Player.playerOne;
+    final copy = matchResultCopy(
+      l10n,
+      recap,
+      winnerName: winnerIsYou ? l10n.you : _playerName(context, params, winner ?? Player.playerOne),
+      winnerIsYou: winnerIsYou,
+    );
+
+    // Winner celebrates (big), loser slumps; a draw leaves both surprised. A loss to the bot is a quiet screen.
+    final celebrate = winner != null && !(params.vsBot && winner == Player.playerTwo);
+    ResultMascot mascot(Player side) {
+      final id = side == Player.playerOne ? myCharacter : theirCharacter;
+      if (winner == null) return (characterId: id, state: CharacterState.surprised, side: side, size: 120);
+      final won = winner == side;
+      final size = celebrate ? (won ? 168.0 : 84.0) : 120.0;
+      return (characterId: id, state: won ? CharacterState.victory : CharacterState.defeat, side: side, size: size);
+    }
+
+    return MatchResultView(
+      celebrate: celebrate,
+      headline: copy.headline,
+      subline: copy.subline,
+      left: mascot(Player.playerOne),
+      right: mascot(Player.playerTwo),
+      bubble: celebrate ? null : l10n.resultRematchBubble,
+      // The ad (if the cap allows one) plays before the next game starts, so no Speed clock runs under it.
+      onPlayAgain: () async {
+        await ref.read(interstitialControllerProvider).maybeShowAtBreak();
+        if (!context.mounted) return;
+        controller.resetGame();
+        showWin.value = false;
+      },
+      onMenu: () async {
+        await ref.read(interstitialControllerProvider).maybeShowAtBreak();
+        if (context.mounted) context.go('/home');
+      },
     );
   }
 }

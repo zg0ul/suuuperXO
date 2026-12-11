@@ -7,7 +7,9 @@
       "namespace": "android_app",
       "package_name": "com.zg0ul.suuuperxo",
       "sha256_cert_fingerprints": [
-        "70:D3:44:06:78:28:57:B2:80:FA:23:64:42:D1:CA:6C:9F:28:0C:C2:02:F2:FD:2A:B9:20:BD:BD:5C:D4:B8:99"
+        "70:D3:44:06:78:28:57:B2:80:FA:23:64:42:D1:CA:6C:9F:28:0C:C2:02:F2:FD:2A:B9:20:BD:BD:5C:D4:B8:99",
+        "C4:00:CA:4C:EC:33:8E:01:FD:21:20:10:BA:4E:64:AD:0C:BF:8D:29:66:2E:0E:E4:8B:A7:B5:DE:BF:83:AB:60",
+        "FB:53:99:CE:48:DB:41:10:56:9E:97:84:B4:45:22:92:F5:DD:00:08:AC:D6:A3:B1:32:CC:53:E1:F8:14:98:E7"
       ]
     }
   },

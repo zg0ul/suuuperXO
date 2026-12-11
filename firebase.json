@@ -1,0 +1,54 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "runtime": "nodejs22"
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "ui": {
+      "enabled": false
+    }
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "suuuperxo-dev",
+          "appId": "1:9303332921:android:76a85f705a4660520395e8",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "suuuperxo-dev",
+          "appId": "1:9303332921:ios:08faf34de11bad140395e8",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "suuuperxo-dev",
+          "configurations": {
+            "android": "1:9303332921:android:76a85f705a4660520395e8",
+            "ios": "1:9303332921:ios:08faf34de11bad140395e8"
+          }
+        }
+      }
+    }
+  }
+}
