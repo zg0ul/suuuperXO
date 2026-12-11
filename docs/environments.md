@@ -59,6 +59,13 @@ flutter build appbundle --flavor staging --release
 flutter build ipa --flavor staging --release   # needs a distribution certificate (see below)
 ```
 
+**Launch the release build on an emulator before every upload.** Code shrinking runs only in release, so a debug build cannot show what it breaks. Fixes go in `android/app/proguard-rules.pro`.
+
+```sh
+(cd android && JAVA_HOME=$(/usr/libexec/java_home -v 21+) ./gradlew assembleStagingRelease -Ptarget-platform=android-arm64)
+adb -e install -r build/app/outputs/flutter-apk/app-staging-release.apk
+```
+
 ## Android signing
 
 - The upload keystore lives **outside the repo** at `~/.keys/suuuperxo/upload-keystore.jks`. A backup copy of its `key.properties` is in the same folder. **Back both up in your password manager.** Losing the upload key means a Play support reset.
