@@ -10,10 +10,7 @@ import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 GameState _game(GameResult result, {int p1 = 0, int p2 = 0, int marks = 40}) {
   var left = marks;
   BoardState board(BoardStatus status) {
-    final cells = [
-      for (var i = 0; i < 9; i++)
-        CellState(owner: left-- > 0 ? Player.playerOne : null),
-    ];
+    final cells = [for (var i = 0; i < 9; i++) CellState(owner: left-- > 0 ? Player.playerOne : null)];
     return BoardState(cells: cells, status: status);
   }
 
@@ -49,7 +46,10 @@ void main() {
     });
 
     test('a short win is a speedrun, and the threshold is inclusive', () {
-      expect(_headline(_game(win, p1: 4, p2: 1, marks: speedrunMoves), bot: BotDifficulty.easy), MatchHeadline.speedrun);
+      expect(
+        _headline(_game(win, p1: 4, p2: 1, marks: speedrunMoves), bot: BotDifficulty.easy),
+        MatchHeadline.speedrun,
+      );
       expect(
         _headline(_game(win, p1: 4, p2: 1, marks: speedrunMoves + 1), bot: BotDifficulty.easy),
         isNot(MatchHeadline.speedrun),

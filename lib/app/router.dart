@@ -1,24 +1,32 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/app/nav_shell.dart';
-import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:suuuperxo/features/rooms/domain/invite_link.dart';
+import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/play_together_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
-import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
-import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/stats/presentation/screens/stats_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
+
+// Keyed by code, so a second link replaces the first invitation instead of reusing its state.
+Widget _joinRoom(BuildContext _, GoRouterState state) {
+  final code = state.pathParameters[JoinRoomRoute.code]!;
+  return JoinRoomScreen(key: ValueKey(code), code: code);
+}
 
 final appRouter = GoRouter(
   initialLocation: '/splash',
@@ -26,13 +34,20 @@ final appRouter = GoRouter(
     GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
     GoRoute(
       path: '/play-together',
-      builder: (_, state) => PlayTogetherScreen(localMode: state.extra as GameMode? ?? GameMode.classic),
+      builder: (_, state) => PlayTogetherScreen(mode: state.extra as GameMode? ?? GameMode.classic),
     ),
     GoRoute(
       path: RoomRoute.path,
       name: RoomRoute.name,
-      builder: (_, state) => RoomScreen(roomId: state.pathParameters[RoomRoute.roomId]!),
+      builder: (_, state) {
+        final roomId = state.pathParameters[RoomRoute.roomId]!;
+        return RoomScreen(key: ValueKey(roomId), roomId: roomId);
+      },
     ),
+    GoRoute(path: JoinRoomRoute.path, name: JoinRoomRoute.name, builder: _joinRoom),
+    // Invite links arrive with their flavor's prefix; the operating system only hands over this build's own.
+    for (final path in invitePaths.values)
+      if (JoinRoomRoute.under(path) != JoinRoomRoute.path) GoRoute(path: JoinRoomRoute.under(path), builder: _joinRoom),
     GoRoute(
       path: '/setup',
       builder: (_, state) {

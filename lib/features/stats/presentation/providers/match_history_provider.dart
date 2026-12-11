@@ -2,8 +2,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/rooms/data/firebase_results_source.dart';
 import 'package:suuuperxo/features/stats/application/online_results_sync.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
-import 'package:suuuperxo/features/stats/domain/online_results_source.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
+import 'package:suuuperxo/features/stats/domain/online_results_source.dart';
 
 final matchHistoryStoreProvider = Provider<MatchHistoryStore>((ref) => MatchHistoryStore());
 

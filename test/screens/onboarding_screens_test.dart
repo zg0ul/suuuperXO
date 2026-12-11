@@ -110,7 +110,11 @@ void main() {
     });
     testWidgets('onboarding finish at 320x568', (tester) async {
       await _pump(tester, size: const Size(320, 568), scale: 1.3);
-      await _walk(tester, (name) => name == 'step2_thinking' || name == 'finish' ? _shot(tester, 'onboarding_small_$name') : Future.value());
+      await _walk(
+        tester,
+        (name) =>
+            name == 'step2_thinking' || name == 'finish' ? _shot(tester, 'onboarding_small_$name') : Future.value(),
+      );
     });
   }, skip: Platform.environment['SCREENS'] != '1' ? 'set SCREENS=1 to write build/screens/*.png' : false);
 }

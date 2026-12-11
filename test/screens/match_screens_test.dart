@@ -59,10 +59,7 @@ GameState _midGame() => GameState.initial().copyWith(
 
 GameState _finished(GameResult result, List<BoardStatus> statuses) => GameState.initial().copyWith(
   result: result,
-  boards: [
-    for (final s in statuses)
-      _board(s == _x ? 'XXXOO.O..' : (s == _o ? 'OOOXX.X..' : 'XO.....O.'), s),
-  ],
+  boards: [for (final s in statuses) _board(s == _x ? 'XXXOO.O..' : (s == _o ? 'OOOXX.X..' : 'XO.....O.'), s)],
 );
 
 Future<void> _pump(
@@ -96,7 +93,10 @@ Future<void> _pump(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
           child: child!,
         ),
-        home: RepaintBoundary(key: const ValueKey('shot'), child: GameScreen(params: params)),
+        home: RepaintBoundary(
+          key: const ValueKey('shot'),
+          child: GameScreen(params: params),
+        ),
       ),
     ),
   );
@@ -142,12 +142,7 @@ void main() {
   });
 
   group('no overflow at 320x568 and 1.3x text', () {
-    final cases = {
-      'match': _midGame(),
-      'win': _win,
-      'loss': _loss,
-      'draw': _draw,
-    };
+    final cases = {'match': _midGame(), 'win': _win, 'loss': _loss, 'draw': _draw};
     for (final MapEntry(key: name, value: game) in cases.entries) {
       testWidgets(name, (tester) async {
         await _pump(tester, game, size: const Size(320, 568), scale: 1.3);

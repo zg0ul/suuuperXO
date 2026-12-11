@@ -356,14 +356,12 @@
   "logoWordmark": "Suuuper",
   "playTogether": "Play Together",
   "playTogetherDescription": "Invite a friend or share this device",
-  "privateRoom": "Private Room",
   "hostRoom": "Create Room",
   "joinRoom": "Join Room",
   "sameDevice": "Same Device",
   "resumeRoom": "Resume Room",
   "noRoomToResume": "There’s no room to resume.",
   "roomCode": "Room Code",
-  "roomRules": "Room Rules",
   "roomUntimed": "Classic · No turn limit",
   "roomTimed": "Speed · {seconds} seconds per turn",
   "@roomTimed": {
@@ -374,11 +372,8 @@
       }
     }
   },
-  "roomWaiting": "Waiting for your friend",
   "roomGuestReady": "Your friend joined",
   "roomWaitingForHost": "Waiting for the host to start",
-  "copyRoomCode": "Copy Code",
-  "roomCodeCopied": "Room code copied",
   "roomStart": "Start Match",
   "roomUnavailable": "Private rooms are unavailable right now. Try again.",
   "roomInvalidCode": "Check the room code and try again.",
@@ -395,31 +390,16 @@
   "roomRetry": "Retry",
   "roomTurnYou": "Your turn",
   "roomTurnOpponent": "Your friend’s turn",
-  "roomSeconds": "{seconds} s",
-  "@roomSeconds": {
-    "placeholders": {
-      "seconds": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "roomResign": "Resign",
   "roomConfirmResign": "Resign this match?",
   "roomResignMessage": "Your friend will win the match.",
   "cancel": "Cancel",
   "roomLeave": "Leave Room",
   "roomClosed": "The room is closed.",
-  "roomYouWon": "You won",
-  "roomFriendWon": "Your friend won",
   "roomExpiredMatch": "This match expired.",
-  "roomTimeout": "The turn timer ran out.",
-  "roomResigned": "The match ended by resignation.",
   "roomRematch": "Rematch",
-  "roomDeclineRematch": "Decline",
   "roomRematchWaiting": "Waiting for your friend to accept…",
   "roomFriendWantsRematch": "Your friend wants a rematch.",
-  "roomRematchDeclined": "The rematch was declined.",
   "roomResumeUnavailable": "You can play now, but this room couldn’t be saved for later.",
   "boardCellSemantics": "Board {board}, cell {cell}, {mark, select, playerOne{X} playerTwo{O} other{empty}}",
   "@boardCellSemantics": {
@@ -466,5 +446,38 @@
   "playerIndicatorLabel": "{name}, playing {side}, {status}",
   "@playerIndicatorLabel": {
     "placeholders": {"name": {"type": "String"}, "side": {"type": "String"}, "status": {"type": "String"}}
-  }
+  },
+  "playFriendSubtitle": "Send a link. They tap it. You play.",
+  "turnTimer": "Turn timer",
+  "turnTimerNone": "No limit",
+  "turnTimerSeconds": "{seconds}s",
+  "@turnTimerSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "createRoomHint": "Create a room, then share the invite.",
+  "haveInvite": "Got an invite?",
+  "inviteCodeHint": "Code or link",
+  "joinTitle": "You’re invited!",
+  "joinBubble": "Come play with us!",
+  "joinFailedTitle": "Can’t join",
+  "joinChecking": "Checking your invite…",
+  "joinGame": "Join Game",
+  "joinJoining": "Joining…",
+  "joinEnterCode": "Enter a Code",
+  "joinOwnInvite": "This is your own invite. Send it to a friend instead.",
+  "joinBackToRoom": "Back to My Room",
+  "inviteFriend": "Invite Friend",
+  "copyInviteLink": "Copy Link",
+  "inviteLinkCopied": "Invite link copied",
+  "inviteMessage": "Play suuuperXO with me! {link}\n\nOr enter this code in the app: {code}",
+  "@inviteMessage": {"placeholders": {"link": {"type": "String"}, "code": {"type": "String"}}},
+  "friend": "Friend",
+  "lobbyTitle": "Your room",
+  "seatReady": "Ready",
+  "seatEmpty": "Not here yet",
+  "lobbyTip": "The cell you pick decides your friend’s next board!",
+  "backToHome": "Back to Home",
+  "roomFriendLeft": "Your friend left the room.",
+  "roomFriendResigned": "Your friend resigned.",
+  "roomYouResigned": "You resigned.",
+  "roomExpiredDetail": "Nobody moved for 24 hours.",
+  "roomAcceptRematch": "Accept Rematch"
 }

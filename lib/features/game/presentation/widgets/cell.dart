@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';

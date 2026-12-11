@@ -6,9 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
+import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
-import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
 
@@ -75,8 +75,14 @@ void main() {
       ]) {
         SharedPreferences.setMockInitialValues({});
         client.seat = uid;
-        client.emit(5, outcome: MatchOutcome(reason: reason, winner: winner));
-        client.emit(6, outcome: MatchOutcome(reason: reason, winner: winner)); // re-emit
+        client.emit(
+          5,
+          outcome: MatchOutcome(reason: reason, winner: winner),
+        );
+        client.emit(
+          6,
+          outcome: MatchOutcome(reason: reason, winner: winner),
+        ); // re-emit
         final saved = await history();
         expect(saved.length, 1, reason: '$uid $reason');
         expect(saved.single.outcome, expected, reason: '$uid $reason');
@@ -88,7 +94,11 @@ void main() {
       const win = MatchOutcome(reason: MatchEndReason.boardWin, winner: Player.playerOne);
       client.emit(5, outcome: win);
       client.emit(6, outcome: win, matchId: 'match2');
-      client.emit(7, outcome: const MatchOutcome(reason: MatchEndReason.expired, winner: null), matchId: 'match3');
+      client.emit(
+        7,
+        outcome: const MatchOutcome(reason: MatchEndReason.expired, winner: null),
+        matchId: 'match3',
+      );
       expect((await history()).map((m) => m.matchId), ['match2', 'match']);
     });
   });

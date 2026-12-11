@@ -1,5 +1,9 @@
 # Engineering lessons
 
+## Store declarations and release scope
+
+- Base store guidance and website policy drafts on the intended submission scope the user describes, not only today's implementation. Distinguish launch features from later plans, and confirm unknown practices rather than inventing them.
+
 ## Flutter UI conventions
 
 - Agree on widget file ownership, localization, and design tokens before adding screens. A clean analyzer run alone does not enforce project-specific UI conventions.
@@ -13,3 +17,6 @@
 
 ## simpilot tokens (2026-12-08, repeated twice)
 - Never pipe `simpilot acquire` through `tail`/`head`: the `SIMPILOT_TOKEN=` line scrolls off and the lease can't be released. Capture to a file (`simpilot acquire ... > $SCRATCH/lease.env`) and `grep TOKEN` it.
+
+## Riverpod
+- Riverpod 3 retries a failing provider by itself, so the screen keeps showing a spinner. For anything a person waits on, set `retry: (_, _) => null` and offer a "Try again" button.

@@ -1,9 +1,13 @@
-part of '../game_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
-class _SpeedTimer extends StatelessWidget {
+/// Seconds left on the mover's clock.
+class SpeedTimer extends StatelessWidget {
   final int timer;
 
-  const _SpeedTimer({required this.timer});
+  const SpeedTimer({super.key, required this.timer});
 
   @override
   Widget build(BuildContext context) {

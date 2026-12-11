@@ -1,20 +1,20 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/tutorial_screen.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
 import 'package:suuuperxo/shared/widgets/meta_bg_widget.dart';
-import 'package:suuuperxo/core/theme/app_spacing.dart';
-import 'package:suuuperxo/core/theme/app_typography.dart';
-import 'package:suuuperxo/l10n/l10n.dart';
 
 part 'splash_screen_parts/splash_logo.dart';
 

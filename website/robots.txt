@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://suuuperxo.zg0ul.com/sitemap.xml

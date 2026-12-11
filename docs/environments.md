@@ -44,6 +44,8 @@ flutter run --flavor dev                     # against suuuperxo-dev
 flutter run --flavor dev --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1   # against local emulators
 ```
 
+Emulator runs use a second Firebase app named `emulator`, because Crashlytics' native config already claims the default app.
+
 ## Build
 
 Android release builds need **JDK 21 or newer**. AGP 9 lint crashes on 17 with `NoSuchMethodError: List.removeLast`. If Flutter picks up an older Android Studio JBR, either point Flutter at a newer JDK (`flutter config --jdk-dir <jdk21+>`) or build through Gradle:
@@ -68,7 +70,7 @@ flutter build ipa --flavor staging --release   # needs a distribution certificat
 
 ### Google Play (internal testing)
 
-1. In Play Console, create an app for `com.zg0ul.suuuperxo.staging` (name "suuuperXO Staging"). Play ties each listing to one package, so staging and prod are separate Console apps.
+1. The Play Console app for `com.zg0ul.suuuperxo.staging` exists (draft, named "SuuuperXO"). Play ties each listing to one package, so staging and prod are separate Console apps.
 2. Complete the minimum declarations Play requires before testing: app access, ads, content rating, target audience and data safety.
 3. Open **Testing → Internal testing**, create an email-list tester group and add your friend's Google account.
 4. Upload `app-staging-release.aab`. Bump `version:` in `pubspec.yaml` (`+build`) for every upload.
@@ -76,11 +78,19 @@ flutter build ipa --flavor staging --release   # needs a distribution certificat
 
 ### TestFlight
 
-1. Register the explicit App ID `com.zg0ul.suuuperxo.staging` (team `9T5A8JHLQQ`) in the Apple Developer portal. Create an App Store Connect app record for it.
+1. Done 2026-12-11: App ID `com.zg0ul.suuuperxo.staging` (team `9T5A8JHLQQ`) with Associated Domains, and the App Store Connect record "suuuperXO Staging".
 2. Only an *Apple Development* identity is installed on this Mac. Let Xcode create the distribution certificate (Xcode → Settings → Accounts → Manage Certificates → +, or automatic signing during archive).
 3. Run `flutter build ipa --flavor staging --release`, then upload `build/ios/ipa/*.ipa` with Transporter or `xcrun altool`. **Always archive through `flutter build ipa --flavor …`, never directly from Xcode.** The Dart flavor is baked into the shared `ios/Flutter/Generated.xcconfig` by the last CLI build. An Xcode archive of the `staging` scheme silently ships whichever flavor the CLI built last.
 4. Export compliance is pre-answered: `Info.plist` sets `ITSAppUsesNonExemptEncryption=false`, because the app uses only standard HTTPS.
 5. **External testers** (your friend, any Apple ID) need a TestFlight Beta App Review for the first build, usually within a day. **Internal testers** must be users on your App Store Connect team.
+
+## Invite links
+
+Each flavor owns one path on `suuuperxo.zg0ul.com`: `/join/CODE` (prod), `/staging/join/CODE`, `/dev/join/CODE`.
+
+- **Android** verifies the link at install time against `website/.well-known/assetlinks.json`. It lists the upload key (70:D3…) for prod and staging, the Play App Signing key (B7:F6…) for staging, and this Mac's debug key for dev. **Before prod ships on Play, add its Play App Signing key**, or links will open the browser. Check a phone with `adb shell pm get-app-links <package>`.
+- **iOS** reads `website/.well-known/apple-app-site-association` through Apple's CDN, which can lag a deploy by up to a day. The App ID needs the Associated Domains capability: staging has it; prod and dev App IDs are not registered yet.
+- Without the app, the same link opens `website/join/index.html`, which shows the code.
 
 ## Troubleshooting
 

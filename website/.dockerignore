@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!index.html
+!robots.txt
+!sitemap.xml
+!assets/
+!assets/**
+!privacy/
+!privacy/index.html
+!delete-account/
+!delete-account/index.html
+!nginx.conf
+!join/
+!join/index.html
+!.well-known/
+!.well-known/**

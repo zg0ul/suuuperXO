@@ -1,15 +1,14 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/win_line.dart';
-import 'package:suuuperxo/l10n/l10n.dart';
-
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
 part 'small_board_parts/winner_overlay.dart';
 

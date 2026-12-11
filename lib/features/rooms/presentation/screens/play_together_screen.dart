@@ -1,47 +1,45 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/game_params.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_sticker.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
+import 'package:suuuperxo/features/rooms/application/room_providers.dart';
+import 'package:suuuperxo/features/rooms/domain/invite_link.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
-import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
+import 'package:suuuperxo/features/rooms/presentation/room_navigation.dart';
 import 'package:suuuperxo/features/rooms/presentation/room_strings.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/screen_header.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
+import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 
+part 'play_together_screen_parts/create_room_card.dart';
+part 'play_together_screen_parts/enter_code_card.dart';
+
+/// Create a room or enter an invite. [mode] is what Home had selected: Speed preselects a turn timer.
 class PlayTogetherScreen extends HookConsumerWidget {
-  const PlayTogetherScreen({super.key, this.localMode = GameMode.classic});
+  const PlayTogetherScreen({super.key, this.mode = GameMode.classic});
 
-  final GameMode localMode;
+  final GameMode mode;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final code = useTextEditingController();
-    useListenable(code);
-    final turnSeconds = useState(0);
+    final turnSeconds = useState<int?>(mode == GameMode.speed ? 15 : null);
     final busy = useState(false);
-    final confirming = useState(false);
     final failure = useState<String?>(null);
-    final hostAttempt = useRef<({int seconds, String id})?>(null);
-    final joinAttempt = useRef<({String code, String id})?>(null);
-
-    Future<void> openRoom(RoomClient client, String roomId) async {
-      try {
-        await client.saveActiveRoom(roomId);
-      } on Exception {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.roomResumeUnavailable)));
-      }
-      if (!context.mounted) return;
-      unawaited(context.pushNamed<void>(RoomRoute.name, pathParameters: {RoomRoute.roomId: roomId}));
-    }
+    // Kept after a lost reply, so trying again returns the same room instead of creating a second one.
+    final attempt = useRef<({int? seconds, String id})?>(null);
 
     Future<void> perform(Future<void> Function(RoomClient client) action) async {
       if (busy.value) return;
@@ -50,129 +48,96 @@ class PlayTogetherScreen extends HookConsumerWidget {
       try {
         final client = await ref.read(roomClientProvider.future);
         if (context.mounted) await action(client);
-      } catch (error, stackTrace) {
-        if (kDebugMode) debugPrintStack(label: error is RoomFailure ? error.code : error.runtimeType.toString(), stackTrace: stackTrace);
-        if (context.mounted) {
-          if (ref.read(roomClientProvider).hasError) ref.invalidate(roomClientProvider);
-          final reason = RoomError.from(error);
-          if (reason != RoomError.unavailable) {
-            hostAttempt.value = null;
-            joinAttempt.value = null;
-          }
-          failure.value = l10n.roomError(reason);
+      } on Object catch (error, stackTrace) {
+        if (kDebugMode) {
+          debugPrintStack(
+            label: error is RoomFailure ? error.code : error.runtimeType.toString(),
+            stackTrace: stackTrace,
+          );
         }
+        if (!context.mounted) return;
+        if (ref.read(roomClientProvider).hasError) ref.invalidate(roomClientProvider);
+        final reason = RoomError.from(error);
+        if (reason != RoomError.unavailable) attempt.value = null;
+        failure.value = l10n.roomError(reason);
       } finally {
         if (context.mounted) busy.value = false;
       }
     }
 
-    Future<void> host(RoomClient client) async {
+    Future<void> create(RoomClient client) async {
       final seconds = turnSeconds.value;
-      final existing = hostAttempt.value;
-      final commandId = existing?.seconds == seconds ? existing!.id : newRoomCommandId();
-      hostAttempt.value = (seconds: seconds, id: commandId);
-      final receipt = await client.createRoom(commandId: commandId, turnSeconds: seconds == 0 ? null : seconds);
-      if (!context.mounted) return;
-      hostAttempt.value = null;
-      await openRoom(client, receipt.roomId);
+      final existing = attempt.value;
+      final id = existing != null && existing.seconds == seconds ? existing.id : newRoomCommandId();
+      attempt.value = (seconds: seconds, id: id);
+      final receipt = await client.createRoom(commandId: id, turnSeconds: seconds);
+      attempt.value = null;
+      if (context.mounted) await openRoom(context, client, receipt.roomId);
     }
 
-    Future<void> join(RoomClient client) async {
-      final inviteCode = code.text.trim().toUpperCase();
-      final existing = joinAttempt.value;
-      if (existing?.code != inviteCode) {
-        final seconds = await client.previewRoom(inviteCode);
-        if (!context.mounted) return;
-        confirming.value = true;
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(l10n.joinRoom),
-            content: Text(l10n.roomRulesLabel(seconds)),
-            actions: [
-              TextButton(onPressed: () => dialogContext.pop(false), child: Text(l10n.cancel)),
-              FilledButton(onPressed: () => dialogContext.pop(true), child: Text(l10n.joinRoom)),
-            ],
-          ),
-        );
-        if (!context.mounted) return;
-        confirming.value = false;
-        if (confirmed != true) return;
+    Future<void> resume(RoomClient client) async {
+      final roomId = client.activeRoomId;
+      if (roomId == null) {
+        failure.value = l10n.noRoomToResume;
+      } else {
+        await openRoom(context, client, roomId);
       }
-      final commandId = existing?.code == inviteCode ? existing!.id : newRoomCommandId();
-      joinAttempt.value = (code: inviteCode, id: commandId);
-      final receipt = await client.joinRoom(commandId: commandId, code: inviteCode);
-      if (!context.mounted) return;
-      joinAttempt.value = null;
-      await openRoom(client, receipt.roomId);
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.playTogether)),
+      backgroundColor: AppTheme.canvas,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.s20),
-              children: [
-                DropdownButtonFormField<int>(
-                  initialValue: turnSeconds.value,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: l10n.roomRules),
-                  items: [
-                    DropdownMenuItem(value: 0, child: Text(l10n.roomUntimed)),
-                    for (final seconds in const [15, 30, 60])
-                      DropdownMenuItem(
-                        value: seconds,
-                        child: Text(l10n.roomTimed(seconds), overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: busy.value ? null : (value) => turnSeconds.value = value ?? 0,
-                ),
-                const SizedBox(height: AppSpacing.s12),
-                FilledButton(onPressed: busy.value ? null : () => unawaited(perform(host)), child: Text(l10n.hostRoom)),
-                const SizedBox(height: AppSpacing.s24),
-                TextField(
-                  controller: code,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: InputDecoration(labelText: l10n.roomCode),
-                  enabled: !busy.value,
-                ),
-                const SizedBox(height: AppSpacing.s12),
-                OutlinedButton(
-                  onPressed: busy.value || code.text.trim().isEmpty ? null : () => unawaited(perform(join)),
-                  child: Text(l10n.joinRoom),
-                ),
-                TextButton(
-                  onPressed: busy.value
-                      ? null
-                      : () => unawaited(
-                          perform((client) async {
-                            final roomId = client.activeRoomId;
-                            if (roomId == null) {
-                              failure.value = l10n.noRoomToResume;
-                            } else {
-                              await openRoom(client, roomId);
-                            }
-                          }),
-                        ),
-                  child: Text(l10n.resumeRoom),
-                ),
-                if (busy.value && !confirming.value) const LinearProgressIndicator(),
-                if (failure.value case final message?)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  ),
-                const SizedBox(height: AppSpacing.s12),
-                TextButton(
-                  onPressed: busy.value ? null : () => context.go('/setup', extra: SetupParams(mode: localMode)),
-                  child: Text(l10n.sameDevice),
-                ),
-              ],
+        child: Column(
+          children: [
+            ScreenHeader(
+              title: l10n.withAFriend,
+              subtitle: l10n.playFriendSubtitle,
+              onBack: () => leaveScreen(context),
             ),
-          ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    children: [
+                      _CreateRoomCard(
+                        turnSeconds: turnSeconds.value,
+                        onTurnSecondsChange: busy.value ? null : (seconds) => turnSeconds.value = seconds,
+                        onCreate: busy.value ? null : () => unawaited(perform(create)),
+                        busy: busy.value,
+                      ),
+                      if (failure.value case final message?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.s16),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              message,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.style(
+                                AppTypography.bodyLarge,
+                                weight: FontWeight.w600,
+                                color: AppTheme.pink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: AppSpacing.s16),
+                      const _EnterCodeCard(),
+                      const SizedBox(height: AppSpacing.s16),
+                      StickerButton(
+                        label: l10n.resumeRoom,
+                        onPressed: busy.value ? null : () => unawaited(perform(resume)),
+                        variant: StickerVariant.secondary,
+                        size: StickerSize.medium,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

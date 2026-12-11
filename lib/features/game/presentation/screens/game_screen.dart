@@ -13,15 +13,15 @@ import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
-import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/match_recap.dart';
-import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
@@ -29,19 +29,11 @@ import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
 part 'game_screen_parts/menu_modal.dart';
-part 'game_screen_parts/player_indicator.dart';
-part 'game_screen_parts/speed_timer.dart';
 
 String _playerName(BuildContext context, GameParams params, Player player) => switch (player) {
   Player.playerOne => params.p1Name ?? (params.vsBot ? context.l10n.you : context.l10n.playerNumber(1)),
   Player.playerTwo => params.p2Name ?? (params.vsBot ? context.l10n.bot : context.l10n.playerNumber(2)),
 };
-
-/// The mover may pick any open board (no constraint, or sent to a finished board), after the opening move.
-bool _isFreeMove(GameState g, int moves) =>
-    g.result == GameResult.inProgress &&
-    moves > 0 &&
-    (g.nextBoardIndex == null || g.boards[g.nextBoardIndex!].status != BoardStatus.active);
 
 class GameScreen extends HookConsumerWidget {
   final GameParams params;
@@ -116,7 +108,7 @@ class GameScreen extends HookConsumerWidget {
                     spacing: AppSpacing.s8,
                     children: [
                       Expanded(
-                        child: _PlayerIndicator(
+                        child: PlayerIndicator(
                           name: _playerName(context, params, Player.playerOne),
                           characterId: myCharacter,
                           characterState: CharacterState.idle,
@@ -126,7 +118,7 @@ class GameScreen extends HookConsumerWidget {
                         ),
                       ),
                       if (showTimer)
-                        _SpeedTimer(timer: timer.value)
+                        SpeedTimer(timer: timer.value)
                       else
                         Text(
                           l10n.matchTurn(inProgress ? moves + 1 : moves),
@@ -137,13 +129,14 @@ class GameScreen extends HookConsumerWidget {
                           ),
                         ),
                       Expanded(
-                        child: _PlayerIndicator(
+                        child: PlayerIndicator(
                           name: _playerName(context, params, Player.playerTwo),
                           characterId: theirCharacter,
                           characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
                           side: Player.playerTwo,
                           active: p2Moves,
                           status: status(p2Moves, isBot: params.vsBot),
+                          trailing: true,
                         ),
                       ),
                     ],
@@ -154,7 +147,7 @@ class GameScreen extends HookConsumerWidget {
                 SizedBox(
                   height: AppSpacing.s40,
                   child: Center(
-                    child: _isFreeMove(gameState, moves)
+                    child: isFreeMove(gameState)
                         ? FittedBox(
                             fit: BoxFit.scaleDown,
                             child: SpeechBubble(text: l10n.freeMoveHint),

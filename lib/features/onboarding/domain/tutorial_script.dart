@@ -39,12 +39,7 @@ GameState _withBoards(Map<int, Map<int, Player>> marks, {required int? next, req
 /// Step one: two X's in the middle row of the centre board; the winning cell is still open.
 GameState tutorialStart() => _withBoards(
   {
-    tutorialWinBoard: {
-      3: Player.playerOne,
-      4: Player.playerOne,
-      0: Player.playerTwo,
-      8: Player.playerTwo,
-    },
+    tutorialWinBoard: {3: Player.playerOne, 4: Player.playerOne, 0: Player.playerTwo, 8: Player.playerTwo},
   },
   next: tutorialWinBoard,
   centerStatus: BoardStatus.active,

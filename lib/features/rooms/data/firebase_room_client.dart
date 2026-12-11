@@ -7,8 +7,8 @@ import 'package:flutter/services.dart' show appFlavor;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/core/telemetry/firebase_bootstrap.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
-import 'package:suuuperxo/firebase_options.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
+import 'package:suuuperxo/firebase_options.dart';
 
 class FirebaseRoomClient implements RoomClient {
   FirebaseRoomClient._({
@@ -58,10 +58,16 @@ class FirebaseRoomClient implements RoomClient {
 
   static Future<(FirebaseAuth, FirebaseFirestore)> _initBackend() async {
     final emulator = _emulatorHost.trim();
-    final options = emulator.isEmpty ? cloudOptionsFor(appFlavor) : _demoOptions;
-    await ensureFirebaseInitialized(options);
-    final auth = FirebaseAuth.instance;
-    final firestore = FirebaseFirestore.instance;
+    final FirebaseApp app;
+    if (emulator.isEmpty) {
+      await ensureFirebaseInitialized(cloudOptionsFor(appFlavor));
+      app = Firebase.app();
+    } else {
+      // A named app: the native Crashlytics config already claims the default one with the cloud project.
+      app = await Firebase.initializeApp(name: 'emulator', options: _demoOptions);
+    }
+    final auth = FirebaseAuth.instanceFor(app: app);
+    final firestore = FirebaseFirestore.instanceFor(app: app);
     if (emulator.isNotEmpty) {
       await auth.useAuthEmulator(_hostOnly(emulator), 9099);
       firestore.useFirestoreEmulator(_hostOnly(emulator), 8080);
@@ -87,7 +93,7 @@ class FirebaseRoomClient implements RoomClient {
       throw RoomFailure(error.code);
     }
 
-    final functions = FirebaseFunctions.instanceFor(region: _functionsRegion);
+    final functions = FirebaseFunctions.instanceFor(app: auth.app, region: _functionsRegion);
     final origin = _functionsOrigin.trim();
     if (emulator.isNotEmpty && origin.isEmpty) functions.useFunctionsEmulator(_hostOnly(emulator), 5001);
     final preferences = await SharedPreferences.getInstance();
@@ -97,7 +103,7 @@ class FirebaseRoomClient implements RoomClient {
       preferences: preferences,
       firestore: firestore,
       functions: functions,
-      functionsBase: origin.isEmpty ? null : _functionsBaseUri(origin, Firebase.app().options.projectId),
+      functionsBase: origin.isEmpty ? null : _functionsBaseUri(origin, auth.app.options.projectId),
     );
   }
 

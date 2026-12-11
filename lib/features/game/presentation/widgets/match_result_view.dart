@@ -30,6 +30,8 @@ class MatchResultView extends StatelessWidget {
     required this.onPlayAgain,
     required this.onMenu,
     this.bubble,
+    this.playAgainLabel,
+    this.menuLabel,
   });
 
   static const background = AppTheme.canvas;
@@ -43,8 +45,14 @@ class MatchResultView extends StatelessWidget {
 
   /// A mascot line under the characters (loss and draw).
   final String? bubble;
-  final VoidCallback onPlayAgain;
-  final VoidCallback onMenu;
+
+  /// Null disables the button, for example while an online friend decides.
+  final VoidCallback? onPlayAgain;
+  final VoidCallback? onMenu;
+
+  /// Override the default "Play Again" and "Menu" labels.
+  final String? playAgainLabel;
+  final String? menuLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -83,11 +91,7 @@ class MatchResultView extends StatelessWidget {
                   Text(
                     subline,
                     textAlign: TextAlign.center,
-                    style: AppTypography.style(
-                      AppTypography.bodyLarge,
-                      weight: FontWeight.w500,
-                      color: AppTheme.muted,
-                    ),
+                    style: AppTypography.style(AppTypography.bodyLarge, weight: FontWeight.w500, color: AppTheme.muted),
                   ),
                   Expanded(
                     child: Center(
@@ -101,7 +105,15 @@ class MatchResultView extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 spacing: AppSpacing.s16,
-                                children: [for (final m in [left, right]) CharacterView(characterId: m.characterId, state: m.state, size: m.size, side: m.side)],
+                                children: [
+                                  for (final m in [left, right])
+                                    CharacterView(
+                                      characterId: m.characterId,
+                                      state: m.state,
+                                      size: m.size,
+                                      side: m.side,
+                                    ),
+                                ],
                               ),
                               if (bubble case final text?) ...[
                                 const SizedBox(height: AppSpacing.s16),
@@ -114,10 +126,10 @@ class MatchResultView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  StickerButton(label: l10n.playAgain, onPressed: onPlayAgain),
+                  StickerButton(label: playAgainLabel ?? l10n.playAgain, onPressed: onPlayAgain),
                   const SizedBox(height: AppSpacing.s8),
                   StickerButton(
-                    label: l10n.menu,
+                    label: menuLabel ?? l10n.menu,
                     onPressed: onMenu,
                     variant: StickerVariant.secondary,
                     size: StickerSize.medium,

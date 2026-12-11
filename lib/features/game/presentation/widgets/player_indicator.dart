@@ -1,8 +1,15 @@
-part of '../game_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
 /// One side of the match header: mascot (with the side's badge), name and a status line. The side to move is
 /// emphasised and the other's mascot dimmed.
-class _PlayerIndicator extends StatelessWidget {
+class PlayerIndicator extends StatelessWidget {
   final String name;
   final String characterId;
   final CharacterState characterState;
@@ -10,20 +17,24 @@ class _PlayerIndicator extends StatelessWidget {
   final bool active;
   final String status;
 
-  const _PlayerIndicator({
+  /// Mirrors the layout for the right-hand side of the header.
+  final bool trailing;
+
+  const PlayerIndicator({
+    super.key,
     required this.name,
     required this.characterId,
     required this.characterState,
     required this.side,
     required this.active,
     required this.status,
+    this.trailing = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final reverse = side == Player.playerTwo;
     final texts = Column(
-      crossAxisAlignment: reverse ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: trailing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
@@ -59,7 +70,7 @@ class _PlayerIndicator extends StatelessWidget {
       excludeSemantics: true,
       child: Row(
         spacing: AppSpacing.s8,
-        children: reverse ? [Expanded(child: texts), mascot] : [mascot, Expanded(child: texts)],
+        children: trailing ? [Expanded(child: texts), mascot] : [mascot, Expanded(child: texts)],
       ),
     );
   }
