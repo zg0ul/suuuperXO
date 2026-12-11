@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:suuuperxo/l10n/l10n.dart';
-
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
 
 export 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 

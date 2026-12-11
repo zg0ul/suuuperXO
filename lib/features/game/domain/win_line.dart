@@ -23,7 +23,6 @@ List<int>? smallBoardWinLine(BoardState board) =>
     _firstLine<Player?>([for (final cell in board.cells) cell.owner], (owner) => owner != null);
 
 /// The three board indices that win the macro board, or null.
-List<int>? macroWinLine(GameState game) => _firstLine<BoardStatus>(
-  [for (final board in game.boards) board.status],
-  (status) => status == BoardStatus.wonByPlayerOne || status == BoardStatus.wonByPlayerTwo,
-);
+List<int>? macroWinLine(GameState game) => _firstLine<BoardStatus>([
+  for (final board in game.boards) board.status,
+], (status) => status == BoardStatus.wonByPlayerOne || status == BoardStatus.wonByPlayerTwo);

@@ -84,6 +84,23 @@ linter:
 
     close_sinks: true
 
+    # TYPE & ERROR SAFETY
+    always_declare_return_types: true
+    type_annotate_public_apis: true
+    avoid_dynamic_calls: true               # Wire data must be parsed into types first
+    only_throw_errors: true
+    avoid_catching_errors: true             # Errors are bugs; catch Exceptions
+    avoid_void_async: true                  # Return Future<void> so callers can await failures
+    parameter_assignments: true
+    avoid_unused_constructor_parameters: true
+    literal_only_boolean_expressions: true
+    missing_whitespace_between_adjacent_strings: true
+    no_adjacent_strings_in_list: true
+
+    # CONSISTENT ORDER
+    directives_ordering: true
+    sort_child_properties_last: true
+
 
 # Formatter configuration
 formatter:

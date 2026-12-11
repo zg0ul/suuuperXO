@@ -12,9 +12,10 @@ class _SplashLogo extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const LogoWidget(
-                  size: LogoSize.lg,
-                ).animate().fadeIn(duration: 600.ms).scale(begin: const Offset(0.85, 0.85), curve: Curves.easeOutBack),
+                const LogoWidget(size: LogoSize.lg)
+                    .animate()
+                    .fadeIn(duration: 600.ms)
+                    .scale(begin: const Offset(0.85, 0.85), curve: Curves.easeOutBack),
                 const SizedBox(height: AppSpacing.s12),
                 Text(
                   context.l10n.ultimateStrategy,

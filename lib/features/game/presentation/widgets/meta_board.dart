@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
-import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
-import 'package:suuuperxo/features/game/presentation/feedback/move_feedback.dart';
 import 'package:suuuperxo/features/game/domain/win_line.dart';
+import 'package:suuuperxo/features/game/presentation/feedback/move_feedback.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 

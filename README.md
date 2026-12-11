@@ -2,6 +2,13 @@
 
 SuuuperXO is an Ultimate Tic-Tac-Toe game for Flutter.
 
+## Start here
+
+- [docs/how-it-works.html](docs/how-it-works.html): illustrated guide to the game, app and server. Open it in a browser.
+- [docs/architecture.md](docs/architecture.md): structure, data flow, import rules and decisions.
+- [docs/roadmap.md](docs/roadmap.md): status and backlog.
+- [AGENTS.md](AGENTS.md): rules for coding agents, also a good summary for people.
+
 ## Environments
 
 The app has `dev`, `staging` and `prod` flavors, so every `flutter run` and `flutter build` needs `--flavor`. See [docs/environments.md](docs/environments.md) for builds, signing and TestFlight/Play distribution, and [docs/roadmap.md](docs/roadmap.md) for status and backlog.
@@ -11,17 +18,11 @@ The app has `dev`, `staging` and `prod` flavors, so every `flutter run` and `flu
 Use Flutter 3.50.2 (see `.fvmrc`) and Node.js 22 to match CI. From the repository root, run:
 
 ```sh
-flutter pub get --enforce-lockfile
-flutter gen-l10n
-dart run tool/check_ui.dart
-flutter analyze --no-pub --fatal-infos
-flutter test --no-pub
-npm --prefix functions ci
-npm --prefix functions run lint
-npm --prefix functions test
+tool/check.sh          # formatting, architecture, UI conventions, analyzer, tests, functions
+tool/check.sh --fix    # apply lint fixes and formatting first
 ```
 
-GitHub Actions runs these checks for pull requests and pushes to `main`.
+GitHub Actions runs the same script, plus the emulator tests below, for pull requests and pushes to `main`, `staging` and `dev`.
 The Dart and TypeScript rules suites share fixtures in `test/fixtures/`.
 
 ## Flutter UI conventions

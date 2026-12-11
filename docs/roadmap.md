@@ -41,7 +41,13 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Bot opponents (Easy → Impossible, MCTS on a background isolate)
 - ✅ Game feel v1: placement spring, capture animation, state-driven haptics (local, bot, online), reduced motion
 - ✅ Game feel v2: winning-line animation on small and macro boards (local, bot, online), result held until the line is seen. ⬜ Free-move explanation, sound
-- ⬜ Onboarding/tutorial on the real board
+- ✅ Interactive tutorial: Ola guides three real moves on a live board
+
+## Engineering foundation
+
+- ✅ Agent rules (`AGENTS.md`, `functions/AGENTS.md`), [architecture](architecture.md) and [illustrated guide](how-it-works.html) (2026-12-11)
+- ✅ Import boundaries, formatting and stricter lints enforced by `tool/check.sh`, locally and in CI
+- ⬜ Clear the 17 known boundary exceptions (see "Known structural debt" in architecture.md)
 
 ## Phase 2: monetization and social launch
 
@@ -50,6 +56,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
 - ⬜ HTTPS invite links (needs a domain)
 - ⬜ Production Firebase project
+- ⛔ **Release blocker: keep the privacy promises.** Delete rooms, invites and command receipts within seven days of a room closing; build and test online identity and history deletion (30 days from verification); link it from Settings. None of this exists yet, and the privacy page is already published.
 
 ## Phase 3+
 
@@ -63,3 +70,4 @@ Ranked Elo and matchmaking, daily puzzles (verified with exact search), XP and a
 | Ranked, puzzles | First release is friends-only (local, bot, private rooms). Ranked/puzzles stay Phase 3 |
 | Turn timer | Keep Speed (15 s per turn). Blitz (bank + increment) is a separate Phase 3 mode |
 | Banners | None at launch |
+| Backend (2026-12-11) | Stay on Firebase; no custom VPS backend |

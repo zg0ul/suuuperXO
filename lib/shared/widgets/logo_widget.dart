@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 enum LogoSize { sm, md, lg }

@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
@@ -51,7 +51,12 @@ class PlayTogetherScreen extends HookConsumerWidget {
         final client = await ref.read(roomClientProvider.future);
         if (context.mounted) await action(client);
       } catch (error, stackTrace) {
-        if (kDebugMode) debugPrintStack(label: error is RoomFailure ? error.code : error.runtimeType.toString(), stackTrace: stackTrace);
+        if (kDebugMode) {
+          debugPrintStack(
+            label: error is RoomFailure ? error.code : error.runtimeType.toString(),
+            stackTrace: stackTrace,
+          );
+        }
         if (context.mounted) {
           if (ref.read(roomClientProvider).hasError) ref.invalidate(roomClientProvider);
           final reason = RoomError.from(error);

@@ -1,5 +1,9 @@
 # Engineering lessons
 
+## Store declarations and release scope
+
+- Base store guidance and website policy drafts on the intended submission scope the user describes, not only today's implementation. Distinguish launch features from later plans, and confirm unknown practices rather than inventing them.
+
 ## Flutter UI conventions
 
 - Agree on widget file ownership, localization, and design tokens before adding screens. A clean analyzer run alone does not enforce project-specific UI conventions.

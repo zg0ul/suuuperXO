@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/data/firebase_results_source.dart';
 import 'package:suuuperxo/features/stats/application/online_results_sync.dart';
