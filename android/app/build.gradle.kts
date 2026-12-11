@@ -53,8 +53,8 @@ android {
             dimension = "environment"
             manifestPlaceholders["appName"] = "suuuperXO"
             manifestPlaceholders["joinPathPrefix"] = "/join/"
-            // Test App ID until a real AdMob account exists; Dart requests no ads in prod meanwhile.
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            // suuuperXO's AdMob app. Only prod release builds request its real ad units (AdConfig).
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-5540822569369217~1690054714"
         }
     }
 

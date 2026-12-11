@@ -32,26 +32,30 @@ class _DeleteDataRow extends HookConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     }
 
-    return InkWell(
-      onTap: busy.value ? null : delete,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.deleteOnlineData,
-                style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w600, color: AppTheme.pink),
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
+        onTap: busy.value ? null : delete,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.s14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.deleteOnlineData,
+                  style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w600, color: AppTheme.pink),
+                ),
               ),
-            ),
-            if (busy.value)
-              const SizedBox.square(
-                dimension: AppSpacing.s20,
-                child: CircularProgressIndicator(strokeWidth: AppSpacing.s2, color: AppTheme.muted),
-              )
-            else
-              const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
-          ],
+              if (busy.value)
+                const SizedBox.square(
+                  dimension: AppSpacing.s20,
+                  child: CircularProgressIndicator(strokeWidth: AppSpacing.s2, color: AppTheme.muted),
+                )
+              else
+                const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
+            ],
+          ),
         ),
       ),
     );
