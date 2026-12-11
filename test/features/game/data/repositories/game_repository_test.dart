@@ -2,10 +2,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
-import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 
 void main() {
   late GameRepository repository;
@@ -945,10 +945,7 @@ void main() {
       test('returns tied when all boards are tied', () {
         // Arrange
         final state = GameState.initial().copyWith(
-          boards: List.generate(
-            9,
-            (_) => BoardState.initial().copyWith(status: BoardStatus.tied),
-          ),
+          boards: List.generate(9, (_) => BoardState.initial().copyWith(status: BoardStatus.tied)),
         );
 
         // Act
@@ -1196,7 +1193,7 @@ void main() {
 
         // Act & Assert
         for (int cellIndex = 0; cellIndex < 9; cellIndex++) {
-            final result = repository.makeMove(state, 0, cellIndex);
+          final result = repository.makeMove(state, 0, cellIndex);
           expect(result.nextBoardIndex, cellIndex);
         }
       });
@@ -1470,9 +1467,7 @@ void main() {
 
       test('handles move when nextBoardIndex constraint exists', () {
         // Arrange
-        final state = GameState.initial().copyWith(
-          nextBoardIndex: 3,
-        );
+        final state = GameState.initial().copyWith(nextBoardIndex: 3);
 
         // Act - Play in the required board
         final result = repository.makeMove(state, 3, 7);

@@ -1,9 +1,8 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
-
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'game_repository.g.dart';
 

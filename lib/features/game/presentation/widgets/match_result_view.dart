@@ -83,11 +83,7 @@ class MatchResultView extends StatelessWidget {
                   Text(
                     subline,
                     textAlign: TextAlign.center,
-                    style: AppTypography.style(
-                      AppTypography.bodyLarge,
-                      weight: FontWeight.w500,
-                      color: AppTheme.muted,
-                    ),
+                    style: AppTypography.style(AppTypography.bodyLarge, weight: FontWeight.w500, color: AppTheme.muted),
                   ),
                   Expanded(
                     child: Center(
@@ -101,7 +97,15 @@ class MatchResultView extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 spacing: AppSpacing.s16,
-                                children: [for (final m in [left, right]) CharacterView(characterId: m.characterId, state: m.state, size: m.size, side: m.side)],
+                                children: [
+                                  for (final m in [left, right])
+                                    CharacterView(
+                                      characterId: m.characterId,
+                                      state: m.state,
+                                      size: m.size,
+                                      side: m.side,
+                                    ),
+                                ],
                               ),
                               if (bubble case final text?) ...[
                                 const SizedBox(height: AppSpacing.s16),

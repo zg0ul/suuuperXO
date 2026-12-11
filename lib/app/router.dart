@@ -1,24 +1,24 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/app/nav_shell.dart';
-import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/play_together_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
-import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
-import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/stats/presentation/screens/stats_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/splash',

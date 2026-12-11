@@ -7,8 +7,8 @@ import 'package:flutter/services.dart' show appFlavor;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/core/telemetry/firebase_bootstrap.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
-import 'package:suuuperxo/firebase_options.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
+import 'package:suuuperxo/firebase_options.dart';
 
 class FirebaseRoomClient implements RoomClient {
   FirebaseRoomClient._({

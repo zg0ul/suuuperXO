@@ -7,8 +7,11 @@ Future<void>? _init;
 /// into a duplicate-app error.
 Future<void> ensureFirebaseInitialized(FirebaseOptions options) {
   if (Firebase.apps.isNotEmpty) return Future.value();
-  return _init ??= Firebase.initializeApp(options: options).then((_) {}, onError: (Object e, StackTrace s) {
-    _init = null; // allow a retry after a failed init
-    Error.throwWithStackTrace(e, s);
-  });
+  return _init ??= Firebase.initializeApp(options: options).then(
+    (_) {},
+    onError: (Object e, StackTrace s) {
+      _init = null; // allow a retry after a failed init
+      Error.throwWithStackTrace(e, s);
+    },
+  );
 }
