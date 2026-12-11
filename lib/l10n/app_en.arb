@@ -1,0 +1,506 @@
+{
+  "@@locale": "en",
+  "appTitle": "SuuuperXO",
+  "countValue": "{count}",
+  "@countValue": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "winPercentage": "{percentage}%",
+  "@winPercentage": {
+    "placeholders": {
+      "percentage": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "routeNotFound": "Route not found: {route}",
+  "@routeNotFound": {
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultDark": "Default Dark",
+  "arcticWhite": "Arctic White",
+  "forest": "Forest",
+  "neonArcade": "Neon Arcade",
+  "settings": "Settings",
+  "gameplay": "GAMEPLAY",
+  "roundedBoardStyle": "Rounded board style",
+  "playerOne": "Player One",
+  "appIcon": "APP ICON",
+  "appIconZoom": "Zoom",
+  "appIconPop": "Pop",
+  "appIconBoard": "Board",
+  "appIconRestartHint": "The app restarts when you change its icon.",
+  "appIconChangeFailed": "The icon could not be changed. Try again.",
+  "privacy": "PRIVACY",
+  "adPrivacyChoices": "Ad privacy choices",
+  "deleteOnlineData": "Delete online data",
+  "deleteOnlineDataTitle": "Delete your online data?",
+  "deleteOnlineDataMessage": "This deletes your online player ID, your online match history and any rooms you are in. Friends keep their results without your ID. Games and stats on this phone stay.",
+  "deleteOnlineDataConfirm": "Delete",
+  "onlineDataDeleted": "Your online data is deleted.",
+  "noOnlineData": "This phone has no online data to delete.",
+  "onlineDataDeleteFailed": "Your online data could not be deleted. Check your connection and try again.",
+  "about": "ABOUT",
+  "version": "Version",
+  "prototypeVersion": "1.0.0",
+  "classic": "Classic",
+  "speed": "Speed",
+  "wild": "Wild",
+  "tournament": "Tournament",
+  "ultimateStrategyTag": "ULTIMATE STRATEGY",
+  "playVsBot": "Play vs Bot",
+  "practiceYourStrategy": "Practice your strategy",
+  "classicDescription": "No time limits. Pure strategy.",
+  "speedDescription": "15 seconds per turn. Think fast.",
+  "selectMode": "Select Mode",
+  "midnightSakura": "Midnight Sakura",
+  "obsidianGold": "Obsidian Gold",
+  "equipped": "Equipped",
+  "comingSoon": "Coming soon",
+  "locker": "Locker",
+  "lockerTabCharacters": "Characters",
+  "lockerTabSymbols": "Symbols",
+  "lockerTabBoards": "Boards",
+  "lockerTabEffects": "Effects",
+  "lockerStageBubble": "Ooh, shiny!",
+  "lockerStatusOwned": "Owned",
+  "lockerStatusLocked": "Locked",
+  "lockerRarityRare": "Rare",
+  "lockerRarityEpic": "Epic",
+  "lockerRarityLegendary": "Legendary",
+  "lockerKindCharacter": "character",
+  "lockerKindSymbol": "symbol style",
+  "lockerKindBoard": "board theme",
+  "lockerKindEffect": "placement effect",
+  "lockerItemSemantics": "{name} {kind}, {status}",
+  "@lockerItemSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "lockerUnlockNext": "Unlock next",
+  "lockerUnlockMatches": "{count, plural, one{Complete 1 match} other{Complete {count} matches}}",
+  "@lockerUnlockMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lockerProgressMatches": "{current} / {target, plural, one{1 match} other{{target} matches}}",
+  "@lockerProgressMatches": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "target": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "lockerUnlockUnavailable": "Not available yet",
+  "lockerBack": "Back",
+  "lockerMiniBoard": "Mini board",
+  "lockerFullBoard": "Full board",
+  "lockerTapHint": "Tap a cell to try it",
+  "lockerReset": "Reset",
+  "lockerPlaysX": "Plays X",
+  "lockerPlaysO": "Plays O",
+  "lockerEquip": "Equip",
+  "lockerPreviewOnly": "Preview only until you unlock it.",
+  "lockerDescriptionCharacter": "A buddy who reacts to every move. Cosmetic only.",
+  "lockerDescriptionSymbol": "Changes how X and O are drawn. Works with every board theme. Cosmetic only.",
+  "lockerDescriptionBoard": "Recolors the whole board and its marks. Cosmetic only.",
+  "lockerDescriptionEffect": "How a mark lands when you place it. Cosmetic only.",
+  "lockerAdsRemoved": "Ads removed, thanks!",
+  "lockerRemoveAdsSoon": "Remove ads — coming soon",
+  "cosmeticExo": "Exo",
+  "cosmeticOla": "Ola",
+  "cosmeticBloo": "Bloo",
+  "symbolNeon": "Neon",
+  "symbolChunky": "Chunky",
+  "symbolDoodle": "Doodle",
+  "symbolPixel": "Pixel",
+  "placePop": "Pop",
+  "placeStamp": "Stamp",
+  "victoryConfetti": "Confetti",
+  "victoryMascotDance": "Mascot Dance",
+  "haptics": "Haptics",
+  "you": "You",
+  "undo": "Undo",
+  "turnYours": "Your turn!",
+  "turnThinking": "Thinking…",
+  "turnUpNext": "Up next",
+  "resultYouWon": "You won!",
+  "resultGiantSlayer": "Giant slayer!",
+  "resultFlawless": "Flawless!",
+  "resultSpeedrun": "Speedrun!",
+  "resultPhotoFinish": "Photo finish!",
+  "resultTimesUp": "Time's up!",
+  "resultSoClose": "So close!",
+  "resultToughOne": "Tough one.",
+  "resultLost": "Good game!",
+  "resultStalemate": "Stalemate!",
+  "resultWonSubline": "{player} won in {moves, plural, one{1 move} other{{moves} moves}} · Boards {winnerBoards} to {loserBoards}",
+  "@resultWonSubline": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "winnerBoards": {
+        "type": "int"
+      },
+      "loserBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultTimeoutSubline": "Out of time after {moves, plural, one{1 move} other{{moves} moves}} · Boards {winnerBoards} to {loserBoards}",
+  "@resultTimeoutSubline": {
+    "placeholders": {
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "winnerBoards": {
+        "type": "int"
+      },
+      "loserBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultDrawSubline": "Drawn after {moves, plural, one{1 move} other{{moves} moves}} · Boards {firstBoards} to {secondBoards}",
+  "@resultDrawSubline": {
+    "placeholders": {
+      "moves": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "firstBoards": {
+        "type": "int"
+      },
+      "secondBoards": {
+        "type": "int"
+      }
+    }
+  },
+  "resultRematchBubble": "Rematch?",
+  "characterExo": "Exo",
+  "characterOla": "Ola",
+  "characterBloo": "Bloo",
+  "characterStateIdle": "idle",
+  "characterStateThinking": "thinking",
+  "characterStateSurprised": "surprised",
+  "characterStateHappy": "happy",
+  "characterStateVictory": "celebrating",
+  "characterStateDefeat": "defeated",
+  "characterSemantics": "{name}, {state}",
+  "@characterSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "playerNumber": "Player {player}",
+  "@playerNumber": {
+    "placeholders": {
+      "player": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "difficulty": "DIFFICULTY",
+  "easy": "Easy",
+  "medium": "Medium",
+  "hard": "Hard",
+  "impossible": "Impossible",
+  "bot": "Bot",
+  "playerSetup": "Player Setup",
+  "startGame": "Start game",
+  "matchTurn": "Turn {turn}",
+  "@matchTurn": {
+    "placeholders": {
+      "turn": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "freeMoveHint": "Free move: play in any open board",
+  "roomMarkChanged": "You're {mark} this time",
+  "@roomMarkChanged": {
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "timeUpWon": "Time's up: {player} wins",
+  "@timeUpWon": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "undoMove": "↩ Undo",
+  "menu": "Menu",
+  "restart": "Restart",
+  "quitToMenu": "Quit to Menu",
+  "matchDraw": "It's a draw!",
+  "matchWon": "{player} wins!",
+  "@matchWon": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "matchDuration": "{turns, plural, one{in 1 turn} other{in {turns} turns}}",
+  "@matchDuration": {
+    "placeholders": {
+      "turns": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "boards": "Boards",
+  "playAgain": "Play Again",
+  "mainMenu": "Main Menu",
+  "botHard": "Bot (Hard)",
+  "botMedium": "Bot (Medium)",
+  "botImpossible": "Bot (Impossible)",
+  "stats": "Stats",
+  "noGamesYet": "No games yet",
+  "noGamesYetBody": "Finish a game against the bot or a friend to see your stats here.",
+  "onlineFriend": "Online · Friend",
+  "draws": "Draws",
+  "botEasy": "Bot (Easy)",
+  "gamesPlayed": "Games Played",
+  "wins": "Wins",
+  "losses": "Losses",
+  "recentMatches": "Recent Matches",
+  "matchDetails": "{turns, plural, one{1 turn} other{{turns} turns}} · {date}",
+  "@matchDetails": {
+    "placeholders": {
+      "turns": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ultimateStrategy": "Ultimate Strategy",
+  "tutorialStep1Title": "Win small boards",
+  "tutorialStep1Prompt": "Get three in a row to win a small board. You already have two X's, so try finishing the row!",
+  "tutorialStep1Nudge": "Close! Look at the middle row and finish it.",
+  "tutorialStep1Won": "That board is yours! Now for the twist.",
+  "tutorialStep2Title": "Your move sends me",
+  "tutorialStep2Prompt": "The cell you pick sends me to the matching board. Tap any cell in the glowing board.",
+  "tutorialStep2Nudge": "Not that one for now. Pick any other cell in the glowing board.",
+  "tutorialStep2Thinking": "You played the {position} cell, so I have to play in the {position} board. Let me think...",
+  "@tutorialStep2Thinking": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialStep3Title": "Your turn, follow the rule",
+  "tutorialStep3Prompt": "I played the {position} cell, so you go to the {position} board. Pick any cell there.",
+  "@tutorialStep3Prompt": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialFinishTitle": "Now win the game",
+  "tutorialFinishPrompt": "Win three small boards in a row to win the game!",
+  "tutorialFreeMove": "Free move: if you're sent to a finished board, play anywhere.",
+  "tutorialPosition": "{index, select, 0{top left} 1{top} 2{top right} 3{left} 4{center} 5{right} 6{bottom left} 7{bottom} 8{bottom right} other{}}",
+  "@tutorialPosition": {
+    "placeholders": {
+      "index": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialProgressSemantics": "Step {current} of {total}",
+  "@tutorialProgressSemantics": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skip": "Skip",
+  "tutorialNext": "Next",
+  "tutorialLetsPlay": "Let's play!",
+  "home": "Home",
+  "play": "Play",
+  "logoWordmark": "Suuuper",
+  "playTogether": "Play Together",
+  "playTogetherDescription": "Invite a friend or share this device",
+  "hostRoom": "Create Room",
+  "joinRoom": "Join Room",
+  "sameDevice": "Same Device",
+  "resumeRoom": "Resume Room",
+  "noRoomToResume": "There’s no room to resume.",
+  "roomCode": "Room Code",
+  "roomUntimed": "Classic · No turn limit",
+  "roomTimed": "Speed · {seconds} seconds per turn",
+  "@roomTimed": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "roomGuestReady": "Your friend joined",
+  "roomWaitingForHost": "Waiting for the host to start",
+  "roomStart": "Start Match",
+  "roomUnavailable": "Private rooms are unavailable right now. Try again.",
+  "roomInvalidCode": "Check the room code and try again.",
+  "roomExpired": "This room code has expired. Ask your friend for a new code.",
+  "roomFull": "This room already has two players.",
+  "roomForbidden": "This room is unavailable to your guest session.",
+  "roomRateLimited": "Too many attempts. Try again shortly.",
+  "roomOutOfDate": "The match changed. Checking for the latest board.",
+  "roomUnexpected": "Couldn’t complete that action. Try again.",
+  "roomReconnect": "Reconnect",
+  "roomCheckingConnection": "Connecting to the room…",
+  "roomReconnecting": "Reconnecting…",
+  "roomSending": "Waiting for confirmation…",
+  "roomRetry": "Retry",
+  "roomTurnYou": "Your turn",
+  "roomTurnOpponent": "Your friend’s turn",
+  "roomResign": "Resign",
+  "roomConfirmResign": "Resign this match?",
+  "roomResignMessage": "Your friend will win the match.",
+  "cancel": "Cancel",
+  "roomLeave": "Leave Room",
+  "roomClosed": "The room is closed.",
+  "roomExpiredMatch": "This match expired.",
+  "roomRematch": "Rematch",
+  "roomRematchWaiting": "Waiting for your friend to accept…",
+  "roomFriendWantsRematch": "Your friend wants a rematch.",
+  "roomResumeUnavailable": "You can play now, but this room couldn’t be saved for later.",
+  "boardCellSemantics": "Board {board}, cell {cell}, {mark, select, playerOne{X} playerTwo{O} other{empty}}",
+  "@boardCellSemantics": {
+    "placeholders": {
+      "board": {
+        "type": "int"
+      },
+      "cell": {
+        "type": "int"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "boardWonSemantics": "Board {board}, won by {mark, select, playerOne{X} other{O}}",
+  "@boardWonSemantics": {
+    "placeholders": {
+      "board": {
+        "type": "int"
+      },
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
+  "boardTiedSemantics": "Board {board}, tied",
+  "@boardTiedSemantics": {
+    "placeholders": {
+      "board": {
+        "type": "int"
+      }
+    }
+  },
+  "heroBubble": "Ready to play?",
+  "withAFriend": "With a friend",
+  "passAndPlay": "Pass & play",
+  "resultWin": "Win",
+  "resultLoss": "Loss",
+  "resultDraw": "Draw",
+  "winRate": "Win rate",
+  "sideX": "X",
+  "sideO": "O",
+  "playerIndicatorLabel": "{name}, playing {side}, {status}",
+  "@playerIndicatorLabel": {
+    "placeholders": {"name": {"type": "String"}, "side": {"type": "String"}, "status": {"type": "String"}}
+  },
+  "playFriendSubtitle": "Send a link. They tap it. You play.",
+  "turnTimer": "Turn timer",
+  "turnTimerNone": "No limit",
+  "turnTimerSeconds": "{seconds}s",
+  "@turnTimerSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "createRoomHint": "Create a room, then share the invite.",
+  "haveInvite": "Got an invite?",
+  "inviteCodeHint": "Code or link",
+  "joinTitle": "You’re invited!",
+  "joinBubble": "Come play with us!",
+  "joinFailedTitle": "Can’t join",
+  "joinChecking": "Checking your invite…",
+  "joinGame": "Join Game",
+  "joinJoining": "Joining…",
+  "joinEnterCode": "Enter a Code",
+  "joinOwnInvite": "This is your own invite. Send it to a friend instead.",
+  "joinBackToRoom": "Back to My Room",
+  "inviteFriend": "Invite Friend",
+  "copyInviteLink": "Copy Link",
+  "inviteLinkCopied": "Invite link copied",
+  "inviteMessage": "Play suuuperXO with me! {link}\n\nOr enter this code in the app: {code}",
+  "@inviteMessage": {"placeholders": {"link": {"type": "String"}, "code": {"type": "String"}}},
+  "friend": "Friend",
+  "lobbyTitle": "Your room",
+  "seatReady": "Ready",
+  "seatEmpty": "Not here yet",
+  "lobbyTip": "The cell you pick decides your friend’s next board!",
+  "backToHome": "Back to Home",
+  "roomFriendLeft": "Your friend left the room.",
+  "roomFriendResigned": "Your friend resigned.",
+  "roomYouResigned": "You resigned.",
+  "roomExpiredDetail": "Nobody moved for 24 hours.",
+  "roomAcceptRematch": "Accept Rematch"
+}

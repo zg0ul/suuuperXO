@@ -1,0 +1,217 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/rooms/application/room_controller.dart';
+import 'package:suuuperxo/features/rooms/application/room_providers.dart';
+import 'package:suuuperxo/features/rooms/domain/room_client.dart';
+import 'package:suuuperxo/features/rooms/domain/room_models.dart';
+import 'package:suuuperxo/features/stats/data/match_history_store.dart';
+import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
+
+void main() {
+  late _RoomClient client;
+  late ProviderContainer container;
+  late RoomController controller;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    client = _RoomClient();
+    container = ProviderContainer(overrides: [roomClientProvider.overrideWith((ref) async => client)]);
+    await container.read(roomClientProvider.future);
+    // Keep the auto-dispose family alive for the whole test, as a mounted screen would.
+    container.listen(onlineRoomProvider('room'), (_, _) {});
+    controller = container.read(onlineRoomProvider('room').notifier);
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await client.rooms.close();
+  });
+
+  test('cached and older revisions cannot restore move input', () {
+    client.emit(5, fromCache: true);
+    expect(controller.view.canMove, isFalse);
+
+    client.emit(4);
+    expect(controller.view.snapshot?.revision, 5);
+    expect(controller.view.canMove, isFalse);
+
+    client.emit(5);
+    expect(controller.view.canMove, isTrue);
+  });
+
+  test('an ambiguous retry reuses its command ID and waits for the confirmed revision', () async {
+    client.emit(5);
+    await controller.move(0, 4);
+    expect(controller.view.canRetry, isTrue);
+    expect(controller.view.canMove, isFalse);
+
+    await controller.retry();
+    expect(client.commands, [client.commands.first, client.commands.first]);
+    expect(controller.view.canMove, isFalse);
+
+    client.emit(6);
+    expect(controller.view.canMove, isTrue);
+    expect(controller.view.canRetry, isFalse);
+  });
+
+  group('an unconfirmed move', () {
+    Player? owner() => controller.view.snapshot!.match!.game.boards[0].cells[4].owner;
+
+    test('is on the board before the server answers, and survives a re-sent old snapshot', () async {
+      client.emit(5);
+      client.reply = Completer();
+      final move = controller.move(0, 4);
+      expect(owner(), Player.playerOne);
+      expect(controller.view.snapshot!.match!.lastMove, (boardIdx: 0, cellIdx: 4));
+      expect(controller.view.movePending, isTrue);
+      expect(controller.view.canMove, isFalse);
+
+      client.emit(5);
+      expect(owner(), Player.playerOne);
+
+      client.reply!.complete(const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2));
+      await move;
+      expect(owner(), Player.playerOne);
+
+      // From here on only the server's board counts.
+      client.emit(6, version: 2);
+      expect(controller.view.movePending, isFalse);
+      expect(owner(), isNull);
+    });
+
+    test('is taken back when the server refuses it', () async {
+      client.emit(5);
+      client.reply = Completer()..completeError(const RoomFailure('illegal_move'));
+      await controller.move(0, 4);
+      expect(owner(), isNull);
+      expect(controller.view.movePending, isFalse);
+      expect(controller.view.error, RoomError.unexpected);
+      expect(controller.view.canMove, isTrue);
+    });
+
+    test('stays next to Retry when the reply is lost', () async {
+      client.emit(5);
+      await controller.move(0, 4);
+      expect(controller.view.canRetry, isTrue);
+      expect(owner(), Player.playerOne);
+    });
+
+    test('is never sent when the rules forbid it', () async {
+      client.emit(5);
+      await controller.move(0, 9);
+      expect(client.commands, isEmpty);
+      expect(controller.view.movePending, isFalse);
+    });
+  });
+
+  group('stats recording', () {
+    Future<List<stats.MatchSummary>> history() async {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return MatchHistoryStore().load();
+    }
+
+    test('records a finished match once per seat with the right outcome', () async {
+      for (final (uid, reason, winner, expected) in [
+        ('host', MatchEndReason.boardWin, Player.playerOne, stats.MatchOutcome.win),
+        ('guest', MatchEndReason.boardWin, Player.playerOne, stats.MatchOutcome.loss),
+        ('guest', MatchEndReason.resign, Player.playerTwo, stats.MatchOutcome.win),
+        ('host', MatchEndReason.timeout, Player.playerTwo, stats.MatchOutcome.loss),
+        ('guest', MatchEndReason.draw, null, stats.MatchOutcome.draw),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
+        client.seat = uid;
+        client.emit(
+          5,
+          outcome: MatchOutcome(reason: reason, winner: winner),
+        );
+        client.emit(
+          6,
+          outcome: MatchOutcome(reason: reason, winner: winner),
+        ); // re-emit
+        final saved = await history();
+        expect(saved.length, 1, reason: '$uid $reason');
+        expect(saved.single.outcome, expected, reason: '$uid $reason');
+        expect(saved.single.online, isTrue);
+      }
+    });
+
+    test('a rematch (new match id) adds a second entry; expired matches are skipped', () async {
+      const win = MatchOutcome(reason: MatchEndReason.boardWin, winner: Player.playerOne);
+      client.emit(5, outcome: win);
+      client.emit(6, outcome: win, matchId: 'match2');
+      client.emit(
+        7,
+        outcome: const MatchOutcome(reason: MatchEndReason.expired, winner: null),
+        matchId: 'match3',
+      );
+      expect((await history()).map((m) => m.matchId), ['match2', 'match']);
+    });
+  });
+}
+
+class _RoomClient implements RoomClient {
+  final rooms = StreamController<RoomUpdate>.broadcast(sync: true);
+  final commands = <String>[];
+
+  /// Answers the next move when set, so a test can look at the board while it waits.
+  Completer<RoomReceipt>? reply;
+  String seat = 'host';
+
+  @override
+  String get uid => seat;
+
+  @override
+  Stream<RoomUpdate> watchRoom(String roomId) => rooms.stream;
+
+  @override
+  Future<RoomReceipt> submitMove({
+    required String commandId,
+    required String roomId,
+    required String matchId,
+    required int expectedVersion,
+    required int board,
+    required int cell,
+  }) async {
+    commands.add(commandId);
+    if (reply case final reply?) return reply.future;
+    if (commands.length == 1) throw const RoomFailure('unavailable');
+    return const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2);
+  }
+
+  void emit(int revision, {bool fromCache = false, MatchOutcome? outcome, String matchId = 'match', int version = 1}) {
+    rooms.add(
+      RoomUpdate(
+        fromCache: fromCache,
+        snapshot: RoomSnapshot(
+          id: 'room',
+          revision: revision,
+          phase: outcome == null ? RoomPhase.playing : RoomPhase.finished,
+          hostUid: 'host',
+          guestUid: 'guest',
+          turnSeconds: null,
+          inviteCode: 'ABCDEFGH',
+          createdAtMs: 0,
+          rematchVotes: const [],
+          match: RoomMatch(
+            id: matchId,
+            version: version,
+            xUid: 'host',
+            oUid: 'guest',
+            deadlineMs: null,
+            outcome: outcome,
+            game: GameState.initial(),
+            lastMove: null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

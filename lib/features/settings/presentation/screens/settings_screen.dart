@@ -1,0 +1,83 @@
+import 'dart:async';
+
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_sticker.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/rooms/application/online_data_deletion.dart';
+import 'package:suuuperxo/features/settings/application/app_icon_controller.dart';
+import 'package:suuuperxo/features/settings/domain/app_icon.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
+import 'package:suuuperxo/shared/widgets/sticker_toggle.dart';
+
+part 'settings_screen_parts/ad_privacy_row.dart';
+part 'settings_screen_parts/app_icon_picker.dart';
+part 'settings_screen_parts/app_icon_tile.dart';
+part 'settings_screen_parts/delete_data_row.dart';
+part 'settings_screen_parts/delete_data_sheet.dart';
+part 'settings_screen_parts/info_row.dart';
+part 'settings_screen_parts/section.dart';
+part 'settings_screen_parts/toggle_row.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final settings = ref.watch(appSettingsProvider);
+    final appIcon = ref.watch(appIconProvider).value;
+    final adChoices = ref.watch(adPrivacyOptionsRequiredProvider).value ?? false;
+    final notifier = ref.read(appSettingsProvider.notifier);
+
+    return Scaffold(
+      backgroundColor: AppTheme.canvas,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s20),
+          children: [
+            Text(
+              l10n.settings,
+              style: AppTypography.style(AppTypography.headlineLarge, weight: FontWeight.w700, color: Colors.white),
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            _Section(
+              title: l10n.gameplay,
+              children: [
+                // ponytail: sound/music/hint toggles return when audio and hints exist.
+                _ToggleRow(label: l10n.haptics, value: settings.haptics, onChanged: (_) => notifier.toggleHaptics()),
+                _ToggleRow(
+                  label: l10n.roundedBoardStyle,
+                  value: settings.roundedBoards,
+                  onChanged: (_) => notifier.toggleRounded(),
+                ),
+              ],
+            ),
+            if (appIcon != null) ...[
+              const SizedBox(height: AppSpacing.s8),
+              _Section(
+                title: l10n.appIcon,
+                children: [_AppIconPicker(selected: appIcon)],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.s8),
+            _Section(title: l10n.privacy, children: [if (adChoices) const _AdPrivacyRow(), const _DeleteDataRow()]),
+            const SizedBox(height: AppSpacing.s8),
+            _Section(
+              title: l10n.about,
+              children: [_InfoRow(label: l10n.version, value: l10n.prototypeVersion)],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

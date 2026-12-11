@@ -1,0 +1,190 @@
+part of '../room_screen.dart';
+
+/// The same match layout as a local game: players on top, the board as the hero, one control row below.
+class _RoomMatchView extends HookWidget {
+  const _RoomMatchView({
+    super.key,
+    required this.room,
+    required this.match,
+    required this.uid,
+    required this.mine,
+    required this.theirs,
+    required this.state,
+    required this.markChanged,
+    required this.controller,
+    required this.onLeave,
+  });
+
+  final RoomSnapshot room;
+  final RoomMatch match;
+  final String uid;
+
+  /// The two mascots, as this phone shows them.
+  final String mine;
+  final String theirs;
+  final RoomViewState state;
+
+  /// A rematch handed this player the other letter.
+  final bool markChanged;
+  final RoomController controller;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final me = match.playerFor(uid);
+    final them = me == Player.playerOne ? Player.playerTwo : Player.playerOne;
+    final outcome = match.outcome;
+    final over = outcome != null;
+    // The board can be decided a moment before the server confirms the outcome.
+    final playing = !over && match.game.result == GameResult.inProgress;
+    final myTurn = playing && match.game.currentPlayer == me;
+    final theirTurn = playing && !myTurn;
+    final moves = movesPlayed(match.game);
+    final showResult = useState(false);
+    final announceMark = markChanged && playing && !hasMarks(match.game, me);
+
+    // The winning line draws and is read before the result covers it.
+    useEffect(() {
+      if (!over) return null;
+      final hold = outcome.reason == MatchEndReason.boardWin ? winLineHold : drawHold;
+      final timer = Timer(hold, () => showResult.value = true);
+      return timer.cancel;
+    }, [over]);
+
+    return Stack(
+      children: [
+        SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.none),
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  liveRegion: true,
+                  label: !playing ? null : (myTurn ? l10n.roomTurnYou : l10n.roomTurnOpponent),
+                  child: Row(
+                    spacing: AppSpacing.s8,
+                    children: [
+                      // You stay on the left even after a rematch swaps the marks.
+                      Expanded(
+                        child: PlayerIndicator(
+                          name: l10n.you,
+                          characterId: mine,
+                          characterState: CharacterState.idle,
+                          side: me,
+                          active: myTurn,
+                          status: myTurn ? l10n.turnYours : l10n.turnUpNext,
+                        ),
+                      ),
+                      if (state.remainingSeconds case final seconds? when playing)
+                        SpeedTimer(timer: seconds)
+                      else
+                        Text(
+                          l10n.matchTurn(playing ? moves + 1 : moves),
+                          style: AppTypography.style(
+                            AppTypography.label,
+                            weight: FontWeight.w600,
+                            color: AppTheme.muted,
+                          ),
+                        ),
+                      Expanded(
+                        child: PlayerIndicator(
+                          name: l10n.friend,
+                          characterId: theirs,
+                          characterState: theirTurn ? CharacterState.thinking : CharacterState.idle,
+                          side: them,
+                          active: theirTurn,
+                          status: theirTurn ? l10n.turnThinking : l10n.turnUpNext,
+                          trailing: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _ConnectionStrip(
+                state: state,
+                controller: controller,
+                idle: announceMark
+                    ? Semantics(
+                        liveRegion: true,
+                        child: SpeechBubble(
+                          text: l10n.roomMarkChanged(me == Player.playerOne ? l10n.sideX : l10n.sideO),
+                        ),
+                      )
+                    : myTurn && isFreeMove(match.game)
+                    ? SpeechBubble(text: l10n.freeMoveHint)
+                    : null,
+              ),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppSpacing.s8),
+                      child: MetaBoardWidget(
+                        game: match.game,
+                        lastMove: match.lastMove,
+                        onMove: state.canMove ? (board, cell) => unawaited(controller.move(board, cell)) : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+                child: StickerButton(
+                  label: l10n.menu,
+                  onPressed: over ? null : () => unawaited(_openMenu(context)),
+                  variant: StickerVariant.accent,
+                  size: StickerSize.medium,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (over && showResult.value)
+          // The takeover covers the board: screen readers must not reach the cells underneath.
+          Positioned.fill(
+            child: BlockSemantics(
+              child: Semantics(
+                scopesRoute: true,
+                explicitChildNodes: true,
+                child: _RoomResult(
+                  room: room,
+                  match: match,
+                  outcome: outcome,
+                  uid: uid,
+                  mine: mine,
+                  theirs: theirs,
+                  state: state,
+                  controller: controller,
+                  onLeave: onLeave,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openMenu(BuildContext context) async {
+    final choice = await showModalBottomSheet<_RoomMenuChoice>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => const _RoomMenu(),
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case _RoomMenuChoice.home:
+        context.go('/home');
+      case _RoomMenuChoice.resign:
+        await controller.resign();
+      case null:
+        break;
+    }
+  }
+}

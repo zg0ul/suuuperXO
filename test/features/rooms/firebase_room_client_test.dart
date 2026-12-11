@@ -1,0 +1,38 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:suuuperxo/features/rooms/data/firebase_room_client.dart';
+import 'package:suuuperxo/features/rooms/domain/room_client.dart';
+
+void main() {
+  test('each flavor connects to its own registered project and app', () {
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final (platform, prodAppId) in [
+      (TargetPlatform.android, '1:211187181566:android:f49005ab97deef5ce7c2af'),
+      (TargetPlatform.iOS, '1:211187181566:ios:5153b5ef4224ba4fe7c2af'),
+    ]) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(FirebaseRoomClient.cloudOptionsFor('dev').projectId, 'suuuperxo-dev');
+      expect(FirebaseRoomClient.cloudOptionsFor('staging').projectId, 'suuuperxo-dev');
+      final prod = FirebaseRoomClient.cloudOptionsFor('prod');
+      expect(prod.projectId, 'suuuperxo');
+      expect(prod.appId, prodAppId);
+    }
+  });
+
+  test('unknown and unflavored builds refuse to connect instead of falling back to dev', () {
+    expect(() => FirebaseRoomClient.cloudOptionsFor(null), throwsStateError);
+    expect(() => FirebaseRoomClient.cloudOptionsFor('other'), throwsStateError);
+  });
+
+  test('a watched room the rules no longer let you read is reported as gone', () {
+    // Rules deny reads of a deleted room, because they check its members.
+    Object code(Object error) => switch (FirebaseRoomClient.watchFailure(error)) {
+      RoomFailure(:final code) => code,
+      final other => other,
+    };
+    expect(code(FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied')), 'room_gone');
+    expect(code(FirebaseException(plugin: 'cloud_firestore', code: 'unavailable')), 'unavailable');
+    expect(code(const RoomFailure('room_gone')), 'room_gone');
+  });
+}

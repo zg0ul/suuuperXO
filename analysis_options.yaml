@@ -16,9 +16,12 @@ analyzer:
     - "**/generated_plugin_registrant.dart"
     - "android/**"
     - "ios/Flutter/**"
-  strong-mode:
-    implicit-casts: false
-    implicit-dynamic: false
+    - build/**
+    - ios/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   errors:
     # Treat missing required parameters as errors
     missing_required_param: error
@@ -32,7 +35,7 @@ analyzer:
 linter:
   rules:
     # FORMATTING & STYLE
-    prefer_single_quotes: false              # Use single quotes for strings
+    prefer_single_quotes: true
     require_trailing_commas: true           # Always require trailing commas
     curly_braces_in_flow_control_structures: true
     sort_pub_dependencies: false
@@ -73,12 +76,30 @@ linter:
     prefer_spread_collections: true        # Use spread operator
     
     # ASYNC PROGRAMMING
-    unawaited_futures: true                 # Flag unawaited async calls
+    discarded_futures: true
+    unawaited_futures: true
     
     # FLUTTER SPECIFIC
     use_build_context_synchronously: true   # Avoid using BuildContext across async gaps
 
     close_sinks: true
+
+    # TYPE & ERROR SAFETY
+    always_declare_return_types: true
+    type_annotate_public_apis: true
+    avoid_dynamic_calls: true               # Wire data must be parsed into types first
+    only_throw_errors: true
+    avoid_catching_errors: true             # Errors are bugs; catch Exceptions
+    avoid_void_async: true                  # Return Future<void> so callers can await failures
+    parameter_assignments: true
+    avoid_unused_constructor_parameters: true
+    literal_only_boolean_expressions: true
+    missing_whitespace_between_adjacent_strings: true
+    no_adjacent_strings_in_list: true
+
+    # CONSISTENT ORDER
+    directives_ordering: true
+    sort_child_properties_last: true
 
 
 # Formatter configuration

@@ -1,21 +1,47 @@
-import 'package:flutter/material.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
+import 'dart:async';
 
-void main() {
-  runApp(const ProviderScope(child: MyApp()));
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/router.dart';
+import 'package:suuuperxo/core/legal/font_licenses.dart';
+import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/l10n/l10n.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Space Grotesk / JetBrains Mono (older screens) are bundled in assets/google_fonts; nothing is fetched at runtime.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  registerFontLicenses();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light),
+  );
+  final prefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  // Not awaited: Firebase/Crashlytics setup must never delay the first frame or offline play.
+  unawaited(initTelemetry());
+  // Not awaited: consent + SDK init must never delay the first frame.
+  unawaited(container.read(interstitialControllerProvider).init());
+  runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class SuuuperXOApp extends StatelessWidget {
+  const SuuuperXOApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SuuuperXO',
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.green)),
-      home: const GameScreen(),
+    return MaterialApp.router(
+      onGenerateTitle: (context) => context.l10n.appTitle,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.theme,
+      routerConfig: appRouter,
     );
   }
 }

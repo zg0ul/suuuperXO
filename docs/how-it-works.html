@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How suuuperXO works</title>
+<style>
+:root{color-scheme:light dark;--fg:var(--foreground,light-dark(#1a1d3a,#eceefb));--mut:var(--muted-foreground,light-dark(#5b6080,#aab0d6));--ln:var(--border,light-dark(#cfd3e6,#3a4070));--bx:var(--card,light-dark(#fff,#232750));--hot:light-dark(#007d66,#00d4aa);--o:light-dark(#c42d66,#ff6b9d);--bad:light-dark(#c22f2f,#ff8080)}
+body{margin:0 auto;max-width:728px;color:var(--fg);font:16px/1.55 var(--font-sans,system-ui,sans-serif)}
+section{margin:0 0 44px}h1{font-size:28px;line-height:1.2;margin:8px 0}h2{font-size:20px;line-height:1.3;margin:0 0 6px}p{margin:0 0 14px;max-width:66ch}
+figure{margin:0}.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:600px;height:auto}figcaption{margin-top:12px;font-size:15px;color:var(--mut);max-width:66ch}figcaption b{color:var(--fg)}
+text{fill:currentColor;font-size:13px;font-family:inherit}text.b{font-weight:650;font-size:14px}text.s{fill:var(--mut);font-size:12.5px}text.z{fill:var(--mut);font-size:12px;font-weight:600}
+.box{fill:var(--bx);stroke:var(--ln);stroke-width:1.5}.box.hot,.box.ok{stroke:var(--hot);stroke-width:2.5}.box.bad{stroke:var(--bad);stroke-width:2}.zone{fill:none;stroke:var(--ln);stroke-dasharray:5 5}
+.cell{fill:none;stroke:var(--ln)}.mark{font-weight:800;font-size:16px}.x{fill:var(--hot)}.o{fill:var(--o)}
+.line{fill:none;stroke:currentColor;stroke-width:1.5}.line.bad{stroke:var(--bad);stroke-dasharray:5 4}.head{fill:currentColor}.headr{fill:var(--bad)}.life{stroke:var(--ln);stroke-width:1.5;stroke-dasharray:3 5}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--mut);font-weight:600}.no{color:var(--bad);font-weight:600}code{font-family:var(--font-mono,ui-monospace,monospace);font-size:.9em}
+@media(max-width:480px){body{padding:0 4px}}</style></head><body>
+<section><h1>How suuuperXO works</h1><p>Six pictures and one table that explain the game, the app, the server and the rules that protect them. The precise version is in <code>docs/architecture.md</code>.</p></section>
+<section><h2>The rule that makes the game</h2>
+<p>Everything else in the code exists to apply this rule correctly and show it clearly.</p>
+<figure><div class="scroll"><svg viewBox="0 0 690 296" role="img" aria-label="The cell a player picks decides which small board the opponent must play in"><defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><marker id="a1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="headr"/></marker></defs>
+<text x="127" y="18" text-anchor="middle" class="b">1. X plays the top-right cell</text>
+<rect x="0" y="34" width="78" height="78" rx="8" class="box "/><rect x="6" y="40" width="20" height="20" rx="4" class="cell"/><rect x="29" y="40" width="20" height="20" rx="4" class="cell"/><rect x="52" y="40" width="20" height="20" rx="4" class="cell"/><rect x="6" y="63" width="20" height="20" rx="4" class="cell"/><rect x="29" y="63" width="20" height="20" rx="4" class="cell"/><rect x="52" y="63" width="20" height="20" rx="4" class="cell"/><rect x="6" y="86" width="20" height="20" rx="4" class="cell"/><rect x="29" y="86" width="20" height="20" rx="4" class="cell"/><rect x="52" y="86" width="20" height="20" rx="4" class="cell"/><rect x="86" y="34" width="78" height="78" rx="8" class="box "/><rect x="92" y="40" width="20" height="20" rx="4" class="cell"/><rect x="115" y="40" width="20" height="20" rx="4" class="cell"/><rect x="138" y="40" width="20" height="20" rx="4" class="cell"/><rect x="92" y="63" width="20" height="20" rx="4" class="cell"/><rect x="115" y="63" width="20" height="20" rx="4" class="cell"/><rect x="138" y="63" width="20" height="20" rx="4" class="cell"/><rect x="92" y="86" width="20" height="20" rx="4" class="cell"/><rect x="115" y="86" width="20" height="20" rx="4" class="cell"/><rect x="138" y="86" width="20" height="20" rx="4" class="cell"/><rect x="172" y="34" width="78" height="78" rx="8" class="box "/><rect x="178" y="40" width="20" height="20" rx="4" class="cell"/><rect x="201" y="40" width="20" height="20" rx="4" class="cell"/><rect x="224" y="40" width="20" height="20" rx="4" class="cell"/><rect x="178" y="63" width="20" height="20" rx="4" class="cell"/><rect x="201" y="63" width="20" height="20" rx="4" class="cell"/><rect x="224" y="63" width="20" height="20" rx="4" class="cell"/><rect x="178" y="86" width="20" height="20" rx="4" class="cell"/><rect x="201" y="86" width="20" height="20" rx="4" class="cell"/><rect x="224" y="86" width="20" height="20" rx="4" class="cell"/><rect x="0" y="120" width="78" height="78" rx="8" class="box "/><rect x="6" y="126" width="20" height="20" rx="4" class="cell"/><rect x="29" y="126" width="20" height="20" rx="4" class="cell"/><rect x="52" y="126" width="20" height="20" rx="4" class="cell"/><rect x="6" y="149" width="20" height="20" rx="4" class="cell"/><rect x="29" y="149" width="20" height="20" rx="4" class="cell"/><rect x="52" y="149" width="20" height="20" rx="4" class="cell"/><rect x="6" y="172" width="20" height="20" rx="4" class="cell"/><rect x="29" y="172" width="20" height="20" rx="4" class="cell"/><rect x="52" y="172" width="20" height="20" rx="4" class="cell"/><rect x="86" y="120" width="78" height="78" rx="8" class="box "/><rect x="92" y="126" width="20" height="20" rx="4" class="cell"/><rect x="115" y="126" width="20" height="20" rx="4" class="cell"/><rect x="138" y="126" width="20" height="20" rx="4" class="cell"/><text x="148" y="141.5" text-anchor="middle" class="mark x">X</text>
+<rect x="92" y="149" width="20" height="20" rx="4" class="cell"/><rect x="115" y="149" width="20" height="20" rx="4" class="cell"/><rect x="138" y="149" width="20" height="20" rx="4" class="cell"/><rect x="92" y="172" width="20" height="20" rx="4" class="cell"/><rect x="115" y="172" width="20" height="20" rx="4" class="cell"/><rect x="138" y="172" width="20" height="20" rx="4" class="cell"/><rect x="172" y="120" width="78" height="78" rx="8" class="box "/><rect x="178" y="126" width="20" height="20" rx="4" class="cell"/><rect x="201" y="126" width="20" height="20" rx="4" class="cell"/><rect x="224" y="126" width="20" height="20" rx="4" class="cell"/><rect x="178" y="149" width="20" height="20" rx="4" class="cell"/><rect x="201" y="149" width="20" height="20" rx="4" class="cell"/><rect x="224" y="149" width="20" height="20" rx="4" class="cell"/><rect x="178" y="172" width="20" height="20" rx="4" class="cell"/><rect x="201" y="172" width="20" height="20" rx="4" class="cell"/><rect x="224" y="172" width="20" height="20" rx="4" class="cell"/><rect x="0" y="206" width="78" height="78" rx="8" class="box "/><rect x="6" y="212" width="20" height="20" rx="4" class="cell"/><rect x="29" y="212" width="20" height="20" rx="4" class="cell"/><rect x="52" y="212" width="20" height="20" rx="4" class="cell"/><rect x="6" y="235" width="20" height="20" rx="4" class="cell"/><rect x="29" y="235" width="20" height="20" rx="4" class="cell"/><rect x="52" y="235" width="20" height="20" rx="4" class="cell"/><rect x="6" y="258" width="20" height="20" rx="4" class="cell"/><rect x="29" y="258" width="20" height="20" rx="4" class="cell"/><rect x="52" y="258" width="20" height="20" rx="4" class="cell"/><rect x="86" y="206" width="78" height="78" rx="8" class="box "/><rect x="92" y="212" width="20" height="20" rx="4" class="cell"/><rect x="115" y="212" width="20" height="20" rx="4" class="cell"/><rect x="138" y="212" width="20" height="20" rx="4" class="cell"/><rect x="92" y="235" width="20" height="20" rx="4" class="cell"/><rect x="115" y="235" width="20" height="20" rx="4" class="cell"/><rect x="138" y="235" width="20" height="20" rx="4" class="cell"/><rect x="92" y="258" width="20" height="20" rx="4" class="cell"/><rect x="115" y="258" width="20" height="20" rx="4" class="cell"/><rect x="138" y="258" width="20" height="20" rx="4" class="cell"/><rect x="172" y="206" width="78" height="78" rx="8" class="box "/><rect x="178" y="212" width="20" height="20" rx="4" class="cell"/><rect x="201" y="212" width="20" height="20" rx="4" class="cell"/><rect x="224" y="212" width="20" height="20" rx="4" class="cell"/><rect x="178" y="235" width="20" height="20" rx="4" class="cell"/><rect x="201" y="235" width="20" height="20" rx="4" class="cell"/><rect x="224" y="235" width="20" height="20" rx="4" class="cell"/><rect x="178" y="258" width="20" height="20" rx="4" class="cell"/><rect x="201" y="258" width="20" height="20" rx="4" class="cell"/><rect x="224" y="258" width="20" height="20" rx="4" class="cell"/><polyline points="272,158 418,158" class="line " marker-end="url(#a1)"/>
+<text x="345" y="146" text-anchor="middle" class="s">that cell picks</text>
+<text x="345" y="178" text-anchor="middle" class="s">the next board</text>
+<text x="559" y="18" text-anchor="middle" class="b">2. O must play the top-right board</text>
+<rect x="432" y="34" width="78" height="78" rx="8" class="box "/><rect x="438" y="40" width="20" height="20" rx="4" class="cell"/><rect x="461" y="40" width="20" height="20" rx="4" class="cell"/><rect x="484" y="40" width="20" height="20" rx="4" class="cell"/><rect x="438" y="63" width="20" height="20" rx="4" class="cell"/><rect x="461" y="63" width="20" height="20" rx="4" class="cell"/><rect x="484" y="63" width="20" height="20" rx="4" class="cell"/><rect x="438" y="86" width="20" height="20" rx="4" class="cell"/><rect x="461" y="86" width="20" height="20" rx="4" class="cell"/><rect x="484" y="86" width="20" height="20" rx="4" class="cell"/><rect x="518" y="34" width="78" height="78" rx="8" class="box "/><rect x="524" y="40" width="20" height="20" rx="4" class="cell"/><rect x="547" y="40" width="20" height="20" rx="4" class="cell"/><rect x="570" y="40" width="20" height="20" rx="4" class="cell"/><rect x="524" y="63" width="20" height="20" rx="4" class="cell"/><rect x="547" y="63" width="20" height="20" rx="4" class="cell"/><rect x="570" y="63" width="20" height="20" rx="4" class="cell"/><rect x="524" y="86" width="20" height="20" rx="4" class="cell"/><rect x="547" y="86" width="20" height="20" rx="4" class="cell"/><rect x="570" y="86" width="20" height="20" rx="4" class="cell"/><rect x="604" y="34" width="78" height="78" rx="8" class="box hot"/><rect x="610" y="40" width="20" height="20" rx="4" class="cell"/><rect x="633" y="40" width="20" height="20" rx="4" class="cell"/><rect x="656" y="40" width="20" height="20" rx="4" class="cell"/><rect x="610" y="63" width="20" height="20" rx="4" class="cell"/><rect x="633" y="63" width="20" height="20" rx="4" class="cell"/><rect x="656" y="63" width="20" height="20" rx="4" class="cell"/><rect x="610" y="86" width="20" height="20" rx="4" class="cell"/><rect x="633" y="86" width="20" height="20" rx="4" class="cell"/><rect x="656" y="86" width="20" height="20" rx="4" class="cell"/><rect x="432" y="120" width="78" height="78" rx="8" class="box "/><rect x="438" y="126" width="20" height="20" rx="4" class="cell"/><rect x="461" y="126" width="20" height="20" rx="4" class="cell"/><rect x="484" y="126" width="20" height="20" rx="4" class="cell"/><rect x="438" y="149" width="20" height="20" rx="4" class="cell"/><rect x="461" y="149" width="20" height="20" rx="4" class="cell"/><rect x="484" y="149" width="20" height="20" rx="4" class="cell"/><rect x="438" y="172" width="20" height="20" rx="4" class="cell"/><rect x="461" y="172" width="20" height="20" rx="4" class="cell"/><rect x="484" y="172" width="20" height="20" rx="4" class="cell"/><rect x="518" y="120" width="78" height="78" rx="8" class="box "/><rect x="524" y="126" width="20" height="20" rx="4" class="cell"/><rect x="547" y="126" width="20" height="20" rx="4" class="cell"/><rect x="570" y="126" width="20" height="20" rx="4" class="cell"/><text x="580" y="141.5" text-anchor="middle" class="mark x">X</text>
+<rect x="524" y="149" width="20" height="20" rx="4" class="cell"/><rect x="547" y="149" width="20" height="20" rx="4" class="cell"/><rect x="570" y="149" width="20" height="20" rx="4" class="cell"/><rect x="524" y="172" width="20" height="20" rx="4" class="cell"/><rect x="547" y="172" width="20" height="20" rx="4" class="cell"/><rect x="570" y="172" width="20" height="20" rx="4" class="cell"/><rect x="604" y="120" width="78" height="78" rx="8" class="box "/><rect x="610" y="126" width="20" height="20" rx="4" class="cell"/><rect x="633" y="126" width="20" height="20" rx="4" class="cell"/><rect x="656" y="126" width="20" height="20" rx="4" class="cell"/><rect x="610" y="149" width="20" height="20" rx="4" class="cell"/><rect x="633" y="149" width="20" height="20" rx="4" class="cell"/><rect x="656" y="149" width="20" height="20" rx="4" class="cell"/><rect x="610" y="172" width="20" height="20" rx="4" class="cell"/><rect x="633" y="172" width="20" height="20" rx="4" class="cell"/><rect x="656" y="172" width="20" height="20" rx="4" class="cell"/><rect x="432" y="206" width="78" height="78" rx="8" class="box "/><rect x="438" y="212" width="20" height="20" rx="4" class="cell"/><rect x="461" y="212" width="20" height="20" rx="4" class="cell"/><rect x="484" y="212" width="20" height="20" rx="4" class="cell"/><rect x="438" y="235" width="20" height="20" rx="4" class="cell"/><rect x="461" y="235" width="20" height="20" rx="4" class="cell"/><rect x="484" y="235" width="20" height="20" rx="4" class="cell"/><rect x="438" y="258" width="20" height="20" rx="4" class="cell"/><rect x="461" y="258" width="20" height="20" rx="4" class="cell"/><rect x="484" y="258" width="20" height="20" rx="4" class="cell"/><rect x="518" y="206" width="78" height="78" rx="8" class="box "/><rect x="524" y="212" width="20" height="20" rx="4" class="cell"/><rect x="547" y="212" width="20" height="20" rx="4" class="cell"/><rect x="570" y="212" width="20" height="20" rx="4" class="cell"/><rect x="524" y="235" width="20" height="20" rx="4" class="cell"/><rect x="547" y="235" width="20" height="20" rx="4" class="cell"/><rect x="570" y="235" width="20" height="20" rx="4" class="cell"/><rect x="524" y="258" width="20" height="20" rx="4" class="cell"/><rect x="547" y="258" width="20" height="20" rx="4" class="cell"/><rect x="570" y="258" width="20" height="20" rx="4" class="cell"/><rect x="604" y="206" width="78" height="78" rx="8" class="box "/><rect x="610" y="212" width="20" height="20" rx="4" class="cell"/><rect x="633" y="212" width="20" height="20" rx="4" class="cell"/><rect x="656" y="212" width="20" height="20" rx="4" class="cell"/><rect x="610" y="235" width="20" height="20" rx="4" class="cell"/><rect x="633" y="235" width="20" height="20" rx="4" class="cell"/><rect x="656" y="235" width="20" height="20" rx="4" class="cell"/><rect x="610" y="258" width="20" height="20" rx="4" class="cell"/><rect x="633" y="258" width="20" height="20" rx="4" class="cell"/><rect x="656" y="258" width="20" height="20" rx="4" class="cell"/></svg></div><figcaption><b>The cell you pick sends your opponent to the matching board.</b> If that board is already won or full, they may play in any open one. Three small boards in a row wins.</figcaption></figure>
+</section>
+
+<section><h2>The whole system</h2>
+<p>Who decides whether a move is legal depends on how you play. The green outlines mark the decision maker.</p>
+<figure><div class="scroll"><svg viewBox="0 0 690 342" role="img" aria-label="Online commands go to Cloud Functions, which write to Firestore, which updates the phone"><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="headr"/></marker></defs>
+<rect x="1" y="1" width="330" height="338" rx="14" class="zone"/><text x="18" y="24" text-anchor="start" class="z">YOUR PHONE</text>
+<rect x="439" y="1" width="250" height="338" rx="14" class="zone"/><text x="456" y="24" text-anchor="start" class="z">FIREBASE</text>
+<rect x="20" y="44" width="290" height="48" rx="10" class="box "/>
+<text x="165.0" y="73.0" text-anchor="middle" class="b">Screens</text>
+<rect x="20" y="134" width="130" height="64" rx="10" class="box "/>
+<text x="85.0" y="163.0" text-anchor="middle" class="b">GameController</text>
+<text x="85.0" y="180.0" text-anchor="middle" class="s">local and bot</text>
+<rect x="180" y="134" width="130" height="64" rx="10" class="box "/>
+<text x="245.0" y="163.0" text-anchor="middle" class="b">RoomController</text>
+<text x="245.0" y="180.0" text-anchor="middle" class="s">online</text>
+<rect x="20" y="250" width="130" height="64" rx="10" class="box ok"/>
+<text x="85.0" y="279.0" text-anchor="middle" class="b">Dart rules</text>
+<text x="85.0" y="296.0" text-anchor="middle" class="s">decide the move</text>
+<rect x="180" y="250" width="130" height="64" rx="10" class="box "/>
+<text x="245.0" y="279.0" text-anchor="middle" class="b">RoomClient</text>
+<text x="245.0" y="296.0" text-anchor="middle" class="s">Firebase adapter</text>
+<polyline points="85,92 85,132" class="line " marker-end="url(#a2)"/>
+<polyline points="245,92 245,132" class="line " marker-end="url(#a2)"/>
+<polyline points="85,198 85,248" class="line " marker-end="url(#a2)"/>
+<polyline points="245,198 245,248" class="line " marker-end="url(#a2)"/>
+<rect x="460" y="134" width="208" height="64" rx="10" class="box hot"/>
+<text x="564.0" y="163.0" text-anchor="middle" class="b">Cloud Functions</text>
+<text x="564.0" y="180.0" text-anchor="middle" class="s">TypeScript rules decide</text>
+<rect x="460" y="250" width="208" height="64" rx="10" class="box "/>
+<text x="564.0" y="279.0" text-anchor="middle" class="b">Firestore</text>
+<text x="564.0" y="296.0" text-anchor="middle" class="s">stores the room</text>
+<polyline points="310,266 380,266 380,166 458,166" class="line " marker-end="url(#a2)"/>
+<text x="385" y="154" text-anchor="middle" class="s">1. command</text>
+<polyline points="564,198 564,248" class="line " marker-end="url(#a2)"/>
+<text x="572" y="228" text-anchor="start" class="s">2. validated write</text>
+<polyline points="460,298 312,298" class="line " marker-end="url(#a2)"/>
+<text x="385" y="316" text-anchor="middle" class="s">3. live update</text>
+</svg></div><figcaption><b>Online moves travel in a loop.</b> The phone asks, the server decides, and the database tells both phones. Local and bot moves never leave the left side.</figcaption></figure>
+</section>
+
+<section><h2>Inside each feature</h2>
+<p>Each feature in <code>lib/features/</code> is split into the same four folders, so you always know where something belongs.</p>
+<figure><div class="scroll"><svg viewBox="0 0 690 300" role="img" aria-label="Presentation uses application, application uses data and domain, data uses domain. Presentation must not use data"><defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><marker id="a3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="headr"/></marker></defs>
+<rect x="20" y="10" width="420" height="62" rx="10" class="box "/>
+<text x="230.0" y="38.0" text-anchor="middle" class="b">presentation</text>
+<text x="230.0" y="55.0" text-anchor="middle" class="s">what you see: screens and widgets</text>
+<rect x="20" y="118" width="420" height="62" rx="10" class="box "/>
+<text x="230.0" y="146.0" text-anchor="middle" class="b">application</text>
+<text x="230.0" y="163.0" text-anchor="middle" class="s">what happens: providers and controllers</text>
+<rect x="20" y="226" width="190" height="62" rx="10" class="box "/>
+<text x="115.0" y="254.0" text-anchor="middle" class="b">data</text>
+<text x="115.0" y="271.0" text-anchor="middle" class="s">Firebase, phone storage</text>
+<rect x="250" y="226" width="190" height="62" rx="10" class="box hot"/>
+<text x="345.0" y="254.0" text-anchor="middle" class="b">domain</text>
+<text x="345.0" y="271.0" text-anchor="middle" class="s">pure rules and models</text>
+<polyline points="115,72 115,116" class="line " marker-end="url(#a3)"/>
+<polyline points="115,180 115,224" class="line " marker-end="url(#a3)"/>
+<polyline points="345,180 345,224" class="line " marker-end="url(#a3)"/>
+<polyline points="210,257 248,257" class="line " marker-end="url(#a3)"/>
+<polyline points="440,41 500,41 500,246 442,246" class="line " marker-end="url(#a3)"/>
+<text x="510" y="150" text-anchor="start" class="s">may use</text>
+<polyline points="20,52 4,52 4,257 18,257" class="line bad" marker-end="url(#a3r)"/>
+<text x="510" y="262" text-anchor="start" class="b">domain imports</text>
+<text x="510" y="280" text-anchor="start" class="s">no other layer</text>
+</svg></div><figcaption><b>Arrows mean "may import"; the red dashed one is blocked.</b> Screens never reach Firebase or storage directly, so you can change the backend without rewriting the interface.</figcaption></figure>
+</section>
+
+<section><h2>What happens when you play online</h2>
+<p>Time runs from top to bottom.</p>
+<figure><div class="scroll"><svg viewBox="0 0 690 380" role="img" aria-label="A move is sent to a Cloud Function, checked, saved to Firestore and then pushed to both players"><defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><marker id="a4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="headr"/></marker></defs>
+<line x1="70" y1="44" x2="70" y2="372" class="life"/><rect x="8" y="6" width="124" height="36" rx="10" class="box "/>
+<text x="70.0" y="29.0" text-anchor="middle" class="b">Player A</text>
+<line x1="270" y1="44" x2="270" y2="372" class="life"/><rect x="208" y="6" width="124" height="36" rx="10" class="box "/>
+<text x="270.0" y="29.0" text-anchor="middle" class="b">Cloud Function</text>
+<line x1="470" y1="44" x2="470" y2="372" class="life"/><rect x="408" y="6" width="124" height="36" rx="10" class="box "/>
+<text x="470.0" y="29.0" text-anchor="middle" class="b">Firestore</text>
+<line x1="620" y1="44" x2="620" y2="372" class="life"/><rect x="558" y="6" width="124" height="36" rx="10" class="box "/>
+<text x="620.0" y="29.0" text-anchor="middle" class="b">Player B</text>
+<polyline points="74,80 265,80" class="line " marker-end="url(#a4)"/>
+<text x="170.0" y="72" text-anchor="middle" class="s">move + ID + version</text>
+<polyline points="274,116 465,116" class="line " marker-end="url(#a4)"/>
+<text x="370.0" y="108" text-anchor="middle" class="s">read the room</text>
+<rect x="150" y="136" width="240" height="106" rx="10" class="box hot"/><text x="270" y="157" text-anchor="middle" class="b">All must be true</text>
+<text x="270" y="177" text-anchor="middle" class="s">in this room, and game is running</text>
+<text x="270" y="194" text-anchor="middle" class="s">not a repeated command</text>
+<text x="270" y="211" text-anchor="middle" class="s">latest version, and their turn</text>
+<text x="270" y="228" text-anchor="middle" class="s">in time, and a legal move</text>
+<polyline points="274,270 465,270" class="line " marker-end="url(#a4)"/>
+<text x="370.0" y="262" text-anchor="middle" class="s">save board + receipt</text>
+<polyline points="266,296 75,296" class="line " marker-end="url(#a4)"/>
+<text x="170.0" y="288" text-anchor="middle" class="s">receipt</text>
+<polyline points="474,330 615,330" class="line " marker-end="url(#a4)"/>
+<text x="545.0" y="322" text-anchor="middle" class="s">new board</text>
+<polyline points="466,356 75,356" class="line " marker-end="url(#a4)"/>
+<text x="170" y="348" text-anchor="middle" class="s">new board</text>
+</svg></div><figcaption><b>Your own move appears at once; your friend sees it only after the server has accepted it.</b> If the server refuses, it is taken back. The ID makes a resend harmless after a lost connection. The version number rejects a move made on an outdated board.</figcaption></figure>
+</section>
+
+<section><h2>The life of a room</h2>
+<p>One room can host many matches through rematches.</p>
+<figure><div class="scroll"><svg viewBox="0 44 610 240" role="img" aria-label="Rooms move from waiting to playing to finished, and end closed"><defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><marker id="a5r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="headr"/></marker></defs>
+<rect x="10" y="70" width="130" height="64" rx="10" class="box "/>
+<text x="75.0" y="99.0" text-anchor="middle" class="b">waiting</text>
+<text x="75.0" y="116.0" text-anchor="middle" class="s">share the code</text>
+<rect x="230" y="70" width="130" height="64" rx="10" class="box hot"/>
+<text x="295.0" y="99.0" text-anchor="middle" class="b">playing</text>
+<text x="295.0" y="116.0" text-anchor="middle" class="s">moves allowed</text>
+<rect x="470" y="70" width="130" height="64" rx="10" class="box "/>
+<text x="535.0" y="99.0" text-anchor="middle" class="b">finished</text>
+<text x="535.0" y="116.0" text-anchor="middle" class="s">result shown</text>
+<rect x="230" y="220" width="130" height="56" rx="10" class="box "/>
+<text x="295.0" y="245.0" text-anchor="middle" class="b">closed</text>
+<text x="295.0" y="262.0" text-anchor="middle" class="s">deleted after a day</text>
+<polyline points="140,102 228,102" class="line " marker-end="url(#a5)"/>
+<text x="184" y="92" text-anchor="middle" class="s">host starts</text>
+<polyline points="360,90 468,90" class="line " marker-end="url(#a5)"/>
+<text x="414" y="64" text-anchor="middle" class="s">win, draw, resign,</text>
+<text x="414" y="80" text-anchor="middle" class="s">timeout</text>
+<polyline points="470,118 362,118" class="line " marker-end="url(#a5)"/>
+<text x="415" y="136" text-anchor="middle" class="s">both rematch</text>
+<polyline points="75,134 75,248 228,248" class="line " marker-end="url(#a5)"/>
+<text x="84" y="194" text-anchor="start" class="s">leave, or 24 hours</text>
+<polyline points="535,134 535,248 362,248" class="line " marker-end="url(#a5)"/>
+<text x="526" y="194" text-anchor="end" class="s">leave, or 24 hours</text>
+</svg></div><figcaption><b>A room is always in exactly one of four states.</b> Every command checks the state first. An untimed game with no moves for 24 hours also moves to finished, with no winner. A day after closing, the server deletes the room with its invite and receipts.</figcaption></figure>
+</section>
+
+<section><h2>What we keep, and what we promised</h2>
+<p>Everything the privacy page promises now happens in code.</p>
+<div class="scroll"><table><thead><tr><th>Stored online</th><th>Who can read it</th><th>Promised</th><th>Today</th></tr></thead><tbody>
+<tr><td>Rooms and boards</td><td>The two players</td><td>Gone within 7 days of closing</td><td>Deleted a day after closing</td></tr>
+<tr><td>Invite codes</td><td>Server only</td><td>Gone within 7 days of closing</td><td>Deleted with the room</td></tr>
+<tr><td>Command receipts</td><td>Server only</td><td>Gone within 7 days of closing</td><td>Deleted with the room</td></tr>
+<tr><td>Match results</td><td>That player</td><td>Deleted on verified request</td><td>Settings → Delete online data, at once</td></tr>
+</tbody></table></div></section>
+
+<section><h2>How the rules are enforced</h2>
+<p>Every change passes the same checks in the same order.</p>
+<figure><div class="scroll"><svg viewBox="0 0 690 218" role="img" aria-label="Code passes through format, boundaries, UI rules, analyzer and tests; any failure stops it"><defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><marker id="a6r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="headr"/></marker></defs>
+<rect x="2" y="42" width="118" height="60" rx="10" class="box "/>
+<text x="61.0" y="69.0" text-anchor="middle" class="b">Format</text>
+<text x="61.0" y="86.0" text-anchor="middle" class="s">one style</text>
+<polyline points="120,72 138,72" class="line " marker-end="url(#a6)"/>
+<rect x="140" y="42" width="118" height="60" rx="10" class="box "/>
+<text x="199.0" y="69.0" text-anchor="middle" class="b">Boundaries</text>
+<text x="199.0" y="86.0" text-anchor="middle" class="s">layer imports</text>
+<polyline points="258,72 276,72" class="line " marker-end="url(#a6)"/>
+<rect x="278" y="42" width="118" height="60" rx="10" class="box "/>
+<text x="337.0" y="69.0" text-anchor="middle" class="b">UI rules</text>
+<text x="337.0" y="86.0" text-anchor="middle" class="s">text and sizes</text>
+<polyline points="396,72 414,72" class="line " marker-end="url(#a6)"/>
+<rect x="416" y="42" width="118" height="60" rx="10" class="box "/>
+<text x="475.0" y="69.0" text-anchor="middle" class="b">Analyzer</text>
+<text x="475.0" y="86.0" text-anchor="middle" class="s">types and lints</text>
+<polyline points="534,72 552,72" class="line " marker-end="url(#a6)"/>
+<rect x="554" y="42" width="118" height="60" rx="10" class="box "/>
+<text x="613.0" y="69.0" text-anchor="middle" class="b">Tests</text>
+<text x="613.0" y="86.0" text-anchor="middle" class="s">app and server</text>
+<text x="2" y="22" text-anchor="start" class="b">tool/check.sh: one command, the same on your computer and in CI</text>
+<polyline points="61,102 61,146 343,146 343,166" class="line bad" marker-end="url(#a6r)"/>
+<polyline points="199,102 199,146 343,146" class="line bad"/><polyline points="337,102 337,146 343,146" class="line bad"/><polyline points="475,102 475,146 343,146" class="line bad"/><polyline points="613,102 613,146 343,146" class="line bad"/><rect x="243" y="168" width="200" height="44" rx="10" class="box bad"/>
+<text x="343.0" y="195.0" text-anchor="middle" class="b">Any failure stops here</text>
+</svg></div><figcaption><b>Rules are run, not remembered.</b> This matters most with coding agents: written instructions can be missed, but a failing check cannot.</figcaption></figure>
+</section>
+
+</body></html>

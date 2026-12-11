@@ -1,0 +1,209 @@
+# Architecture
+
+How suuuperXO fits together, and the rules that keep it that way. For the illustrated version, open [how-it-works.html](how-it-works.html) in a browser.
+
+## The system
+
+```mermaid
+flowchart LR
+  subgraph Phone["Phone (Flutter)"]
+    UI[Screens] --> Ctrl[Controllers]
+    Ctrl --> Rules[Game rules + bot]
+    Ctrl --> Local[(Local storage)]
+    Ctrl --> Client[Room client]
+  end
+  Client -- "commands" --> Fn[Cloud Functions]
+  Fn -- "validated writes" --> DB[(Firestore)]
+  DB -- "live snapshots" --> Client
+  Auth[Firebase Auth<br/>guest identity] -.-> Client
+```
+
+There are two ways to play. They share the board widgets, not the source of truth.
+
+| | Local and bot | Online room |
+|---|---|---|
+| Who decides a move is legal | Dart rules on the phone | TypeScript rules on the server |
+| Controller | `GameController` | `RoomController` |
+| Needs a network | No | Yes |
+| History | Saved locally (bot games only) | Server result, copied into local history |
+
+## Layers inside a feature
+
+```mermaid
+flowchart TD
+  P["presentation<br/>screens, widgets"] --> A["application<br/>providers, controllers"]
+  P --> D
+  A --> D["domain<br/>models, rules, interfaces"]
+  A --> X["data<br/>Firebase, storage"]
+  X --> D
+```
+
+Arrows mean "may import". `domain` imports nothing but other `domain` code, so rules can be tested without a phone, and a backend can be replaced without touching a screen.
+
+`RoomClient` shows why: the interface is in `rooms/domain`, `FirebaseRoomClient` in `rooms/data` implements it, and tests use a fake. Online clients route dev and staging to `suuuperxo-dev` and prod to `suuuperxo`; missing or unknown flavors fail instead of falling back. Offline play does not depend on Firebase.
+
+| Rule name | Meaning |
+|---|---|
+| `domain_is_pure` | No Flutter, Firebase, storage or outer layers in `domain` |
+| `presentation_no_data` | UI goes through `application` |
+| `application_no_presentation` | Logic never depends on UI |
+| `data_no_ui` | Data sources never depend on logic or UI |
+| `no_foreign_screens` | Features do not import each other's screens |
+| `features_no_router` | Features use route contracts, not the router |
+| `core_is_independent` | `core` depends on nothing above it |
+| `shared_no_features` | `shared` widgets know no feature |
+| `feature_layers` | Every feature file sits in one of the four layers |
+| `firebase_in_data_only` | Firebase SDKs stay in `data/` and `core/telemetry/` |
+| `ads_sdk_in_ads_only` | The AdMob SDK stays in `features/ads/` |
+
+`tool/check_architecture.dart` enforces these. Fifteen older violations are listed there as `knownExceptions`. The check also fails when an entry goes stale, so the list can only shrink.
+
+## An online move
+
+```mermaid
+sequenceDiagram
+  participant A as Player A
+  participant F as Cloud Function
+  participant D as Firestore
+  participant B as Player B
+  A->>F: submitMove(commandId, expectedVersion, board, cell)
+  F->>D: transaction: read room and receipt
+  Note over F: Member? Repeated command? Playing?<br/>Right version? Their turn? In time? Legal?
+  F->>D: write room (version + 1) and receipt
+  F-->>A: receipt
+  D-->>A: new snapshot
+  D-->>B: new snapshot
+```
+
+- **Your own move appears at once.** `RoomController` draws it with the Dart rules while the command is on its way, and takes it back if the server refuses. If the reply is lost, it stays on the board next to Retry.
+- **Only the server decides.** The opponent sees a move, and a match ends, only when a snapshot says so.
+- **`commandId` makes retries safe.** If the reply is lost, the app resends the same ID and gets the original receipt.
+- **`expectedVersion` rejects stale moves** from a phone that missed an update.
+
+## Room lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting: createRoom
+  waiting --> playing: guest joined, host starts
+  waiting --> closed: leave, or 24 h
+  playing --> finished: win, draw, resign, timeout
+  playing --> finished: Classic, idle 24 h (expired)
+  finished --> playing: both vote rematch (marks swap)
+  finished --> closed: leave, or 24 h
+  closed --> [*]: purged 24 h later
+```
+
+Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
+
+`dueAtMs` is the next time the server must act on a room, and that sweep reads it. Closing a room sets it to 24 hours later (`closedRoomRetentionMs`); when it passes, `purgeRoom` deletes the room, its invite (if the code still points at it) and every receipt for it. The delay keeps receipts for retries and the result readable. A phone watching a purged room gets `permission-denied`, because the rules check members; the app shows the room as closed and drops it from Resume.
+
+In production, the twelve gameplay and timer Functions use a dedicated game runtime identity. Its deadline permissions are scoped to the task queue and the timer services; the queue invoker is declared in `deadlines.ts` so a deployment retains the grants. The separate `capBilling` Function uses its own billing-cutoff identity. The production Firestore Native database and Functions are in `europe-west1`; dev and staging retain their existing runtime configuration. See [production backend and cost control](environments.md#production-backend-and-cost-control) for the budget and recovery procedure.
+
+## Player colours
+
+A mark carries two facts, and each has its own signal:
+
+| Question | Signal |
+|---|---|
+| X or O? | **Shape.** The real mark sits beside each player's name. |
+| Yours or theirs? | **Colour.** A mascot and its marks always share one colour. |
+
+A rematch swaps the shapes and never the colours. `matchColors` in `cosmetics/application` is the only place that decides them:
+
+- The default board lets each mascot wear its own colour. If both players picked the same one, the other player's wears its `rivalColor`, so yours never changes.
+- Every other theme dresses both players: its first colour is yours, its second theirs.
+
+Local matches, the tutorial and the Locker read the default providers, where you are X against the stand-in mascot. Online rooms and invitations wrap their screens in `MatchColorsScope` with the real pair. A mascot travels with `createRoom` and `joinRoom`. The server checks only the shape of its ID, so a new mascot needs no deploy, and a phone that does not know an ID shows the stand-in.
+
+`match_colors_test.dart` checks every theme with every two mascots: 3:1 contrast on every layer, and enough distance for normal and colour-blind vision. A new theme or mascot must pass it.
+
+## Invite links
+
+```mermaid
+sequenceDiagram
+  participant H as Host
+  participant G as Friend's phone
+  participant W as Website
+  participant F as Cloud Function
+  H->>G: shares https://suuuperxo.zg0ul.com/join/CODE
+  alt app installed
+    G->>G: the system opens the app on the join screen, above Home
+    G->>F: previewRoom(code)
+    F-->>G: mode and timer
+    G->>F: joinRoom(code), after a tap on Join
+  else not installed
+    G->>W: opens the same link as a page
+    W-->>G: shows the code and how to get the game
+  end
+```
+
+| Flavor | Link | Opens |
+|---|---|---|
+| prod | `/join/CODE` | suuuperXO |
+| staging | `/staging/join/CODE` | suuuperXO Staging |
+| dev | `/dev/join/CODE` | suuuperXO Dev |
+
+- **Opening a link never joins by itself.** The friend sees the invitation first and taps Join.
+- **The path is the contract.** It appears in `rooms/domain/invite_link.dart`, `android/app/build.gradle.kts`, `ios/Runner/Runner.entitlements` and `website/`. `test/features/rooms/invite_link_test.dart` fails when they disagree.
+- **The website proves the app may open the link** through `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. A new signing key must be added there first.
+
+## Navigation
+
+- **Tabs switch with `go`; everything above them uses `push` and `pop`.** Setup, rooms and item pages open over the tabs, so Back slides back.
+- **A match replaces the screen that started it** (`pushReplacement`), so leaving it never returns to a finished setup.
+- **`go('/home')` is for leaving a whole flow.** Home is always underneath, so it also animates as Back. Invite links are redirected below `/home` for this reason.
+
+## What is stored
+
+| Where | Contents | Who can read | Deleted today |
+|---|---|---|---|
+| `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | 24 h after closing |
+| `players/{uid}/results/{matchId}` | Finished match summary | That player | When that player deletes their data; the opponent's copy loses their ID |
+| `invites/{code}` | Room code lookup, host's mascot | Server only | With its room (stops working after 24 h) |
+| `receipts/{uid_hash}` | Handled commands | Server only | With their room |
+| `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
+| Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
+| Phone storage | Settings, cosmetics, last 100 matches, active room | That phone | On uninstall, unless restored from a device backup |
+
+Clients cannot write to Firestore at all (`firestore.rules`).
+
+**Deleting a player's data.** Settings → Delete online data calls `deleteMyData` (`functions/src/accounts.ts`). Being signed in as that guest is the verification. It closes and purges every room the player is in (the other player sees it close), deletes their results, receipts, rate-limit counters and finally the Auth user, and removes their ID from opponents' copies of shared results. Each step tolerates a retry. A phone that never played online has no session (`FirebaseRoomClient.hasSession`), so the app reports nothing to delete without signing in. Email requests on the website cover players who no longer have the app.
+
+Room state, invites and receipts go a day after closing, inside the promised seven days. Rooms closed before that shipped have no purge time and stay; production had none.
+
+## How the rules are enforced
+
+| Check | Catches |
+|---|---|
+| `dart format` | Style differences |
+| `flutter analyze` | Types, lints, unawaited futures, import order |
+| `tool/check_architecture.dart` | Imports that cross a boundary |
+| `tool/check_ui.dart` | Hard-coded text, sizes and spacing; several widgets in a file |
+| `flutter test` | Behaviour, theme contrast, Dart half of rules parity |
+| Functions lint and tests | Types, Firebase-free rules, TypeScript half of rules parity |
+| Emulator tests (CI) | Permissions, retries, races, deadlines |
+
+`tool/check.sh` runs all but the last. CI runs the same script on pull requests and on pushes to `dev`, `staging` and `main`.
+
+## Decisions
+
+| Date | Decision | Why | Revisit when |
+|---|---|---|---|
+| 2026-12-08 | First release is friends-only | Prove the shared match first | Playtest data supports ranked play |
+| 2026-12-08 | Interstitial ads only, at breaks | Never interrupt a match | Not planned |
+| 2026-12-11 | Stay on Firebase, no custom VPS backend | Online rooms already work on it, with no servers to run | Measured cost or latency becomes a problem |
+| 2026-12-11 | Own platform channel for launcher icons, no package | Little native code, and the system remembers the choice | A third platform is added |
+| 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |
+| 2026-12-11 | Colour means the player, shape means the letter | When colour followed X and O, a teal mascot playing O read as X | Playtesters still mix up their side |
+| 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
+
+Add a row when a choice would be expensive to reverse.
+
+## Known structural debt
+
+1. Data-wiring providers for `game` and `stats` are in `presentation/`; move them to `application/`.
+2. The Dart rules are pure but live in `game/data/`; move them to `game/domain/`.
+3. Cosmetic definitions in `domain` carry Flutter colours and translated names.
+4. `features/ads` has no layer folders.
+5. `core/feedback/haptics.dart` reads settings from `app/`, and the shared `LogoWidget` reads the equipped cosmetics.

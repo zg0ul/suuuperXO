@@ -1,30 +1,133 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
+import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
+import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/stats/domain/match_summary.dart';
+import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
 part 'game_controller.g.dart';
 
-@riverpod
+/// The bot always plays O (player two); the human moves first.
+const botPlayer = Player.playerTwo;
+
+// keepAlive: setup configures the game with ref.read before navigating, so an
+// auto-disposed controller would drop the mode and bot before the game screen listens.
+@Riverpod(keepAlive: true)
 class GameController extends _$GameController {
+  final List<({int boardIdx, int cellIdx})> _moveHistory = [];
+  BotDifficulty? _bot;
+  String _matchId = _newMatchId();
+  bool _timedOut = false;
+
+  static String _newMatchId() => DateTime.now().microsecondsSinceEpoch.toString();
+
+  /// Minimum bot "thinking" time so instant replies don't feel jarring.
+  static const _botMinDelay = Duration(milliseconds: 450);
+
   @override
   GameState build() {
-    return GameState.initial(); // Initial empty game
+    return GameState.initial();
   }
+
+  void startGame({GameMode mode = GameMode.classic, BotDifficulty? bot}) {
+    _bot = bot;
+    _matchId = _newMatchId();
+    _moveHistory.clear();
+    _timedOut = false;
+    state = GameState.initial().copyWith(mode: mode);
+  }
+
+  bool get vsBot => _bot != null;
+
+  /// True while the bot owns the turn; the board should ignore taps.
+  bool get isBotTurn => _bot != null && state.currentPlayer == botPlayer && state.result == GameResult.inProgress;
 
   void makeMove(int boardIndex, int cellIndex) {
     final repo = ref.read(gameRepositoryProvider);
-
-    // Validate first
-    if (!repo.isValidMove(state, boardIndex, cellIndex)) {
-      // Show error or just return
-      return;
-    }
-
-    // Apply the move
+    if (!repo.isValidMove(state, boardIndex, cellIndex)) return;
+    _moveHistory.add((boardIdx: boardIndex, cellIdx: cellIndex));
     state = repo.makeMove(state, boardIndex, cellIndex);
+    if (state.result != GameResult.inProgress) unawaited(_recordResult());
+    if (isBotTurn) unawaited(_playBotTurn());
+  }
+
+  Future<void> _playBotTurn() async {
+    final bot = _bot;
+    if (bot == null) return;
+    final before = state;
+    final (move, _) = await (chooseBotMoveAsync(before, bot), Future<void>.delayed(_botMinDelay)).wait;
+    // Undo, restart or a new game during the search makes this answer stale.
+    if (!ref.mounted || !identical(state, before) || move == null) return;
+    makeMove(move.boardIdx, move.cellIdx);
+  }
+
+  /// True when the finished game ended because the mover's clock ran out.
+  bool get timedOut => _timedOut;
+
+  /// Speed mode: the player to move ran out of time and loses (same rule as online rooms).
+  void timeOut() {
+    if (state.result != GameResult.inProgress) return;
+    _timedOut = true;
+    final winner = state.currentPlayer == Player.playerOne ? GameResult.wonByPlayerTwo : GameResult.wonByPlayerOne;
+    state = state.copyWith(result: winner);
+    unawaited(_recordResult());
+  }
+
+  /// Against the bot, undo takes back the bot's reply and your move together.
+  void undoMove() {
+    if (_moveHistory.isEmpty || _timedOut) return;
+    final steps = _bot != null && state.currentPlayer != botPlayer && _moveHistory.length >= 2 ? 2 : 1;
+    // Taking back a finished game's last move un-finishes it; it is recorded again if it ends again.
+    if (state.result != GameResult.inProgress) unawaited(_forgetResult());
+    _moveHistory.removeRange(_moveHistory.length - steps, _moveHistory.length);
+    final repo = ref.read(gameRepositoryProvider);
+    var g = GameState.initial().copyWith(mode: state.mode);
+    for (final m in _moveHistory) {
+      g = repo.makeMove(g, m.boardIdx, m.cellIdx);
+    }
+    state = g;
   }
 
   void resetGame() {
-    state = GameState.initial();
+    _matchId = _newMatchId();
+    _moveHistory.clear();
+    _timedOut = false;
+    state = GameState.initial().copyWith(mode: state.mode);
   }
+
+  Future<void> _recordResult() async {
+    // Stats are the player's record vs the bot; a same-device game has no single "you" to credit.
+    if (_bot == null) return;
+    final outcome = switch (state.result) {
+      GameResult.wonByPlayerOne => MatchOutcome.win,
+      GameResult.wonByPlayerTwo => MatchOutcome.loss,
+      _ => MatchOutcome.draw,
+    };
+    final summary = MatchSummary(
+      matchId: _matchId,
+      completedAt: DateTime.now(),
+      mode: state.mode,
+      bot: _bot,
+      outcome: outcome,
+      moveCount: _moveHistory.length,
+    );
+    await ref.read(matchHistoryStoreProvider).record(summary);
+    if (ref.mounted) ref.invalidate(matchHistoryProvider);
+  }
+
+  Future<void> _forgetResult() async {
+    await ref.read(matchHistoryStoreProvider).remove(_matchId);
+    if (ref.mounted) ref.invalidate(matchHistoryProvider);
+  }
+
+  /// Changes on every new game (start, restart, play again).
+  String get matchId => _matchId;
+
+  bool get canUndo => _moveHistory.isNotEmpty && !_timedOut;
+
+  ({int boardIdx, int cellIdx})? get lastMove => canUndo ? _moveHistory.last : null;
 }
