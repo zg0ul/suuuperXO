@@ -5,12 +5,14 @@
 - [x] Show an error at once when the connection fails (Riverpod retried silently)
 - [x] Fix emulator mode on iOS (broken since the Crashlytics config landed)
 - [x] Merge to dev (#5); promote only `website/` to staging (#6) and main (#7)
-- [ ] Redeploy the website in Coolify (no webhook, so it is manual), then verify the live link files
+- [x] Website redeployed; live link files verified, Android reports the domain as verified
 - [x] Fix the Android release build crashing at launch (shrinker removed WorkManager's database constructor)
 - [x] Staging AAB
 - [ ] Staging IPA: blocked, Xcode's Apple account login was rejected
 - [ ] Tap a real invite link in another app on both platforms
-- [ ] Play internal testing and TestFlight
+- [x] Play internal testing: 1.0.0 (2) live
+- [ ] Redeploy the website with Play's current signing key (81:AC…), or links open the browser on testers' phones
+- [ ] TestFlight
 
 Verified on the iOS simulator against local emulators, with a scripted friend: create, share sheet, friend joins, both move, resign, rematch with swapped marks, return Home; paste a whole message, preview, join as guest, 30 s timer, opponent leaves.
 Website container checked locally: join pages, link files as JSON, hidden files 404.

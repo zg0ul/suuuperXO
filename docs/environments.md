@@ -95,7 +95,7 @@ adb -e install -r build/app/outputs/flutter-apk/app-staging-release.apk
 
 Each flavor owns one path on `suuuperxo.zg0ul.com`: `/join/CODE` (prod), `/staging/join/CODE`, `/dev/join/CODE`.
 
-- **Android** verifies the link at install time against `website/.well-known/assetlinks.json`. It lists the upload key (70:D3…) for prod and staging, the Play App Signing key (B7:F6…) for staging, and this Mac's debug key for dev. **Before prod ships on Play, add its Play App Signing key**, or links will open the browser. Check a phone with `adb shell pm get-app-links <package>`.
+- **Android** verifies the link at install time against `website/.well-known/assetlinks.json`. It lists the upload key (70:D3…) for prod and staging, both Play App Signing keys (current 81:AC…, previous B7:F6…) for staging, and this Mac's debug key for dev. **Before prod ships on Play, add its Play App Signing key**, or links will open the browser. Check a phone with `adb shell pm get-app-links <package>`.
 - **iOS** reads `website/.well-known/apple-app-site-association` through Apple's CDN, which can lag a deploy by up to a day. The App ID needs the Associated Domains capability: staging has it; prod and dev App IDs are not registered yet.
 - Without the app, the same link opens `website/join/index.html`, which shows the code.
 

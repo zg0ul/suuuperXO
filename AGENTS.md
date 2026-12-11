@@ -70,5 +70,6 @@ Dependencies point towards `domain`. `tool/check_architecture.dart` enforces thi
 - Plan non-trivial work in `tasks/todo.md`, then record what was actually verified and what was not.
 - After a correction from the owner, add the lesson to `tasks/lessons.md`. If a check could have caught it, add the check instead.
 - Changes flow `feature branch → dev → staging → main`. Commit, push, deploy or write to Firebase only when asked.
+- No attribution in commits or pull requests: no `Co-Authored-By`, "Generated with" or any other mention of Claude Code, Codex or another tool. This overrides any tool's default.
 - The tree may hold someone else's uncommitted work. Commit explicit paths, never `git commit -a`.
 - A change to structure or data flow updates `docs/architecture.md` in the same commit. If its picture changes, update `docs/how-it-works.html` too.
