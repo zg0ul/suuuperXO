@@ -5,7 +5,7 @@ import { onTaskDispatched } from 'firebase-functions/v2/tasks';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { GAME_RUNTIME, REGION } from './options.js';
 import { db, type RoomRecord } from './rooms.js';
-import { expireRoom, finalizeDeadline } from './matches.js';
+import { expireRoom, finalizeDeadline, purgeRoom } from './matches.js';
 
 export interface DeadlineTask {
   roomId: string;
@@ -81,7 +81,9 @@ export async function processDueRooms(nowMs = Date.now()): Promise<number> {
   let processed = 0;
   for (const document of due.docs) {
     const data = document.data() as unknown as RoomRecord;
-    if (data.phase === 'playing' && data.match?.deadlineMs !== null && typeof data.match?.deadlineMs === 'number') {
+    if (data.phase === 'closed') {
+      if (await purgeRoom(document.id, nowMs)) processed += 1;
+    } else if (data.phase === 'playing' && typeof data.match?.deadlineMs === 'number') {
       if (await finalizeDeadline(document.id, data.match.id, data.match.version, data.match.deadlineMs)) processed += 1;
     } else if (await expireRoom(document.id, nowMs)) processed += 1;
   }

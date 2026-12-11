@@ -10,6 +10,21 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Next release blockers:** implement seven-day room/invite/receipt cleanup, verified online identity/history deletion within 30 days, guest ownership verification and in-app deletion/consent controls. Then finalize store privacy declarations against the actual build, activate/test real AdMob IDs, and prepare signed store builds. AdMob app/store association and crawler verification remain pending; Play still requires 12 distinct testers opted in continuously for 14 days before production access.
 - **Repository state:** app/backend integration, documentation, task notes, native production config files and artwork remain local/uncommitted. The current feature checkout also retains copies of the already-published website files; its branch/index were preserved. Git writes were limited to the approved website publication; privacy implementation has not started.
 
+# Seven-day room cleanup (2026-12-11, `feat/room-cleanup`)
+
+The privacy page promises that live room state, invite records and command receipts are removed within seven days after a room closes. Owner approved starting this release blocker.
+
+- [x] Every close path (leave, waiting/finished expiry) stamps `dueAtMs = closedAt + 24h` instead of clearing it; leaving an already-closed room records a receipt without re-closing or postponing the purge.
+- [x] The existing one-minute sweep purges closed rooms whose `dueAtMs` passed: receipts in batches, then room, invite (only if it still points at that room) and late receipts in one transaction that rechecks the room.
+- [x] Emulator tests (`functions/test/cleanup.emulator.test.ts`): close stamps the purge time, a second leave keeps it, purge waits for the time, skips open rooms, removes room/invite/receipts, keeps results, other rooms and a reused invite code, is idempotent, and the sweep triggers it.
+- [x] Client: a watched room that is gone (missing, or `permission-denied` because rules check members) maps to `RoomError.closed`, shows "The room is closed." with Back to Home and no Reconnect, and is dropped from Resume. Tests were seen failing first.
+- [x] Updated `docs/architecture.md`, `docs/how-it-works.html` and `functions/AGENTS.md`; the privacy page text already matches.
+- [x] `tool/check.sh` passes: 333 Flutter tests (35 skipped), analysis clean, 20 Functions tests. Emulator suite: 12/12, including 5 new.
+
+Approach: reuse `dueAtMs` and its sweep, so no new scheduled Function or index (receipts are queried on `receipt.roomId`, an automatic single-field index). 24h grace keeps receipts for retries and the result readable; sweep outages have six days of margin.
+
+Not verified or not covered: nothing deployed, so production behaviour (index, runtime identity deleting documents) is untested. Rooms closed before this deploys have `dueAtMs: null` and stay (dev only; production test data was already removed). `joinRoom`'s expired-room branch writes and then throws, so its close is rolled back; the sweep's expiry closes those rooms instead. Rate-limit counters and per-player results belong to the deletion-request work.
+
 # Apple and Firebase setup (2026-12-11)
 
 Owner authorized Apple setup, use of the existing Firebase project, and automatic billing cutoff. Use the exact name `suuuperXO`, without a `Production` suffix. Production is Firebase project `suuuperxo` (number `211187181566`); every cloud command used an explicit project. Dev/staging remain on `suuuperxo-dev`. Later authorization covered only the three website files published through PRs #12–#14; app/backend changes remain uncommitted and no production store build was uploaded/submitted.

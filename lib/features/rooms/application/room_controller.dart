@@ -18,6 +18,9 @@ enum RoomError {
   forbidden,
   tooManyAttempts,
   outOfDate,
+
+  /// The room no longer exists: the server removes closed rooms after a day.
+  closed,
   unexpected;
 
   static RoomError from(Object failure) => switch (failure) {
@@ -28,6 +31,7 @@ enum RoomError {
     RoomFailure(code: 'forbidden' || 'permission-denied' || 'unauthenticated' || 'user-disabled') => forbidden,
     RoomFailure(code: 'rate_limited') => tooManyAttempts,
     RoomFailure(code: 'stale_version' || 'deadline_passed') => outOfDate,
+    RoomFailure(code: 'room_gone') => closed,
     _ => unexpected,
   };
 }
@@ -107,6 +111,8 @@ class RoomController extends Notifier<RoomViewState> {
             if (_subscriptionId != subscriptionId) return;
             _fresh = false;
             _error = RoomError.from(error);
+            // A room that is gone can never be resumed, even if this phone missed it closing.
+            if (_error == RoomError.closed && _client.activeRoomId == _roomId) unawaited(_clearActiveRoom());
             _emit();
           },
         );

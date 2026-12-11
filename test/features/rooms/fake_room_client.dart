@@ -28,6 +28,9 @@ class FakeRoomClient implements RoomClient {
 
   Future<void> close() => _rooms.close();
 
+  /// Fails the room watch the way the real client does, e.g. `room_gone` once the server has purged the room.
+  void fail(String code) => _rooms.addError(RoomFailure(code));
+
   RoomReceipt _receipt(String call) {
     calls.add(call);
     return const RoomReceipt(roomId: 'room', revision: 5, matchId: null, version: null);

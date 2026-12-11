@@ -91,10 +91,12 @@ stateDiagram-v2
   playing --> finished: Classic, idle 24 h (expired)
   finished --> playing: both vote rematch (marks swap)
   finished --> closed: leave, or 24 h
-  closed --> [*]
+  closed --> [*]: purged 24 h later
 ```
 
 Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
+
+`dueAtMs` is the next time the server must act on a room, and that sweep reads it. Closing a room sets it to 24 hours later (`closedRoomRetentionMs`); when it passes, `purgeRoom` deletes the room, its invite (if the code still points at it) and every receipt for it. The delay keeps receipts for retries and the result readable. A phone watching a purged room gets `permission-denied`, because the rules check members; the app shows the room as closed and drops it from Resume.
 
 In production, the twelve gameplay and timer Functions use a dedicated game runtime identity. Its deadline permissions are scoped to the task queue and the timer services; the queue invoker is declared in `deadlines.ts` so a deployment retains the grants. The separate `capBilling` Function uses its own billing-cutoff identity. The production Firestore Native database and Functions are in `europe-west1`; dev and staging retain their existing runtime configuration. See [production backend and cost control](environments.md#production-backend-and-cost-control) for the budget and recovery procedure.
 
@@ -156,16 +158,16 @@ sequenceDiagram
 
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
-| `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | **Never** |
+| `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | 24 h after closing |
 | `players/{uid}/results/{matchId}` | Finished match summary | That player | **Never** |
-| `invites/{code}` | Room code lookup, host's mascot | Server only | **Never** (expires after 24 h) |
-| `receipts/{uid_hash}` | Handled commands | Server only | **Never** |
+| `invites/{code}` | Room code lookup, host's mascot | Server only | With its room (stops working after 24 h) |
+| `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | **Never** |
 | Phone storage | Settings, cosmetics, last 100 matches, active room | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
-> **Release blocker.** The published privacy page promises that room state, invites and receipts are removed within seven days of a room closing, and that verified deletion requests finish within 30 days. The backend does neither yet: rooms become `closed` but their documents stay. In-app verification of a guest identity for deletion requests also remains unimplemented.
+> **Release blocker.** The published privacy page promises that verified deletion requests finish within 30 days. The backend cannot delete a player's results, rate-limit counters or identity yet, and in-app verification of a guest identity for deletion requests is unimplemented. Room state, invites and receipts already go a day after closing, inside the promised seven days. Rooms closed before that shipped have no purge time and stay; production had none.
 
 ## How the rules are enforced
 

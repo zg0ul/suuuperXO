@@ -29,6 +29,9 @@ class _RoomView extends HookConsumerWidget {
     final room = state.snapshot;
     if (room == null) {
       final error = state.error;
+      if (error == RoomError.closed) {
+        return RoomMessage(mascot: CharacterState.surprised, text: l10n.roomClosed, action: home);
+      }
       return RoomMessage(
         mascot: error == null ? CharacterState.thinking : CharacterState.surprised,
         text: error == null ? l10n.roomCheckingConnection : l10n.roomError(error),

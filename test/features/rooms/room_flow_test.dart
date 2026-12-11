@@ -303,6 +303,19 @@ void main() {
       expect(location(router), '/home');
     });
 
+    testWidgets('a room the server has removed says it closed and is no longer resumable', (tester) async {
+      final client = FakeRoomClient()..activeRoomId = 'room';
+      final router = await mount(tester, client, location: '/room/room');
+      client.fail('room_gone');
+      await tester.pumpAndSettle();
+      expect(find.text('The room is closed.'), findsOneWidget);
+      expect(find.text('Reconnect'), findsNothing);
+      expect(client.activeRoomId, isNull);
+      await tester.tap(find.text('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(location(router), '/home');
+    });
+
     testWidgets('a cached board says it is reconnecting and takes no moves', (tester) async {
       final client = FakeRoomClient();
       await mount(tester, client, location: '/room/room');

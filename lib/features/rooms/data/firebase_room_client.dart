@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -190,12 +192,29 @@ class FirebaseRoomClient implements RoomClient {
   }
 
   @override
-  Stream<RoomUpdate> watchRoom(String roomId) =>
-      _firestore.collection('rooms').doc(roomId).snapshots(includeMetadataChanges: true).map((document) {
+  Stream<RoomUpdate> watchRoom(String roomId) => _firestore
+      .collection('rooms')
+      .doc(roomId)
+      .snapshots(includeMetadataChanges: true)
+      .map((document) {
         final data = document.data();
-        if (!document.exists || data == null) throw const RoomFailure('not-found');
+        if (!document.exists || data == null) throw const RoomFailure('room_gone');
         return RoomUpdate(snapshot: RoomSnapshot.fromWire(data), fromCache: document.metadata.isFromCache);
-      });
+      })
+      .transform(
+        StreamTransformer<RoomUpdate, RoomUpdate>.fromHandlers(
+          handleError: (error, stack, sink) => sink.addError(watchFailure(error), stack),
+        ),
+      );
+
+  /// The server purges closed rooms, and the rules check a room's members before allowing a read, so watching
+  /// a purged room ends in `permission-denied`. Both that and a missing document mean the room is gone.
+  @visibleForTesting
+  static Object watchFailure(Object error) => switch (error) {
+    FirebaseException(code: 'permission-denied' || 'not-found') => const RoomFailure('room_gone'),
+    FirebaseException(:final code) => RoomFailure(code),
+    _ => error,
+  };
 
   @override
   Future<int> getRoomClock(String roomId) async {

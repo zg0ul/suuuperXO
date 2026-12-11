@@ -4,6 +4,11 @@ import { applyMove, type Move } from './game_rules.js';
 import { commandFingerprint, db, type CommandReceipt, type RoomRecord } from './rooms.js';
 
 const dayMs = 24 * 60 * 60 * 1000;
+/**
+ * How long a closed room, its invite and its receipts are kept before the sweep purges them. Long enough for
+ * retries and a last look at the result; the privacy page promises removal within seven days of closing.
+ */
+export const closedRoomRetentionMs = dayMs;
 const initialBoard = (): NonNullable<RoomRecord['match']>['board'] => ({
   cells: Array.from({ length: 81 }, () => null),
   boards: Array.from({ length: 9 }, () => 'open'),
@@ -282,9 +287,16 @@ export async function leaveRoom(uid: string, commandId: unknown, roomId: unknown
     const replay = storedReceipt(receiptSnap, fingerprint);
     if (replay) return replay;
     if (room.phase === 'playing') throw new HttpsError('failed-precondition', 'invalid_phase');
-    const updated = { ...room, revision: room.revision + 1, phase: 'closed' as const, dueAtMs: null };
+    // The second player out finds the room already closed: answer without postponing its purge.
+    if (room.phase === 'closed') {
+      const receipt = receiptFrom(room);
+      tx.create(receiptRef, { fingerprint, receipt });
+      return receipt;
+    }
+    const dueAtMs = Date.now() + closedRoomRetentionMs;
+    const updated = { ...room, revision: room.revision + 1, phase: 'closed' as const, dueAtMs };
     const receipt = receiptFrom(updated);
-    tx.update(ref, { revision: updated.revision, phase: 'closed', dueAtMs: null });
+    tx.update(ref, { revision: updated.revision, phase: 'closed', dueAtMs });
     tx.create(receiptRef, { fingerprint, receipt });
     return receipt;
   });
@@ -346,11 +358,11 @@ export async function expireRoom(roomId: string, nowMs: number): Promise<boolean
     if (!snap.exists) return false;
     const room = snap.data() as RoomRecord;
     if (room.phase === 'waiting' && nowMs >= room.createdAtMs + dayMs) {
-      tx.update(ref, { phase: 'closed', revision: room.revision + 1, dueAtMs: null });
+      tx.update(ref, { phase: 'closed', revision: room.revision + 1, dueAtMs: nowMs + closedRoomRetentionMs });
       return true;
     }
     if (room.phase === 'finished' && typeof room.dueAtMs === 'number' && nowMs >= room.dueAtMs) {
-      tx.update(ref, { phase: 'closed', revision: room.revision + 1, dueAtMs: null });
+      tx.update(ref, { phase: 'closed', revision: room.revision + 1, dueAtMs: nowMs + closedRoomRetentionMs });
       return true;
     }
     if (
@@ -389,5 +401,39 @@ export async function expireRoom(roomId: string, nowMs: number): Promise<boolean
       return true;
     }
     return false;
+  });
+}
+
+function purgeDue(snapshot: FirebaseFirestore.DocumentSnapshot, nowMs: number): boolean {
+  const room = snapshot.data() as RoomRecord | undefined;
+  return room?.phase === 'closed' && typeof room.dueAtMs === 'number' && nowMs >= room.dueAtMs;
+}
+
+/**
+ * Deletes a closed room once its retention has passed, with its invite and every command receipt for it.
+ * Match results under `players/` are history, not room state, and stay.
+ */
+export async function purgeRoom(roomId: string, nowMs: number): Promise<boolean> {
+  const ref = roomRef(roomId);
+  if (!purgeDue(await ref.get(), nowMs)) return false;
+  const receipts = db.collection('receipts').where('receipt.roomId', '==', roomId).limit(400);
+  // A long session can hold more receipts than one transaction may write, so clear them in batches first.
+  for (let page = await receipts.get(); !page.empty; page = await receipts.get()) {
+    const batch = db.batch();
+    for (const document of page.docs) batch.delete(document.ref);
+    await batch.commit();
+  }
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!purgeDue(snap, nowMs)) return false;
+    const { inviteCode } = snap.data() as RoomRecord;
+    const inviteRef =
+      typeof inviteCode === 'string' && inviteCode.length > 0 ? db.collection('invites').doc(inviteCode) : null;
+    // Any command that wrote a receipt since the batches read the room too, so it conflicts with this transaction.
+    const [invite, late] = await Promise.all([inviteRef ? tx.get(inviteRef) : null, tx.get(receipts)]);
+    if (inviteRef && invite?.get('roomId') === roomId) tx.delete(inviteRef);
+    for (const document of late.docs) tx.delete(document.ref);
+    tx.delete(ref);
+    return true;
   });
 }
