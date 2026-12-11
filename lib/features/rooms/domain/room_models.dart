@@ -34,6 +34,20 @@ class RoomSnapshot {
   final RoomMatch? match;
   final String? rematchDeclinedBy;
 
+  RoomSnapshot withMatch(RoomMatch match) => RoomSnapshot(
+    id: id,
+    revision: revision,
+    phase: phase,
+    hostUid: hostUid,
+    guestUid: guestUid,
+    turnSeconds: turnSeconds,
+    inviteCode: inviteCode,
+    createdAtMs: createdAtMs,
+    rematchVotes: rematchVotes,
+    match: match,
+    rematchDeclinedBy: rematchDeclinedBy,
+  );
+
   factory RoomSnapshot.fromWire(Map<String, Object?> wire) {
     final phase = _enumValue(wire['phase'], RoomPhase.values, 'phase');
     final matchWire = wire['match'];
@@ -92,6 +106,18 @@ class RoomMatch {
     if (uid == oUid) return Player.playerTwo;
     throw ArgumentError.value(uid, 'uid', 'Not a player in this match');
   }
+
+  /// This match with a board the server has not confirmed yet. The version and outcome stay the server's.
+  RoomMatch withUnconfirmedMove(GameState game, ({int boardIdx, int cellIdx}) move) => RoomMatch(
+    id: id,
+    version: version,
+    xUid: xUid,
+    oUid: oUid,
+    deadlineMs: deadlineMs,
+    outcome: outcome,
+    game: game,
+    lastMove: move,
+  );
 
   factory RoomMatch.fromWire(Map<String, Object?> wire) {
     final board = wire['board'];

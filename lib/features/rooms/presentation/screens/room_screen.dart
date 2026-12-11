@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/app/leave_screen.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -17,6 +18,7 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/match_recap.dart';
+import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';

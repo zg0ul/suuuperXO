@@ -59,6 +59,56 @@ void main() {
     expect(controller.view.canRetry, isFalse);
   });
 
+  group('an unconfirmed move', () {
+    Player? owner() => controller.view.snapshot!.match!.game.boards[0].cells[4].owner;
+
+    test('is on the board before the server answers, and survives a re-sent old snapshot', () async {
+      client.emit(5);
+      client.reply = Completer();
+      final move = controller.move(0, 4);
+      expect(owner(), Player.playerOne);
+      expect(controller.view.snapshot!.match!.lastMove, (boardIdx: 0, cellIdx: 4));
+      expect(controller.view.movePending, isTrue);
+      expect(controller.view.canMove, isFalse);
+
+      client.emit(5);
+      expect(owner(), Player.playerOne);
+
+      client.reply!.complete(const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2));
+      await move;
+      expect(owner(), Player.playerOne);
+
+      // From here on only the server's board counts.
+      client.emit(6, version: 2);
+      expect(controller.view.movePending, isFalse);
+      expect(owner(), isNull);
+    });
+
+    test('is taken back when the server refuses it', () async {
+      client.emit(5);
+      client.reply = Completer()..completeError(const RoomFailure('illegal_move'));
+      await controller.move(0, 4);
+      expect(owner(), isNull);
+      expect(controller.view.movePending, isFalse);
+      expect(controller.view.error, RoomError.unexpected);
+      expect(controller.view.canMove, isTrue);
+    });
+
+    test('stays next to Retry when the reply is lost', () async {
+      client.emit(5);
+      await controller.move(0, 4);
+      expect(controller.view.canRetry, isTrue);
+      expect(owner(), Player.playerOne);
+    });
+
+    test('is never sent when the rules forbid it', () async {
+      client.emit(5);
+      await controller.move(0, 9);
+      expect(client.commands, isEmpty);
+      expect(controller.view.movePending, isFalse);
+    });
+  });
+
   group('stats recording', () {
     Future<List<stats.MatchSummary>> history() async {
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -108,6 +158,8 @@ class _RoomClient implements RoomClient {
   final rooms = StreamController<RoomUpdate>.broadcast(sync: true);
   final commands = <String>[];
 
+  /// Answers the next move when set, so a test can look at the board while it waits.
+  Completer<RoomReceipt>? reply;
   String seat = 'host';
 
   @override
@@ -126,11 +178,12 @@ class _RoomClient implements RoomClient {
     required int cell,
   }) async {
     commands.add(commandId);
+    if (reply case final reply?) return reply.future;
     if (commands.length == 1) throw const RoomFailure('unavailable');
     return const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2);
   }
 
-  void emit(int revision, {bool fromCache = false, MatchOutcome? outcome, String matchId = 'match'}) {
+  void emit(int revision, {bool fromCache = false, MatchOutcome? outcome, String matchId = 'match', int version = 1}) {
     rooms.add(
       RoomUpdate(
         fromCache: fromCache,
@@ -146,7 +199,7 @@ class _RoomClient implements RoomClient {
           rematchVotes: const [],
           match: RoomMatch(
             id: matchId,
-            version: 1,
+            version: version,
             xUid: 'host',
             oUid: 'guest',
             deadlineMs: null,

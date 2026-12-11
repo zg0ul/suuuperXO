@@ -75,7 +75,8 @@ sequenceDiagram
   D-->>B: new snapshot
 ```
 
-- **The board changes only when a snapshot arrives.** The app never shows an unconfirmed move as real.
+- **Your own move appears at once.** `RoomController` draws it with the Dart rules while the command is on its way, and takes it back if the server refuses. If the reply is lost, it stays on the board next to Retry.
+- **Only the server decides.** The opponent sees a move, and a match ends, only when a snapshot says so.
 - **`commandId` makes retries safe.** If the reply is lost, the app resends the same ID and gets the original receipt.
 - **`expectedVersion` rejects stale moves** from a phone that missed an update.
 
@@ -125,13 +126,13 @@ sequenceDiagram
 - **The path is the contract.** It appears in `rooms/domain/invite_link.dart`, `android/app/build.gradle.kts`, `ios/Runner/Runner.entitlements` and `website/`. `test/features/rooms/invite_link_test.dart` fails when they disagree.
 - **The website proves the app may open the link** through `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. A new signing key must be added there first.
 
-## What is stored
 ## Navigation
 
 - **Tabs switch with `go`; everything above them uses `push` and `pop`.** Setup, rooms and item pages open over the tabs, so Back slides back.
 - **A match replaces the screen that started it** (`pushReplacement`), so leaving it never returns to a finished setup.
 - **`go('/home')` is for leaving a whole flow.** Home is always underneath, so it also animates as Back. Invite links are redirected below `/home` for this reason.
 
+## What is stored
 
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
@@ -169,6 +170,7 @@ Clients cannot write to Firestore at all (`firestore.rules`).
 | 2026-12-11 | Stay on Firebase, no custom VPS backend | Online rooms already work on it, with no servers to run | Measured cost or latency becomes a problem |
 | 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |
 
+| 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 Add a row when a choice would be expensive to reverse.
 
 ## Known structural debt

@@ -27,8 +27,10 @@ class _RoomMatchView extends HookConsumerWidget {
     final them = me == Player.playerOne ? Player.playerTwo : Player.playerOne;
     final outcome = match.outcome;
     final over = outcome != null;
-    final myTurn = !over && match.game.currentPlayer == me;
-    final theirTurn = !over && !myTurn;
+    // The board can be decided a moment before the server confirms the outcome.
+    final playing = !over && match.game.result == GameResult.inProgress;
+    final myTurn = playing && match.game.currentPlayer == me;
+    final theirTurn = playing && !myTurn;
     final moves = movesPlayed(match.game);
     final showResult = useState(false);
 
@@ -51,7 +53,7 @@ class _RoomMatchView extends HookConsumerWidget {
                   container: true,
                   explicitChildNodes: true,
                   liveRegion: true,
-                  label: over ? null : (myTurn ? l10n.roomTurnYou : l10n.roomTurnOpponent),
+                  label: !playing ? null : (myTurn ? l10n.roomTurnYou : l10n.roomTurnOpponent),
                   child: Row(
                     spacing: AppSpacing.s8,
                     children: [
@@ -66,11 +68,11 @@ class _RoomMatchView extends HookConsumerWidget {
                           status: myTurn ? l10n.turnYours : l10n.turnUpNext,
                         ),
                       ),
-                      if (state.remainingSeconds case final seconds? when !over)
+                      if (state.remainingSeconds case final seconds? when playing)
                         SpeedTimer(timer: seconds)
                       else
                         Text(
-                          l10n.matchTurn(over ? moves : moves + 1),
+                          l10n.matchTurn(playing ? moves + 1 : moves),
                           style: AppTypography.style(
                             AppTypography.label,
                             weight: FontWeight.w600,
