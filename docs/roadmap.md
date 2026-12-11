@@ -9,9 +9,9 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - **Stack:** Flutter 3.50.2 (FVM), Riverpod 3, GoRouter, Firebase Auth/Firestore/Functions v2 (europe-west1, Node 22). CI runs analyze, tests, UI-convention checks, Functions lint/tests and emulator suites.
 - **Game engine:** ✅ Dart `GameRepository` plus TypeScript `game_rules.ts`, kept in parity through shared fixtures in `test/fixtures/`.
 - **Local play:** ✅ same device. 🟡 bot (Easy/Medium/Hard `bot_engine.dart`, uncommitted WIP on `main`).
-- **Online private rooms:** ✅ create/join by code, server-authoritative moves, resign, rematch votes and Speed deadlines, deployed to `suuuperxo-dev`. Cross-platform play was verified on 2026-12-08 (iOS sim dev build ↔ Android emulator staging release build).
+- **Online private rooms:** ✅ Playful design, create, share an invite link, join by link or code, server-authoritative moves, resign, rematch votes and Speed deadlines, deployed to `suuuperxo-dev`. Cross-platform play was verified on 2026-12-08 (iOS sim dev build ↔ Android emulator staging release build).
 - **UI:** ✅ dark neon identity, design tokens (`AppSpacing`/`AppTypography`), ARB l10n (English only). 🟡 Home still shows placeholder modes (Wild, Tournament) and a fake rating (1,240). Shop and stats are partly placeholder.
-- **Not started:** purchases, invite links, puzzles, ranked.
+- **Not started:** purchases, puzzles, ranked.
 
 ## Branches
 
@@ -23,8 +23,8 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Flavor-aware Firebase selection. Prod fails loudly.
 - ✅ Android upload key and signing via `key.properties`
 - ✅ Staging release AAB and iOS staging release build compile
-- ⛔ **Owner:** Play Console app plus internal test track, upload first AAB
-- ⛔ **Owner:** App Store Connect app record plus distribution cert, first TestFlight upload
+- 🟡 Play Console app exists; internal testing needs its first AAB and declarations
+- 🟡 App Store Connect record exists; TestFlight needs a distribution certificate, the first build and test information
 - 🟡 Multiplayer resilience (2026-12-08, iOS sim ↔ Android emulator on `suuuperxo-dev`): ✅ resume room after app kill, ✅ rematch (marks swap), ✅ offline input gating + auto-reconnect, ✅ background/foreground. ⬜ Two physical phones on different networks, opponent abandoning mid-match
 - ⬜ Own `suuuperxo-staging` Firebase project (Blaze). Staging shares dev until then.
 - ⬜ Subtle staging icon badge
@@ -47,14 +47,14 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 - ✅ Agent rules (`AGENTS.md`, `functions/AGENTS.md`), [architecture](architecture.md) and [illustrated guide](how-it-works.html) (2026-12-11)
 - ✅ Import boundaries, formatting and stricter lints enforced by `tool/check.sh`, locally and in CI
-- ⬜ Clear the 17 known boundary exceptions (see "Known structural debt" in architecture.md)
+- ⬜ Clear the 15 known boundary exceptions (see "Known structural debt" in architecture.md)
 
 ## Phase 2: monetization and social launch
 
 - 🟨 AdMob: test ads enforced in non-prod and interstitial policy are in (no banners, decided). **Prod release blocker: add real AdMob ids (app + unit, both platforms)**, see docs/environments.md. Screen wiring pending.
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
 - 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
-- ⬜ HTTPS invite links (needs a domain)
+- 🟡 HTTPS invite links: app, website and tests are in (2026-12-11). ⬜ Verified on phones with the deployed website
 - ⬜ Production Firebase project
 - ⛔ **Release blocker: keep the privacy promises.** Delete rooms, invites and command receipts within seven days of a room closing; build and test online identity and history deletion (30 days from verification); link it from Settings. None of this exists yet, and the privacy page is already published.
 

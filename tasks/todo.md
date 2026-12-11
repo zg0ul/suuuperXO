@@ -1,3 +1,17 @@
+# Friends can play: rooms redesign, invite links, test tracks (2026-12-11, `feat/room-invites`)
+
+- [x] Rebuild rooms on the Playful design: create, join, lobby, match, result
+- [x] Invite links per flavor; app, native projects, website and a test that they agree
+- [x] Show an error at once when the connection fails (Riverpod retried silently)
+- [x] Fix emulator mode on iOS (broken since the Crashlytics config landed)
+- [ ] Merge to dev; promote only `website/` to staging and main; verify the live link files
+- [ ] Staging AAB and IPA; open a real invite link on both platforms
+- [ ] Play internal testing and TestFlight
+
+Verified on the iOS simulator against local emulators, with a scripted friend: create, share sheet, friend joins, both move, resign, rematch with swapped marks, return Home; paste a whole message, preview, join as guest, 30 s timer, opponent leaves.
+Website container checked locally: join pages, link files as JSON, hidden files 404.
+Not verified: links opened from another app, Android with the new build, physical phones.
+
 # Phase 0 — Staging readiness (branch `feat/flavors`)
 
 ## Game website (2026-12-09)
