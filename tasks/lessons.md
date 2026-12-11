@@ -1,8 +1,16 @@
 # Engineering lessons
 
+## Browser workflow (2026-12-11)
+
+- When the owner asks to use their computer for Play Console, use Computer Use in their existing browser session. Do not substitute the embedded preview browser; it may use a different Google account.
+- For a blank browser module, inspect visible console errors before repeating reloads or asking the owner to do so. `ERR_BLOCKED_BY_CLIENT` on AdMob consent scripts was caused by uBlock Origin Lite. Obtain approval for a site-only exception, then restore the original filtering when finished.
+- Do not infer that AI-assisted vector/code work requires an AI-generated-media declaration merely because an assistant helped produce it. Check the exact scope of the declaration and follow the owner's direction. For this Play listing, the owner explicitly instructed that no assets be labeled AI-generated; verify and remove any already-applied labels before continuing.
+
 ## Store declarations and release scope
 
 - Base store guidance and website policy drafts on the intended submission scope the user describes, not only today's implementation. Distinguish launch features from later plans, and confirm unknown practices rather than inventing them.
+- When planning this cross-platform app's production launch, include both Apple and Google production app records and platform configuration, even if the latest console work was Android-only. Share the production backend; distinguish store-specific signing, privacy forms, AdMob IDs and tester invitations.
+- Use `suuuperXO` for the public app name and Apple identifier description. Do not append `Production`; environment routing belongs in configuration, while the existing staging record keeps its explicit staging label.
 
 ## Flutter UI conventions
 
