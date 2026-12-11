@@ -31,7 +31,7 @@ abstract interface class AppAnalytics {
   void onboardingComplete();
 }
 
-/// Used in prod, unknown flavors and tests.
+/// Used in unknown flavors and tests.
 class NoopAnalytics implements AppAnalytics {
   const NoopAnalytics();
   @override
@@ -101,5 +101,5 @@ class FirebaseAppAnalytics implements AppAnalytics {
 AppAnalytics analyticsForFlavor(String? flavor) =>
     telemetryFlavor(flavor) ? const FirebaseAppAnalytics() : const NoopAnalytics();
 
-/// No-op unless built with a dev/staging flavor, so tests never touch Firebase.
+/// No-op unless built with a known flavor, so tests never touch Firebase.
 final appAnalyticsProvider = Provider<AppAnalytics>((ref) => analyticsForFlavor(appFlavor));

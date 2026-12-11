@@ -8,14 +8,6 @@ plugins {
     id("com.google.firebase.crashlytics")
 }
 
-// prod has no Firebase app (and no google-services.json) until a prod project exists:
-// skip config processing and the Crashlytics mapping upload for its variants.
-tasks.configureEach {
-    if (name.contains("Prod") && (name.contains("GoogleServices") || name.contains("Crashlytics"))) {
-        enabled = false
-    }
-}
-
 // Release signing comes from android/key.properties (gitignored). See docs/environments.md.
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")

@@ -1,6 +1,6 @@
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 /// [FirebaseOptions] per flavor. Originally FlutterFire-generated; now hand-maintained
 /// because each flavor has its own registered Firebase apps (docs/environments.md).
@@ -8,10 +8,14 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatf
 /// apps so Crashlytics and Analytics never mix the two. Android and iOS only.
 class DefaultFirebaseOptions {
   static FirebaseOptions forFlavor(String? flavor) {
+    if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS)) {
+      throw UnsupportedError('Firebase is configured for Android and iOS only.');
+    }
     final isIos = defaultTargetPlatform == TargetPlatform.iOS;
     return switch (flavor) {
       'dev' => isIos ? iosDev : androidDev,
       'staging' => isIos ? iosStaging : androidStaging,
+      'prod' => isIos ? iosProd : androidProd,
       _ => throw StateError('No Firebase apps for flavor "$flavor".'),
     };
   }
@@ -51,5 +55,21 @@ class DefaultFirebaseOptions {
     projectId: 'suuuperxo-dev',
     storageBucket: 'suuuperxo-dev.firebasestorage.app',
     iosBundleId: 'com.zg0ul.suuuperxo.staging',
+  );
+  static const FirebaseOptions androidProd = FirebaseOptions(
+    apiKey: 'AIzaSyACzdX1ueKeH4kahNhr_v11mSWyBhKYGuc',
+    appId: '1:211187181566:android:f49005ab97deef5ce7c2af',
+    messagingSenderId: '211187181566',
+    projectId: 'suuuperxo',
+    storageBucket: 'suuuperxo.firebasestorage.app',
+  );
+
+  static const FirebaseOptions iosProd = FirebaseOptions(
+    apiKey: 'AIzaSyAjUH1Hl5p5lfpBiub-aW45K3EuxQbvhOA',
+    appId: '1:211187181566:ios:5153b5ef4224ba4fe7c2af',
+    messagingSenderId: '211187181566',
+    projectId: 'suuuperxo',
+    storageBucket: 'suuuperxo.firebasestorage.app',
+    iosBundleId: 'com.zg0ul.suuuperxo',
   );
 }

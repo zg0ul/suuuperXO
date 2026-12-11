@@ -9,15 +9,15 @@ import 'package:suuuperxo/firebase_options.dart';
 const _forceCrashlytics = bool.fromEnvironment('FORCE_CRASHLYTICS');
 const _emulatorHost = String.fromEnvironment('FIREBASE_EMULATOR_HOST');
 
-/// Only dev and staging have Firebase apps; prod and unknown flavors never report.
-bool telemetryFlavor(String? flavor) => flavor == 'dev' || flavor == 'staging';
+/// Only known flavors have Firebase apps.
+bool telemetryFlavor(String? flavor) => flavor == 'dev' || flavor == 'staging' || flavor == 'prod';
 
-/// Crash collection: dev/staging release builds, or debug builds with `force`
-/// (`--dart-define=FORCE_CRASHLYTICS=true`). Never prod or unknown flavors.
+/// Crash collection: known flavor release builds, or debug builds with `force`
+/// (`--dart-define=FORCE_CRASHLYTICS=true`). Never unknown flavors.
 bool crashCollectionEnabled({required String? flavor, required bool isDebug, bool force = false}) =>
     telemetryFlavor(flavor) && (!isDebug || force);
 
-/// Initializes Firebase and Crashlytics for dev/staging. Call unawaited from `main`:
+/// Initializes Firebase and Crashlytics for known flavors. Call unawaited from `main`:
 /// offline play and the first frame must never wait on this. Failures are logged only.
 Future<void> initTelemetry() async {
   // Emulator runs use fake options inside the online client; nothing to report to.

@@ -3,7 +3,7 @@ import { onDocumentUpdated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onTaskDispatched } from 'firebase-functions/v2/tasks';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { REGION } from './options.js';
+import { GAME_RUNTIME, REGION } from './options.js';
 import { db, type RoomRecord } from './rooms.js';
 import { expireRoom, finalizeDeadline } from './matches.js';
 
@@ -68,7 +68,7 @@ export const scheduleRoomDeadline = onDocumentUpdated('rooms/{roomId}', async (e
 });
 
 export const finalizeRoomDeadline = onTaskDispatched<DeadlineTask>(
-  { invoker: 'private', retry: true },
+  { invoker: GAME_RUNTIME ?? 'private', retry: true },
   async (request) => {
     const task = parseDeadlineTask(request.data);
     if (!task) throw new HttpsError('invalid-argument', 'invalid_deadline_task');

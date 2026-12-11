@@ -6,19 +6,19 @@
 |---|---|---|---|
 | App name | suuuperXO Dev | suuuperXO Staging | suuuperXO |
 | App ID (iOS bundle / Android package) | `com.zg0ul.suuuperxo.dev` | `com.zg0ul.suuuperxo.staging` | `com.zg0ul.suuuperxo` |
-| Firebase project | `suuuperxo-dev` | `suuuperxo-dev` (shared for now) | **none yet: online play refuses to start** |
+| Firebase project | `suuuperxo-dev` | `suuuperxo-dev` (shared for now) | `suuuperxo` |
 | iOS scheme / configs | `dev` / `*-dev` | `staging` / `*-staging` | `prod` / `*-prod` |
 
 All three install side by side on one device.
 
 - **Android:** `productFlavors` in `android/app/build.gradle.kts`. The launcher label comes from the `appName` manifest placeholder.
 - **iOS:** each flavor has its own scheme and `Debug-`, `Release-` and `Profile-` configurations. They use the `ios/Flutter/<Config>-<flavor>.xcconfig` files and the Podfile mapping. `PRODUCT_BUNDLE_IDENTIFIER` and `APP_DISPLAY_NAME` are set for each configuration.
-- **Dart:** `FirebaseRoomClient.cloudOptionsFor(appFlavor)` picks the Firebase project. An unknown flavor or `prod` throws instead of falling back to dev data. Offline play never touches Firebase.
+- **Dart:** `FirebaseRoomClient.cloudOptionsFor(appFlavor)` picks the Firebase project. An unknown or missing flavor throws instead of falling back to dev data. Offline play never touches Firebase.
 - Dart picks the Firebase app per flavor from `lib/firebase_options.dart` (`DefaultFirebaseOptions.forFlavor`). The native config files exist for Crashlytics and are the same apps (see below).
 
 ## Firebase apps, Crashlytics and Analytics
 
-All in project `suuuperxo-dev` (dev and staging share it for now, but use separate apps so their crashes and events never mix). The older "suuuperxo (android/ios)" apps are legacy and unused.
+Dev and staging share project `suuuperxo-dev` for now, but use separate apps so their crashes and events never mix. Prod uses project `suuuperxo`. The older "suuuperxo (android/ios)" apps are legacy and unused.
 
 | Flavor | Platform | App ID |
 |---|---|---|
@@ -26,14 +26,24 @@ All in project `suuuperxo-dev` (dev and staging share it for now, but use separa
 | dev | iOS `com.zg0ul.suuuperxo.dev` | `1:9303332921:ios:d1026afe912e5bc90395e8` |
 | staging | Android `com.zg0ul.suuuperxo.staging` | `1:9303332921:android:bd7ca6b8cc8728200395e8` |
 | staging | iOS `com.zg0ul.suuuperxo.staging` | `1:9303332921:ios:c484096fa6d6cd610395e8` |
-| prod | none | none, everything below is off |
+| prod | Android `com.zg0ul.suuuperxo` | `1:211187181566:android:f49005ab97deef5ce7c2af` |
+| prod | iOS `com.zg0ul.suuuperxo` | `1:211187181566:ios:5153b5ef4224ba4fe7c2af` |
 
-- **Config files:** Android `android/app/src/<flavor>/google-services.json`; iOS `ios/config/<flavor>/GoogleService-Info.plist`, copied into the bundle by the Xcode "Copy Firebase Config" run script (keyed on the configuration suffix; prod has no file and the script skips). These are client identifiers, not secrets. The google-services and Crashlytics Gradle plugins are applied for all flavors, but their prod tasks are disabled in `android/app/build.gradle.kts`. The "Upload Crashlytics dSYMs" iOS script also skips without a plist.
-- **Startup:** `initTelemetry()` (`lib/core/telemetry/crash_reporting.dart`) runs unawaited from `main`, only for dev/staging, so offline play and the first frame never wait on the network. Online play shares the same init through `ensureFirebaseInitialized`.
-- **Crashlytics:** `FlutterError.onError` and `PlatformDispatcher.onError` report to Crashlytics. Collection is on only for dev/staging release builds. Debug builds are off unless you pass `--dart-define=FORCE_CRASHLYTICS=true`. Prod and unknown flavors are always off (`crashCollectionEnabled`). Not collected when `FIREBASE_EMULATOR_HOST` is set.
-- **Analytics:** `appAnalyticsProvider` returns an `AppAnalytics` (no-op for prod, unknown flavors and tests). Events: `match_start {mode, opponent, difficulty?}`, `match_end {mode, opponent, outcome, moves, reason?}`, `ad_shown`, `theme_applied {theme}`, `onboarding_complete`; `opponent` is `same_device|bot|online`. Events fired before Firebase finishes initializing are dropped. The API is not wired into screens yet.
+- **Config files:** Android `android/app/src/<flavor>/google-services.json`; iOS `ios/config/<flavor>/GoogleService-Info.plist`, copied into the bundle by the Xcode "Copy Firebase Config" run script (keyed on the configuration suffix). These are client identifiers, not secrets. The google-services and Crashlytics Gradle plugins are applied for all flavors.
+- **Production config:** `android/app/src/prod/google-services.json` and `ios/config/prod/GoogleService-Info.plist` are the generated configs for the production apps above.
+- **Startup:** `initTelemetry()` (`lib/core/telemetry/crash_reporting.dart`) runs unawaited from `main`, for known flavors, so offline play and the first frame never wait on the network. Online play shares the same init through `ensureFirebaseInitialized`.
+- **Crashlytics:** `FlutterError.onError` and `PlatformDispatcher.onError` report to Crashlytics. Collection is on for known flavor release builds. Debug builds are off unless you pass `--dart-define=FORCE_CRASHLYTICS=true`. Unknown flavors are always off (`crashCollectionEnabled`). Not collected when `FIREBASE_EMULATOR_HOST` is set.
+- **Analytics:** `appAnalyticsProvider` returns an `AppAnalytics` (no-op for unknown flavors and tests). Events: `match_start {mode, opponent, difficulty?}`, `match_end {mode, opponent, outcome, moves, reason?}`, `ad_shown`, `theme_applied {theme}`, `onboarding_complete`; `opponent` is `same_device|bot|online`. Events fired before Firebase finishes initializing are dropped. The API is not wired into screens yet.
 - **See a tester's crash:** install a dev or staging release build, crash it (or throw in a debug-only menu with `FORCE_CRASHLYTICS=true`), reopen the app, and look in Firebase console, project `suuuperxo-dev`, Crashlytics, then pick the dev or staging app. The report arrives on the next launch. Analytics DebugView needs `adb shell setprop debug.firebase.analytics.app <package>` (Android) or `-FIRDebugEnabled` (iOS).
-- **Prod release blocker:** create a prod Firebase project, register `com.zg0ul.suuuperxo` (both platforms), add its config files, an options entry in `firebase_options.dart`, and remove the prod task-disabling in Gradle.
+- **Production verification:** authenticated API calls exercised guest play, a Speed deadline and a participant Firestore read. A signed Android release APK and iOS simulator SDK build compile with the correct production configs. Device launch, iOS distribution signing and end-to-end telemetry still need verification. Server cleanup, deletion and guest verification remain release blockers (see [architecture](architecture.md#what-is-stored)).
+
+## Production backend and cost control
+
+Project `suuuperxo` (number `211187181566`) has anonymous Authentication and a default Firestore Native database in `europe-west1`. The deployed rules allow participants to read their rooms and players to read their results; clients cannot write. The twelve gameplay and timer Functions and `capBilling` run in `europe-west1` on Node.js 22. Production gameplay uses the dedicated `game-runtime` service account; `capBilling` uses a separate `billing-cutoff` account. The game identity's task enqueue and invocation permissions are scoped to the deadline queue and services. The `gcf-artifacts` deployment repository has a seven-day image cleanup policy; this does not implement room-data cleanup.
+
+The project-only Cloud Billing budget is **USD 10 per calendar month**, based on current spend, with budget ID `9eeef12f-fe17-4d99-83b1-e96a0d994d5f`. It publishes updates to the `budget-alerts` topic. `capBilling` validates that ID and USD before unlinking billing when reported actual spend is greater than the budget. Billing updates are delayed: spend can exceed USD 10, and the cutoff is not a guaranteed spending limit. Unlinking billing stops online services; the cutoff itself has not been tested by unlinking billing.
+
+After a cutoff, inspect the current month's spend and address the cause before manually relinking the billing account in Google Cloud. If reported spend remains over the threshold, a later notification can shut the project down again. Decide whether to adjust the budget or wait for the next period, and account for delayed or out-of-order notifications: either choice can leave an older over-budget message in flight. Then verify billing, the Functions, Firestore, Authentication and a real online match. If the budget is replaced, update the expected budget ID in `functions/src/billing.ts` and its tests before deploying; do not remove the notification validation to make recovery work.
 
 **Every build and run needs `--flavor`.** Plain `flutter run` fails on purpose.
 
@@ -101,12 +111,14 @@ adb -e install -r build/app/outputs/flutter-apk/app-staging-release.apk
 4. Export compliance is pre-answered: `Info.plist` sets `ITSAppUsesNonExemptEncryption=false`, because the app uses only standard HTTPS.
 5. **External testers** (your friend, any Apple ID) need a TestFlight Beta App Review for the first build, usually within a day. **Internal testers** must be users on your App Store Connect team.
 
+The production Apple bundle ID is `com.zg0ul.suuuperxo`, under team `9T5A8JHLQQ`. Its App Store Connect record is ID `6846118685`, named `suuuperXO`.
+
 ## Invite links
 
 Each flavor owns one path on `suuuperxo.zg0ul.com`: `/join/CODE` (prod), `/staging/join/CODE`, `/dev/join/CODE`.
 
 - **Android** verifies the link at install time against `website/.well-known/assetlinks.json`. It lists the upload key (70:D3…) for prod and staging, both Play App Signing keys (current 81:AC…, previous B7:F6…) for staging, and this Mac's debug key for dev. **Before prod ships on Play, add its Play App Signing key**, or links will open the browser. Check a phone with `adb shell pm get-app-links <package>`.
-- **iOS** reads `website/.well-known/apple-app-site-association` through Apple's CDN, which can lag a deploy by up to a day. The App ID needs the Associated Domains capability: staging has it; prod and dev App IDs are not registered yet.
+- **iOS** reads `website/.well-known/apple-app-site-association` through Apple's CDN, which can lag a deploy by up to a day. The App ID needs the Associated Domains capability: staging and prod have it; the dev App ID is not registered yet.
 - Without the app, the same link opens `website/join/index.html`, which shows the code.
 
 ## Troubleshooting
@@ -114,12 +126,13 @@ Each flavor owns one path on `suuuperxo.zg0ul.com`: `/join/CODE` (prod), `/stagi
 - `Gradle task assembleDebug failed … specify a flavor` / iOS `scheme Runner not found`: add `--flavor dev|staging|prod`.
 - The lint `NoSuchMethodError … removeLast` means the build ran on JDK 17. See Build above.
 - CocoaPods "did not set the base configuration": each `ios/Flutter/<Config>-<flavor>.xcconfig` must include its matching `Pods-Runner.<config>-<flavor>.xcconfig`. Re-run `pod install` after changing configurations.
-- An online "Play Together" error in a prod build is expected until a production Firebase project exists.
+- An online "Play Together" error in a prod build should be investigated against the production Firebase project and its deployed services.
 
 ## Ads (AdMob)
 
 - Interstitials only, between matches: at most one per 3 finished matches and at least 10 minutes apart (`lib/features/ads/interstitial_policy.dart`). No banners or rewarded ads. `adsRemovedProvider` is the single switch for a future Remove Ads purchase.
 - **dev and staging always use Google's official test ids**, hard-coded in `AdConfig.forFlavor`. They cannot be changed at runtime.
 - **prod requests no ads** (`AdConfig.forFlavor` returns null and logs why). The native App ID still has to exist or the SDK crashes at launch, so Android `admobAppId` (build.gradle.kts) and iOS `ADMOB_APP_ID` (`ios/Flutter/*-prod.xcconfig`) hold Google's test App ID for now.
-- **Prod release blocker:** create the AdMob account and add real ids (app + interstitial unit, Android and iOS): the two native App IDs above plus the unit ids in `AdConfig`.
-- Consent uses the UMP flow bundled with google_mobile_ads. Ads load only if `canRequestAds()`. ATT is not implemented.
+- **Prepared production registrations:** Android app ID `ca-app-pub-5540822569369217~1690054714`, interstitial `ca-app-pub-5540822569369217/1498483028`; iOS app ID `ca-app-pub-5540822569369217~7189793401`, interstitial `ca-app-pub-5540822569369217/3320324447`. Each unit has an AdMob cap of one impression per 10 minutes. These IDs are not active in the app yet.
+- **Before enabling production ads:** the payment profile is complete and AdMob account approval is pending. Associate each app with its production store listing when available to start app review. The account maximum ad-content rating is Teens, matching the 13+ audience. `website/app-ads.txt` is published and its exact publisher line was verified at `https://suuuperxo.zg0ul.com/app-ads.txt`; AdMob crawler verification remains pending. Configure the real native app IDs and interstitial unit IDs after consent, privacy and account readiness are verified.
+- Consent uses the UMP flow bundled with google_mobile_ads. Ads load only if `canRequestAds()`. AdMob has unpublished European and US privacy-message drafts for both apps. Finalize ad-partner settings and implement in-app consent withdrawal/US privacy options before publishing them. Verify production consent and ad behavior on devices before release; ATT is not implemented and its applicability needs assessment. The privacy deletion and cleanup commitments remain separate release blockers (see [architecture](architecture.md#what-is-stored)).

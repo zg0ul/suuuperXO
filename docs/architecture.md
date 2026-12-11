@@ -40,7 +40,7 @@ flowchart TD
 
 Arrows mean "may import". `domain` imports nothing but other `domain` code, so rules can be tested without a phone, and a backend can be replaced without touching a screen.
 
-`RoomClient` shows why: the interface is in `rooms/domain`, `FirebaseRoomClient` in `rooms/data` implements it, and tests use a fake.
+`RoomClient` shows why: the interface is in `rooms/domain`, `FirebaseRoomClient` in `rooms/data` implements it, and tests use a fake. Online clients route dev and staging to `suuuperxo-dev` and prod to `suuuperxo`; missing or unknown flavors fail instead of falling back. Offline play does not depend on Firebase.
 
 | Rule name | Meaning |
 |---|---|
@@ -95,6 +95,8 @@ stateDiagram-v2
 ```
 
 Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
+
+In production, the twelve gameplay and timer Functions use a dedicated game runtime identity. Its deadline permissions are scoped to the task queue and the timer services; the queue invoker is declared in `deadlines.ts` so a deployment retains the grants. The separate `capBilling` Function uses its own billing-cutoff identity. The production Firestore Native database and Functions are in `europe-west1`; dev and staging retain their existing runtime configuration. See [production backend and cost control](environments.md#production-backend-and-cost-control) for the budget and recovery procedure.
 
 ## Player colours
 
@@ -163,7 +165,7 @@ sequenceDiagram
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
-> **Release blocker.** The published privacy page promises that room state, invites and receipts are removed within seven days of a room closing, and that verified deletion requests finish within 30 days. The backend does neither yet: rooms become `closed` but their documents stay.
+> **Release blocker.** The published privacy page promises that room state, invites and receipts are removed within seven days of a room closing, and that verified deletion requests finish within 30 days. The backend does neither yet: rooms become `closed` but their documents stay. In-app verification of a guest identity for deletion requests also remains unimplemented.
 
 ## How the rules are enforced
 

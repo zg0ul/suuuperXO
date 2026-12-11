@@ -108,12 +108,12 @@ class FirebaseRoomClient implements RoomClient {
   }
 
   /// Firebase project per build flavor. Staging shares `suuuperxo-dev` until it gets its
-  /// own project; prod has none yet, so it fails here instead of silently using dev data.
+  /// own project; prod uses its separate production project.
   @visibleForTesting
   static FirebaseOptions cloudOptionsFor(String? flavor) => switch (flavor) {
-    'dev' || 'staging' => DefaultFirebaseOptions.forFlavor(flavor),
+    'dev' || 'staging' || 'prod' => DefaultFirebaseOptions.forFlavor(flavor),
     _ => throw StateError(
-      'No Firebase project is configured for flavor "$flavor". Build with --flavor dev or staging.',
+      'No Firebase project is configured for flavor "$flavor". Build with --flavor dev, staging, or prod.',
     ),
   };
 
