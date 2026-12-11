@@ -1,3 +1,14 @@
+# New logo and choosable app icons (2026-12-11)
+
+- [x] Zoom is the default icon (iOS, Android, website favicon); Pop and Board can be chosen in Settings
+- [x] One SVG master per icon, rendered by `tool/build_icons.swift`
+- [x] Checked on the iPhone 17 Pro simulator (debug) and a Pixel 8 Pro emulator (release)
+- [ ] Owner: upload the 512 px icon to the Play Console listing; ship a new build to testers
+- [ ] Separate, older bug: on the Pixel emulator Flutter's raster thread sometimes crashes (SIGSEGV in libflutter, Impeller on OpenGLES) after returning from the home screen. Staging 1.0.0 (2) does it too (2 of 8 tries). Check on a physical phone
+
+Verified: default icon, every switch, the choice after a restart, Android reopening by itself, invite links with an alternate icon.
+Not verified: physical phones, launchers other than Pixel's, updating over a Play or TestFlight install.
+
 # Two-phone playtest fixes (2026-12-11)
 
 - [x] Back slides back: setup is pushed, a match replaces setup, invite links open above Home
@@ -5,7 +16,7 @@
 - [x] Your own online move shows at once; a refusal takes it back, a lost reply keeps it next to Retry
 - [x] Shape is the letter, colour is the player: a mascot and its marks share a colour that a rematch never changes; themes dress both players
 - [x] The friend's real mascot comes from the room (server and app)
-- [ ] Owner: approve deploying the functions. Until then a friend shows as the stand-in mascot
+- [x] `createRoom`, `joinRoom` and `previewRoom` deployed to `suuuperxo-dev` (2026-12-11)
 - [ ] Owner: redeploy the website, the privacy page now mentions the chosen character (before or with the functions)
 - [ ] Owner: try it on the two phones with a new build; play five rematches and see whether anyone mixes up their side
 - [ ] Owner decision: keep one `submitMove` instance warm so the friend's phone updates faster (adds monthly cost)
@@ -26,7 +37,8 @@ Verified with tests on the real router and a fake server, the functions emulator
 - [ ] Tap a real invite link in another app on both platforms
 - [x] Play internal testing: 1.0.0 (2) live
 - [ ] Redeploy the website with Play's current signing key (81:AC…), or links open the browser on testers' phones
-- [ ] TestFlight
+- [x] TestFlight: 1.0.0 (2) uploaded and validated, "Friends" external group with a public link (50 testers)
+- [ ] TestFlight, owner: enter the review contact, then submit build 2 for Beta App Review
 
 Verified on the iOS simulator against local emulators, with a scripted friend: create, share sheet, friend joins, both move, resign, rematch with swapped marks, return Home; paste a whole message, preview, join as guest, 30 s timer, opponent leaves.
 Website container checked locally: join pages, link files as JSON, hidden files 404.
