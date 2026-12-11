@@ -91,6 +91,12 @@ class FakeRoomClient implements RoomClient {
   Future<void> clearActiveRoom(String roomId) async => activeRoomId = null;
 
   @override
+  Future<void> deleteOnlineData() async {
+    calls.add('delete');
+    activeRoomId = null;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

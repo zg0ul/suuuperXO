@@ -55,8 +55,8 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
 - 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
 - 🟡 HTTPS invite links: app, website and tests are in (2026-12-11). ⬜ Verified on phones with the deployed website
-- ⬜ Production Firebase project
-- ⛔ **Release blocker: keep the privacy promises.** Delete rooms, invites and command receipts within seven days of a room closing; build and test online identity and history deletion (30 days from verification); link it from Settings. None of this exists yet, and the privacy page is already published.
+- ✅ Production Firebase project `suuuperxo` (2026-12-11)
+- ✅ **Privacy promises kept (2026-12-11).** Closed rooms, invites and receipts are purged a day after closing. Settings → Delete online data deletes the player's identity, results and counters at once and removes their ID from opponents' results. ⬜ Deploy to production and verify there.
 
 ## Phase 3+
 

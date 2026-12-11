@@ -9,6 +9,7 @@ TypeScript on Node 22, Functions v2, region `europe-west1`. The root `AGENTS.md`
 | `src/matches.ts` | Moves, resign, rematch, leave, timeouts, expiry and purging closed rooms |
 | `src/game_rules.ts` | Pure rules, no Firebase (lint-enforced). Mirrors the Dart rules |
 | `src/deadlines.ts` | Speed-turn timers and the one-minute sweep of due rooms |
+| `src/accounts.ts` | Deleting a player's online data and identity |
 | `src/billing.ts` | Spending cap |
 
 ## Every state-changing command
