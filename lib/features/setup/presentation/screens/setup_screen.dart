@@ -12,6 +12,7 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/side_mark.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';

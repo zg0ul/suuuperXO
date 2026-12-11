@@ -206,23 +206,24 @@ class FirebaseRoomClient implements RoomClient {
   }
 
   @override
-  Future<int?> previewRoom(String code) async {
+  Future<RoomPreview> previewRoom(String code) async {
     final result = await _call('previewRoom', {'code': code});
-    if (result['mode'] == 'classic') return null;
+    final hostCharacter = characterFromWire(result['hostCharacter']);
+    if (result['mode'] == 'classic') return (turnSeconds: null, hostCharacter: hostCharacter);
     final turnSeconds = result['turnSeconds'];
     if (result['mode'] != 'speed' || turnSeconds is! int) {
       throw const FormatException('Invalid room preview response');
     }
-    return turnSeconds;
+    return (turnSeconds: turnSeconds, hostCharacter: hostCharacter);
   }
 
   @override
-  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds}) =>
-      _receipt('createRoom', {'commandId': commandId, 'turnSeconds': turnSeconds});
+  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds, required String character}) =>
+      _receipt('createRoom', {'commandId': commandId, 'turnSeconds': turnSeconds, 'character': character});
 
   @override
-  Future<RoomReceipt> joinRoom({required String commandId, required String code}) =>
-      _receipt('joinRoom', {'commandId': commandId, 'code': code});
+  Future<RoomReceipt> joinRoom({required String commandId, required String code, required String character}) =>
+      _receipt('joinRoom', {'commandId': commandId, 'code': code, 'character': character});
 
   @override
   Future<RoomReceipt> startMatch({required String commandId, required String roomId}) =>

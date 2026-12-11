@@ -60,8 +60,7 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
     final isActive = widget.isActive;
     final lastMove = widget.lastMove;
     final theme = ref.watch(equippedBoardThemeProvider);
-    final xColor = theme.x;
-    final oColor = theme.o;
+    final (x: xColor, o: oColor) = ref.watch(markColorsProvider);
     final cellSize = boardSize / 3;
     final radius = widget.roundedStyle ? 6.0 : 2.0;
     final winner = board.status;

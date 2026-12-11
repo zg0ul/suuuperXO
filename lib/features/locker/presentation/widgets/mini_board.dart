@@ -53,12 +53,13 @@ class MiniBoard extends ConsumerWidget {
   static BoardThemeDefinition _untinted(BoardThemeDefinition t) => BoardThemeDefinition(
     id: t.id,
     preview: t.preview,
-    x: t.x,
-    o: t.o,
+    you: t.you,
+    them: t.them,
+    charactersKeepColors: t.charactersKeepColors,
     ink: t.ink,
     activeFill: Colors.transparent,
     activeBorder: t.activeBorder,
-    chromeX: t.chromeX,
-    chromeO: t.chromeO,
+    chromeYou: t.chromeYou,
+    chromeThem: t.chromeThem,
   );
 }

@@ -14,7 +14,7 @@ class LogoWidget extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marks = ref.watch(accentColorsProvider);
+    final theme = ref.watch(equippedBoardThemeProvider);
 
     final (:title, :mark) = switch (size) {
       LogoSize.sm => AppTypography.wordmarkSmall,
@@ -32,11 +32,11 @@ class LogoWidget extends ConsumerWidget {
         Text(context.l10n.logoWordmark, style: baseStyle.copyWith(color: AppTheme.textPrimary)),
         Text(
           'X',
-          style: baseStyle.copyWith(fontSize: mark, color: marks.x),
+          style: baseStyle.copyWith(fontSize: mark, color: theme.accentYou),
         ),
         Text(
           'O',
-          style: baseStyle.copyWith(fontSize: mark, color: marks.o),
+          style: baseStyle.copyWith(fontSize: mark, color: theme.accentThem),
         ),
       ],
     );

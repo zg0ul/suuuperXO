@@ -30,15 +30,25 @@ class _SeatCard extends StatelessWidget {
                       state: CharacterState.happy,
                       size: AppSpacing.s80,
                       side: side,
+                      showBadge: false,
                     )
                   : const Icon(Icons.question_mark_rounded, size: AppSpacing.s48, color: AppTheme.disabledInk),
             ),
             const SizedBox(height: AppSpacing.s8),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.style(AppTypography.title, weight: FontWeight.w700, color: Colors.white),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppSpacing.s6,
+              children: [
+                SideMark(side),
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.style(AppTypography.title, weight: FontWeight.w700, color: Colors.white),
+                  ),
+                ),
+              ],
             ),
             Text(
               status,

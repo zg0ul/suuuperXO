@@ -1,9 +1,12 @@
 part of '../join_room_screen.dart';
 
 class _Invitation extends ConsumerWidget {
-  const _Invitation({required this.rules, required this.joining, required this.onJoin});
+  const _Invitation({required this.rules, required this.hostCharacter, required this.joining, required this.onJoin});
 
   final String rules;
+
+  /// As the host's app sent it; null or unknown shows a stand-in.
+  final String? hostCharacter;
   final bool joining;
   final VoidCallback onJoin;
 
@@ -11,6 +14,7 @@ class _Invitation extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+    final theirs = friendCharacter(hostCharacter, mine: mine);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s16),
       child: Column(
@@ -24,19 +28,24 @@ class _Invitation extends ConsumerWidget {
                   spacing: AppSpacing.s16,
                   children: [
                     SpeechBubble(text: l10n.joinBubble),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: AppSpacing.s20,
-                      children: [
-                        // The host always opens as X; the guest joins as O.
-                        CharacterView(
-                          characterId: opponentCharacterFor(mine),
-                          state: CharacterState.happy,
-                          size: 128,
-                          side: Player.playerOne,
-                        ),
-                        CharacterView(characterId: mine, size: 128, side: Player.playerTwo),
-                      ],
+                    // The host always opens as X; the guest joins as O.
+                    MatchColorsScope(
+                      mine: mine,
+                      theirs: theirs,
+                      mySide: Player.playerTwo,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: AppSpacing.s20,
+                        children: [
+                          CharacterView(
+                            characterId: theirs,
+                            state: CharacterState.happy,
+                            size: 128,
+                            side: Player.playerOne,
+                          ),
+                          CharacterView(characterId: mine, size: 128, side: Player.playerTwo),
+                        ],
+                      ),
                     ),
                   ],
                 ),

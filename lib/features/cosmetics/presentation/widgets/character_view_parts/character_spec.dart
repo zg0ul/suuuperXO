@@ -10,7 +10,6 @@ typedef _BodyPath = Path Function(double b);
 class _CharacterSpec {
   const _CharacterSpec({
     required this.name,
-    required this.color,
     required this.body,
     required this.badgeAnchor,
     this.glyph,
@@ -21,7 +20,6 @@ class _CharacterSpec {
   });
 
   final String Function(AppLocalizations l10n) name;
-  final Color color;
   final _BodyPath body;
 
   /// Face centre and size relative to the body box (fractions of its side).
@@ -81,7 +79,6 @@ const _fallbackId = CosmeticIds.characterExo;
 final _specs = <String, _CharacterSpec>{
   _fallbackId: _CharacterSpec(
     name: (l10n) => l10n.characterExo,
-    color: const Color(0xFF00D4AA),
     body: _roundedBody(0.28),
     badgeAnchor: _cornerBadge(0.28),
     glyph: _Glyph.x,
@@ -90,7 +87,6 @@ final _specs = <String, _CharacterSpec>{
   ),
   CosmeticIds.characterOla: _CharacterSpec(
     name: (l10n) => l10n.characterOla,
-    color: const Color(0xFFFF6B9D),
     body: _roundedBody(0.5),
     badgeAnchor: _cornerBadge(0.5),
     glyph: _Glyph.o,
@@ -100,7 +96,6 @@ final _specs = <String, _CharacterSpec>{
   // Soft cloud-like blob with a taller lump at the top right.
   CosmeticIds.characterBloo: _CharacterSpec(
     name: (l10n) => l10n.characterBloo,
-    color: const Color(0xFF7C8CFF),
     body: _blobBody(_blooOutline),
     faceAnchor: const Offset(-0.02, 0.02),
     faceScale: 0.95,

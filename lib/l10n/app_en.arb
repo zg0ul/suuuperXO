@@ -243,6 +243,14 @@
     }
   },
   "freeMoveHint": "Free move: play in any open board",
+  "roomMarkChanged": "You're {mark} this time",
+  "@roomMarkChanged": {
+    "placeholders": {
+      "mark": {
+        "type": "String"
+      }
+    }
+  },
   "timeUpWon": "Time's up: {player} wins",
   "@timeUpWon": {
     "placeholders": {

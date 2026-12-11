@@ -58,6 +58,9 @@ class MatchRecap {
 
 int movesPlayed(GameState g) => g.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length);
 
+/// Whether [player] has played at least once.
+bool hasMarks(GameState g, Player player) => g.boards.any((b) => b.cells.any((c) => c.owner == player));
+
 /// The mover may pick any open board (no constraint, or sent to a finished board), after the opening move.
 bool isFreeMove(GameState g) =>
     g.result == GameResult.inProgress &&

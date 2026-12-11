@@ -1,18 +1,20 @@
 part of '../locker_item_art.dart';
 
-/// A board theme as a tiny board: its surface, grid and both mark colours.
-class _BoardSwatch extends StatelessWidget {
+/// A board theme as a tiny board: its surface, grid and the two colours you and an opponent would wear on it.
+class _BoardSwatch extends ConsumerWidget {
   const _BoardSwatch({required this.theme, required this.size});
 
   final BoardThemeDefinition theme;
   final double size;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+    final marks = matchColors(theme, mine: mine, theirs: opponentCharacterFor(mine)).marks;
     final mark = size * 0.22;
     Widget at(double x, double y, Player player) => Align(
       alignment: Alignment(x, y),
-      child: SymbolView(player: player, color: player == Player.playerOne ? theme.x : theme.o, size: mark),
+      child: SymbolView(player: player, color: player == Player.playerOne ? marks.x : marks.o, size: mark),
     );
     const near = 2 / 3;
     return SizedBox.square(

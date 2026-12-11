@@ -111,6 +111,18 @@ void main() {
       ),
     );
     testWidgets(
+      'match as O',
+      (t) => _shoot(
+        t,
+        'rooms_match_as_o',
+        room,
+        room: wireRoom(
+          phase: 'playing',
+          match: wireMatch(x: 'guest', o: 'host', moves: moves, boards: boards, turn: 'O'),
+        ),
+      ),
+    );
+    testWidgets(
       'offline',
       (t) => _shoot(
         t,

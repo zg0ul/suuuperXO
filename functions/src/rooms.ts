@@ -19,6 +19,9 @@ export interface RoomRecord {
   phase: RoomPhase;
   hostUid: string;
   guestUid: string | null;
+  /** Catalog ids of the mascots both players brought; null or absent when the app did not send one. */
+  hostCharacter?: string | null;
+  guestCharacter?: string | null;
   turnSeconds: TurnSeconds;
   inviteCode: string;
   createdAtMs: number;
@@ -50,6 +53,7 @@ interface InviteRecord {
   expiresAtMs: number;
   mode: 'classic' | 'speed';
   turnSeconds: TurnSeconds;
+  hostCharacter: string | null;
 }
 
 if (getApps().length === 0) initializeApp();
@@ -100,7 +104,21 @@ function parseInvite(input: unknown): InviteRecord {
     expiresAtMs: data.expiresAtMs,
     mode: data.mode,
     turnSeconds: data.turnSeconds,
+    hostCharacter: typeof data.hostCharacter === 'string' ? data.hostCharacter : null,
   };
+}
+
+/**
+ * A mascot's catalog id. The server only checks its shape, so a new mascot needs no deploy; the other phone falls back
+ * to a stand-in for an id it does not know. Older apps send nothing. Purely visual, so it is not part of a command's
+ * fingerprint: a retry keeps the character of the first attempt.
+ */
+export function parseCharacter(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !/^character\.[a-z0-9_]{1,32}$/.test(value)) {
+    throw new HttpsError('invalid-argument', 'invalid_character');
+  }
+  return value;
 }
 
 function codeToString(): string {
@@ -158,7 +176,13 @@ function makeReceipt(room: RoomRecord): CommandReceipt {
   };
 }
 
-export async function createRoom(uid: string, commandId: unknown, turnSeconds: unknown): Promise<CommandReceipt> {
+export async function createRoom(
+  uid: string,
+  commandId: unknown,
+  turnSeconds: unknown,
+  characterInput?: unknown,
+): Promise<CommandReceipt> {
+  const hostCharacter = parseCharacter(characterInput);
   const commandKey = validateCommandId(commandId);
   const payload = { operation: 'createRoom', turnSeconds };
   const fingerprint = commandFingerprint(payload);
@@ -190,6 +214,8 @@ export async function createRoom(uid: string, commandId: unknown, turnSeconds: u
         phase: 'waiting',
         hostUid: uid,
         guestUid: null,
+        hostCharacter,
+        guestCharacter: null,
         turnSeconds,
         inviteCode,
         createdAtMs: Date.now(),
@@ -205,6 +231,7 @@ export async function createRoom(uid: string, commandId: unknown, turnSeconds: u
         expiresAtMs: room.createdAtMs + inviteLifetimeMs,
         mode: turnSeconds === null ? 'classic' : 'speed',
         turnSeconds,
+        hostCharacter,
       });
       transaction.create(receipt, { fingerprint, receipt: result });
       return result;
@@ -217,7 +244,7 @@ export async function createRoom(uid: string, commandId: unknown, turnSeconds: u
 export async function previewRoom(
   uid: string,
   codeInput: unknown,
-): Promise<{ mode: 'classic' | 'speed'; turnSeconds: TurnSeconds }> {
+): Promise<{ mode: 'classic' | 'speed'; turnSeconds: TurnSeconds; hostCharacter: string | null }> {
   await countAttempt(uid, 'lookup');
   const code = normalizeCode(codeInput);
   const snapshot = await db.collection('invites').doc(code).get();
@@ -225,10 +252,16 @@ export async function previewRoom(
   const inviteData: unknown = snapshot.data();
   const invite = parseInvite(inviteData);
   if (isInviteExpired(invite.expiresAtMs, Date.now())) throw new HttpsError('failed-precondition', 'expired_invite');
-  return { mode: invite.mode, turnSeconds: invite.turnSeconds };
+  return { mode: invite.mode, turnSeconds: invite.turnSeconds, hostCharacter: invite.hostCharacter };
 }
 
-export async function joinRoom(uid: string, commandId: unknown, codeInput: unknown): Promise<CommandReceipt> {
+export async function joinRoom(
+  uid: string,
+  commandId: unknown,
+  codeInput: unknown,
+  characterInput?: unknown,
+): Promise<CommandReceipt> {
+  const guestCharacter = parseCharacter(characterInput);
   const commandKey = validateCommandId(commandId);
   let code: string;
   try {
@@ -270,9 +303,9 @@ export async function joinRoom(uid: string, commandId: unknown, codeInput: unkno
       throw new HttpsError('failed-precondition', 'expired_invite');
     }
     if (room.phase !== 'waiting' || room.guestUid !== null) throw new HttpsError('failed-precondition', 'room_full');
-    const updated = { ...room, guestUid: uid, revision: room.revision + 1 };
+    const updated = { ...room, guestUid: uid, guestCharacter, revision: room.revision + 1 };
     const result = makeReceipt(updated);
-    transaction.update(roomRef, { guestUid: uid, revision: updated.revision });
+    transaction.update(roomRef, { guestUid: uid, guestCharacter, revision: updated.revision });
     transaction.create(receipt, { fingerprint, receipt: result });
     return result;
   });

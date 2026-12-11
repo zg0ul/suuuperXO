@@ -1,3 +1,17 @@
+# Two-phone playtest fixes (2026-12-11)
+
+- [x] Back slides back: setup is pushed, a match replaces setup, invite links open above Home
+- [x] Back during a local match opens the menu instead of leaving (Android back used to close the app)
+- [x] Your own online move shows at once; a refusal takes it back, a lost reply keeps it next to Retry
+- [x] Shape is the letter, colour is the player: a mascot and its marks share a colour that a rematch never changes; themes dress both players
+- [x] The friend's real mascot comes from the room (server and app)
+- [ ] Owner: approve deploying the functions. Until then a friend shows as the stand-in mascot
+- [ ] Owner: redeploy the website, the privacy page now mentions the chosen character (before or with the functions)
+- [ ] Owner: try it on the two phones with a new build; play five rematches and see whether anyone mixes up their side
+- [ ] Owner decision: keep one `submitMove` instance warm so the friend's phone updates faster (adds monthly cost)
+
+Verified with tests on the real router and a fake server, the functions emulator tests, and rendered screenshots. Not verified: phones, real network timing.
+
 # Friends can play: rooms redesign, invite links, test tracks (2026-12-11, `feat/room-invites`)
 
 - [x] Rebuild rooms on the Playful design: create, join, lobby, match, result

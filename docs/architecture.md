@@ -96,6 +96,24 @@ stateDiagram-v2
 
 Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
 
+## Player colours
+
+A mark carries two facts, and each has its own signal:
+
+| Question | Signal |
+|---|---|
+| X or O? | **Shape.** The real mark sits beside each player's name. |
+| Yours or theirs? | **Colour.** A mascot and its marks always share one colour. |
+
+A rematch swaps the shapes and never the colours. `matchColors` in `cosmetics/application` is the only place that decides them:
+
+- The default board lets each mascot wear its own colour. If both players picked the same one, the other player's wears its `rivalColor`, so yours never changes.
+- Every other theme dresses both players: its first colour is yours, its second theirs.
+
+Local matches, the tutorial and the Locker read the default providers, where you are X against the stand-in mascot. Online rooms and invitations wrap their screens in `MatchColorsScope` with the real pair. A mascot travels with `createRoom` and `joinRoom`. The server checks only the shape of its ID, so a new mascot needs no deploy, and a phone that does not know an ID shows the stand-in.
+
+`match_colors_test.dart` checks every theme with every two mascots: 3:1 contrast on every layer, and enough distance for normal and colour-blind vision. A new theme or mascot must pass it.
+
 ## Invite links
 
 ```mermaid
@@ -136,9 +154,9 @@ sequenceDiagram
 
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
-| `rooms/{id}` | Players, board, phase, deadlines | Its two players | **Never** |
+| `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | **Never** |
 | `players/{uid}/results/{matchId}` | Finished match summary | That player | **Never** |
-| `invites/{code}` | Room code lookup | Server only | **Never** (expires after 24 h) |
+| `invites/{code}` | Room code lookup, host's mascot | Server only | **Never** (expires after 24 h) |
 | `receipts/{uid_hash}` | Handled commands | Server only | **Never** |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | **Never** |
 | Phone storage | Settings, cosmetics, last 100 matches, active room | That phone | On uninstall, unless restored from a device backup |
@@ -169,8 +187,9 @@ Clients cannot write to Firestore at all (`firestore.rules`).
 | 2026-12-08 | Interstitial ads only, at breaks | Never interrupt a match | Not planned |
 | 2026-12-11 | Stay on Firebase, no custom VPS backend | Online rooms already work on it, with no servers to run | Measured cost or latency becomes a problem |
 | 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |
-
+| 2026-12-11 | Colour means the player, shape means the letter | When colour followed X and O, a teal mascot playing O read as X | Playtesters still mix up their side |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
+
 Add a row when a choice would be expensive to reverse.
 
 ## Known structural debt

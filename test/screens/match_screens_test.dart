@@ -13,7 +13,6 @@ import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
-import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
@@ -137,7 +136,7 @@ void main() {
 
   test('the results background never matches a mascot body colour', () {
     for (final c in cosmeticsIn(CosmeticCategory.character)) {
-      expect(characterBodyColor(c.id), isNot(MatchResultView.background), reason: c.id);
+      expect(characterById(c.id)!.color, isNot(MatchResultView.background), reason: c.id);
     }
   });
 

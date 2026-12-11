@@ -12,6 +12,7 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/match_colors_scope.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
@@ -50,7 +51,11 @@ class JoinRoomScreen extends HookConsumerWidget {
       try {
         final client = await ref.read(roomClientProvider.future);
         try {
-          final receipt = await client.joinRoom(commandId: commandId, code: code);
+          final receipt = await client.joinRoom(
+            commandId: commandId,
+            code: code,
+            character: ref.read(loadoutProvider)[CosmeticCategory.character]!,
+          );
           if (context.mounted) await openRoom(context, client, receipt.roomId);
         } on RoomFailure {
           if (context.mounted) ownRoomId.value = client.activeRoomId;
@@ -106,7 +111,8 @@ class JoinRoomScreen extends HookConsumerWidget {
         AsyncValue(isLoading: true) => RoomMessage(text: l10n.joinChecking),
         AsyncError(:final error) => failed(RoomError.from(error), onRetry: () => retryPreview(code)),
         AsyncValue(:final value) => _Invitation(
-          rules: l10n.roomRulesLabel(value),
+          rules: l10n.roomRulesLabel(value!.turnSeconds),
+          hostCharacter: value.hostCharacter,
           joining: joining.value,
           onJoin: () => unawaited(join(code)),
         ),

@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
+import 'package:suuuperxo/features/cosmetics/application/match_colors.dart';
+import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
@@ -23,8 +24,6 @@ final unlockProgressProvider = Provider.family<UnlockProgress?, String>((ref, id
 
 /// Equipped cosmetic id per category.
 typedef Loadout = Map<CosmeticCategory, String>;
-
-typedef MarkColors = ({Color x, Color o});
 
 class LoadoutNotifier extends Notifier<Loadout> {
   static const _prefix = 'loadout.';
@@ -100,16 +99,18 @@ final equippedBoardThemeProvider = Provider<BoardThemeDefinition>(
   (ref) => boardThemeById(ref.watch(loadoutProvider)[CosmeticCategory.boardTheme]),
 );
 
-/// X/O colours for marks ON the board (cells, won boards, win lines); from the equipped board theme.
-final markColorsProvider = Provider<MarkColors>((ref) {
-  final t = ref.watch(equippedBoardThemeProvider);
-  return (x: t.x, o: t.o);
-});
+/// X/O colours for marks ON the board (cells, won boards, win lines).
+///
+/// These defaults fit every screen where this player has X and meets the stand-in opponent: local and bot matches,
+/// the tutorial, the Locker. An online room shadows them through `MatchColorsScope`.
+final markColorsProvider = Provider<MarkColors>((ref) => ref.watch(_localColorsProvider).marks);
 
-/// X/O colours for app chrome around the board (logo, player indicators, buttons) on the dark app surfaces.
-final accentColorsProvider = Provider<MarkColors>((ref) {
-  final t = ref.watch(equippedBoardThemeProvider);
-  return (x: t.accentX, o: t.accentO);
+/// The same two colours for mascots and player names, on the dark app surfaces around the board.
+final accentColorsProvider = Provider<MarkColors>((ref) => ref.watch(_localColorsProvider).accents);
+
+final _localColorsProvider = Provider<MatchColors>((ref) {
+  final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+  return matchColors(ref.watch(equippedBoardThemeProvider), mine: mine, theirs: opponentCharacterFor(mine));
 });
 
 final equippedSymbolStyleProvider = Provider<String>(

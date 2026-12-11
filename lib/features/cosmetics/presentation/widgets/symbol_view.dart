@@ -9,7 +9,7 @@ import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 part 'symbol_view_parts/symbol_painters.dart';
 
 /// Draws one mark in any symbol style. With no [styleId]/[color] it uses the equipped style and the
-/// equipped board theme's colour for [player]. Pure presentation: [player] stays the canonical X/O.
+/// colour [player]'s marks have in this match. Pure presentation: [player] stays the canonical X/O.
 class SymbolView extends ConsumerWidget {
   final Player player;
   final String? styleId;
@@ -21,7 +21,7 @@ class SymbolView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = ref.watch(equippedBoardThemeProvider);
+    final marks = ref.watch(markColorsProvider);
     final String style = styleId ?? ref.watch(equippedSymbolStyleProvider);
     final isX = player == Player.playerOne;
     return CustomPaint(
@@ -29,8 +29,8 @@ class SymbolView extends ConsumerWidget {
       painter: _SymbolPainter(
         isX: isX,
         style: style,
-        color: color ?? (isX ? theme.x : theme.o),
-        outline: theme.preview,
+        color: color ?? (isX ? marks.x : marks.o),
+        outline: ref.watch(equippedBoardThemeProvider).preview,
         strokeWidth: strokeWidth ?? size * 0.22,
       ),
     );

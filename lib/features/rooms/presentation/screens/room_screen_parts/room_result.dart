@@ -7,6 +7,8 @@ class _RoomResult extends ConsumerWidget {
     required this.match,
     required this.outcome,
     required this.uid,
+    required this.mine,
+    required this.theirs,
     required this.state,
     required this.controller,
     required this.onLeave,
@@ -16,6 +18,10 @@ class _RoomResult extends ConsumerWidget {
   final RoomMatch match;
   final MatchOutcome outcome;
   final String uid;
+
+  /// The two mascots, as this phone shows them.
+  final String mine;
+  final String theirs;
   final RoomViewState state;
   final RoomController controller;
   final VoidCallback onLeave;
@@ -23,7 +29,6 @@ class _RoomResult extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
     final me = match.playerFor(uid);
     final winner = outcome.winner;
     final won = winner == me;
@@ -81,7 +86,7 @@ class _RoomResult extends ConsumerWidget {
       headline: copy.headline,
       subline: copy.subline,
       left: mascot(mine, me),
-      right: mascot(opponentCharacterFor(mine), me == Player.playerOne ? Player.playerTwo : Player.playerOne),
+      right: mascot(theirs, me == Player.playerOne ? Player.playerTwo : Player.playerOne),
       bubble: bubble,
       playAgainLabel: state.canRetry
           ? l10n.roomRetry

@@ -1,15 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 
-const _allStates = {...CharacterState.values};
+// Brighter than the app's teal: next to pink, the darker one turns into the same grey for red-green colour blindness.
+const _exo = Color(0xFF45F0CB);
+const _ola = Color(0xFFFF6B9D);
 
 const cosmeticCatalog = <CosmeticDefinition>[
-  CosmeticDefinition(id: CosmeticIds.characterExo, category: CosmeticCategory.character, supportedStates: _allStates),
-  CosmeticDefinition(id: CosmeticIds.characterOla, category: CosmeticCategory.character, supportedStates: _allStates),
-  CosmeticDefinition(
+  // Every pair that can meet, own colours and rivals, is checked for contrast and colour blindness in the cosmetics test.
+  CharacterDefinition(id: CosmeticIds.characterExo, color: _exo, rivalColor: Color(0xFFFF8A3D)),
+  CharacterDefinition(id: CosmeticIds.characterOla, color: _ola, rivalColor: Color(0xFFFFF3DC)),
+  CharacterDefinition(
     id: CosmeticIds.characterBloo,
-    category: CosmeticCategory.character,
-    supportedStates: _allStates,
+    color: Color(0xFF7C8CFF),
+    rivalColor: Color(0xFFFFF3DC),
     unlock: MatchesCompleted(10),
   ),
   CosmeticDefinition(id: 'symbol.neon', category: CosmeticCategory.symbolStyle),
@@ -21,34 +24,40 @@ const cosmeticCatalog = <CosmeticDefinition>[
   BoardThemeDefinition(
     id: 'board.default_dark',
     preview: Color(0xFF0D0F1A),
-    x: Color(0xFF00D4AA),
-    o: Color(0xFFFF6B9D),
+    you: _exo,
+    them: _ola,
+    charactersKeepColors: true,
   ),
   // A genuinely light board: ink grid, darker marks, and a darker amber so the legal-move border still reads.
   BoardThemeDefinition(
     id: 'board.arctic_white',
     preview: Color(0xFFF0F4FF),
-    x: Color(0xFF1E40AF),
-    o: Color(0xFFC2410C),
+    you: Color(0xFF1E40AF),
+    them: Color(0xFFC2410C),
     ink: Color(0xFF1B2440),
     activeFill: Color(0x66FFB347),
     activeBorder: Color(0xFFB45309),
-    chromeX: Color(0xFF3B82F6),
-    chromeO: Color(0xFFFB923C),
+    chromeYou: Color(0xFF3B82F6),
+    chromeThem: Color(0xFFFB923C),
   ),
-  BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), x: Color(0xFF22C55E), o: Color(0xFFF06A10)),
-  BoardThemeDefinition(id: 'board.neon_arcade', preview: Color(0xFF0A0A1A), x: Color(0xFF00FFFF), o: Color(0xFFFF00FF)),
+  BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), you: Color(0xFF7CF29B), them: Color(0xFFF06A10)),
+  BoardThemeDefinition(
+    id: 'board.neon_arcade',
+    preview: Color(0xFF0A0A1A),
+    you: Color(0xFF00FFFF),
+    them: Color(0xFFFF00FF),
+  ),
   BoardThemeDefinition(
     id: 'board.midnight_sakura',
     preview: Color(0xFF1A0A12),
-    x: Color(0xFFFF6B9D),
-    o: Color(0xFFD2B8FF),
+    you: Color(0xFFFF6B9D),
+    them: Color(0xFFD2B8FF),
   ),
   BoardThemeDefinition(
     id: 'board.obsidian_gold',
     preview: Color(0xFF0F0E09),
-    x: Color(0xFFFFD700),
-    o: Color(0xFFE07B39),
+    you: Color(0xFFFFD700),
+    them: Color(0xFFE07B39),
   ),
   CosmeticDefinition(id: 'place.pop', category: CosmeticCategory.placementAnimation),
   CosmeticDefinition(id: 'place.stamp', category: CosmeticCategory.placementAnimation),
@@ -81,6 +90,12 @@ List<CosmeticDefinition> cosmeticsIn(CosmeticCategory category) => [
   for (final c in cosmeticCatalog)
     if (c.category == category) c,
 ];
+
+/// Null for ids this build does not know, such as a newer mascot picked by an online friend.
+CharacterDefinition? characterById(String? id) {
+  final def = id == null ? null : cosmeticById(id);
+  return def is CharacterDefinition ? def : null;
+}
 
 /// Unknown ids fall back to the default theme.
 BoardThemeDefinition boardThemeById(String? id) {

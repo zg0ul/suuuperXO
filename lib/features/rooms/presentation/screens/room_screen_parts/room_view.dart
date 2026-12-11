@@ -13,6 +13,8 @@ class _RoomView extends HookConsumerWidget {
     final state = ref.watch(onlineRoomProvider(roomId));
     final controller = ref.read(onlineRoomProvider(roomId).notifier);
     final leaving = useRef(false);
+    // The letter in the last match seen, to point out when a rematch swaps it.
+    final seat = useRef<({String? matchId, Player? side, bool changed})>((matchId: null, side: null, changed: false));
 
     // Waits for the server to confirm, so the room is also cleared from "Resume Room" before this screen goes.
     ref.listen(onlineRoomProvider(roomId), (_, next) {
@@ -35,23 +37,53 @@ class _RoomView extends HookConsumerWidget {
       );
     }
 
+    // The room remembers the mascot each player brought, so both phones keep showing the same pair.
+    final String mine =
+        characterById(room.characterOf(uid))?.id ??
+        ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+    final theirs = friendCharacter(room.friendCharacterOf(uid), mine: mine);
+    Widget dressed(Player mySide, Widget child) =>
+        MatchColorsScope(mine: mine, theirs: theirs, mySide: mySide, child: child);
+
     final match = room.match;
     // A finished match stays readable after the friend leaves; only a room without one shows "closed".
     if (match != null && (room.phase != RoomPhase.closed || match.outcome != null)) {
+      final side = match.playerFor(uid);
+      if (seat.value.matchId != match.id) {
+        seat.value = (matchId: match.id, side: side, changed: seat.value.side != null && seat.value.side != side);
+      }
       // Keyed by match, so a rematch starts with a fresh board and no result on top.
-      return _RoomMatchView(
-        key: ValueKey(match.id),
-        room: room,
-        match: match,
-        uid: uid,
-        state: state,
-        controller: controller,
-        onLeave: leave,
+      return dressed(
+        side,
+        _RoomMatchView(
+          key: ValueKey(match.id),
+          room: room,
+          match: match,
+          uid: uid,
+          mine: mine,
+          theirs: theirs,
+          state: state,
+          markChanged: seat.value.changed,
+          controller: controller,
+          onLeave: leave,
+        ),
       );
     }
     if (room.phase == RoomPhase.closed) {
       return RoomMessage(mascot: CharacterState.surprised, text: l10n.roomClosed, action: home);
     }
-    return _RoomLobby(room: room, uid: uid, state: state, controller: controller, onLeave: leave);
+    // The host opens as X.
+    return dressed(
+      uid == room.hostUid ? Player.playerOne : Player.playerTwo,
+      _RoomLobby(
+        room: room,
+        uid: uid,
+        mine: mine,
+        theirs: theirs,
+        state: state,
+        controller: controller,
+        onLeave: leave,
+      ),
+    );
   }
 }

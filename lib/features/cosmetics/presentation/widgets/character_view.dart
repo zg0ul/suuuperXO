@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
@@ -19,13 +21,14 @@ part 'character_view_parts/character_spec.dart';
 /// face cross-fade; it only runs while [animate] is true, reduced motion is
 /// off and the widget is in an active [TickerMode] (so offscreen routes pay
 /// nothing).
-class CharacterView extends StatefulWidget {
+class CharacterView extends ConsumerStatefulWidget {
   const CharacterView({
     required this.characterId,
     this.state = CharacterState.idle,
     this.size = 96,
     this.bodyColor,
     this.side,
+    this.showBadge = true,
     this.animate = true,
     this.semanticLabel,
     super.key,
@@ -35,20 +38,23 @@ class CharacterView extends StatefulWidget {
   final CharacterState state;
   final double size;
 
-  /// Overrides the mascot's own color (a character is independent of the X/O side).
+  /// Overrides every other body colour.
   final Color? bodyColor;
 
-  /// The side this character is playing; its glyph goes on the badge. Null shows the mascot's brand glyph
-  /// (Exo X, Ola O) or no badge for characters without one.
+  /// The side this character is playing: its glyph goes on the badge, and the body wears the colour of that player's
+  /// marks. Null shows the mascot's own colour and brand glyph (Exo X, Ola O), or no badge for characters without one.
   final Player? side;
+
+  /// Off where a `SideMark` beside the name already shows the letter: at small sizes the badge is unreadable.
+  final bool showBadge;
   final bool animate;
   final String? semanticLabel;
 
   @override
-  State<CharacterView> createState() => _CharacterViewState();
+  ConsumerState<CharacterView> createState() => _CharacterViewState();
 }
 
-class _CharacterViewState extends State<CharacterView> with SingleTickerProviderStateMixin {
+class _CharacterViewState extends ConsumerState<CharacterView> with SingleTickerProviderStateMixin {
   final _clock = ValueNotifier<Duration>(Duration.zero);
   late final Ticker _ticker = createTicker((elapsed) => _clock.value = elapsed);
   late CharacterState _from = widget.state;
@@ -93,6 +99,11 @@ class _CharacterViewState extends State<CharacterView> with SingleTickerProvider
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final spec = _specFor(widget.characterId);
+    final sideColor = switch (widget.side) {
+      Player.playerOne => ref.watch(accentColorsProvider).x,
+      Player.playerTwo => ref.watch(accentColorsProvider).o,
+      null => null,
+    };
     return Semantics(
       image: true,
       label: widget.semanticLabel ?? l10n.characterSemantics(spec.name(l10n), _stateLabel(l10n, widget.state)),
@@ -102,8 +113,9 @@ class _CharacterViewState extends State<CharacterView> with SingleTickerProvider
           size: Size.square(widget.size),
           painter: _CharacterPainter(
             spec: spec,
-            color: widget.bodyColor ?? spec.color,
+            color: widget.bodyColor ?? sideColor ?? _colorOf(widget.characterId),
             glyph: switch (widget.side) {
+              _ when !widget.showBadge => null,
               Player.playerOne => _Glyph.x,
               Player.playerTwo => _Glyph.o,
               null => spec.glyph,
@@ -120,8 +132,7 @@ class _CharacterViewState extends State<CharacterView> with SingleTickerProvider
   }
 }
 
-/// The mascot's own body colour (before any override), for screens that must not clash with it.
-Color characterBodyColor(String characterId) => _specFor(characterId).color;
+Color _colorOf(String id) => (characterById(id) ?? characterById(_fallbackId)!).color;
 
 String _stateLabel(AppLocalizations l10n, CharacterState state) => switch (state) {
   CharacterState.idle => l10n.characterStateIdle,

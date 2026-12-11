@@ -14,6 +14,7 @@ class _BoardPreview extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
     final mode = useState(_BoardMode.mini);
     final cells = useState(emptyMiniCells());
     final lastMove = useState<({int boardIdx, int cellIdx})?>(null);
@@ -47,6 +48,18 @@ class _BoardPreview extends HookConsumerWidget {
               children: [
                 TabChip(label: l10n.lockerMiniBoard, selected: !showFull, onTap: () => mode.value = _BoardMode.mini),
                 TabChip(label: l10n.lockerFullBoard, selected: showFull, onTap: () => mode.value = _BoardMode.full),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s16),
+          ],
+          // A theme dresses the players too, so show both before it is equipped.
+          if (item.category == CosmeticCategory.boardTheme) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: AppSpacing.s16,
+              children: [
+                CharacterView(characterId: mine, side: Player.playerOne, size: AppSpacing.s80),
+                CharacterView(characterId: opponentCharacterFor(mine), side: Player.playerTwo, size: AppSpacing.s80),
               ],
             ),
             const SizedBox(height: AppSpacing.s16),

@@ -19,7 +19,12 @@ class _Stage extends ConsumerWidget {
             children: [
               SpeechBubble(text: l10n.lockerStageBubble),
               const SizedBox(height: AppSpacing.s8),
-              CharacterView(characterId: character, state: CharacterState.happy, size: AppSpacing.s80 + AppSpacing.s16),
+              CharacterView(
+                characterId: character,
+                state: CharacterState.happy,
+                side: Player.playerOne,
+                size: AppSpacing.s80 + AppSpacing.s16,
+              ),
               const SizedBox(height: AppSpacing.s4),
               Text(
                 name,

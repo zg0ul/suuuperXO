@@ -4,11 +4,12 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/side_mark.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
-/// One side of the match header: mascot (with the side's badge), name and a status line. The side to move is
-/// emphasised and the other's mascot dimmed.
+/// One side of the match header: mascot, mark and name, and a status line. The waiting side's mascot shrinks: its
+/// colour says who it is, so it must never fade.
 class PlayerIndicator extends StatelessWidget {
   final String name;
   final String characterId;
@@ -33,16 +34,21 @@ class PlayerIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final label = Flexible(
+      child: Text(
+        name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w700, color: Colors.white),
+      ),
+    );
+    final mark = SideMark(side);
     final texts = Column(
       crossAxisAlignment: trailing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w700, color: Colors.white),
-        ),
+        Row(mainAxisSize: MainAxisSize.min, spacing: AppSpacing.s6, children: trailing ? [label, mark] : [mark, label]),
         Text(
           status,
           maxLines: 1,
@@ -55,13 +61,12 @@ class PlayerIndicator extends StatelessWidget {
         ),
       ],
     );
-    // Only the mascot dims: the status line must stay readable for both sides.
-    final mascot = AnimatedOpacity(
-      opacity: active ? 1.0 : 0.55,
-      duration: const Duration(milliseconds: 300),
-      child: CharacterView(characterId: characterId, state: characterState, size: 48, side: side),
+    final mascot = AnimatedScale(
+      scale: active ? 1 : 0.78,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      child: CharacterView(characterId: characterId, state: characterState, size: 48, side: side, showBadge: false),
     );
-    final l10n = context.l10n;
     final sideLabel = side == Player.playerOne ? l10n.sideX : l10n.sideO;
 
     return Semantics(

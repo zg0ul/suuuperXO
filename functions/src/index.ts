@@ -32,7 +32,12 @@ function inputField(request: CallableRequest<unknown>, key: string): unknown {
 }
 
 export const createRoom = onCall(async (request) =>
-  createRoomCommand(authenticatedUid(request), inputField(request, 'commandId'), inputField(request, 'turnSeconds')),
+  createRoomCommand(
+    authenticatedUid(request),
+    inputField(request, 'commandId'),
+    inputField(request, 'turnSeconds'),
+    inputField(request, 'character'),
+  ),
 );
 
 export const previewRoom = onCall(async (request) =>
@@ -40,7 +45,12 @@ export const previewRoom = onCall(async (request) =>
 );
 
 export const joinRoom = onCall(async (request) =>
-  joinRoomCommand(authenticatedUid(request), inputField(request, 'commandId'), inputField(request, 'code')),
+  joinRoomCommand(
+    authenticatedUid(request),
+    inputField(request, 'commandId'),
+    inputField(request, 'code'),
+    inputField(request, 'character'),
+  ),
 );
 
 export const startMatch = onCall(async (request) =>

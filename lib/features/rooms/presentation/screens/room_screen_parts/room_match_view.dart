@@ -1,13 +1,16 @@
 part of '../room_screen.dart';
 
 /// The same match layout as a local game: players on top, the board as the hero, one control row below.
-class _RoomMatchView extends HookConsumerWidget {
+class _RoomMatchView extends HookWidget {
   const _RoomMatchView({
     super.key,
     required this.room,
     required this.match,
     required this.uid,
+    required this.mine,
+    required this.theirs,
     required this.state,
+    required this.markChanged,
     required this.controller,
     required this.onLeave,
   });
@@ -15,14 +18,20 @@ class _RoomMatchView extends HookConsumerWidget {
   final RoomSnapshot room;
   final RoomMatch match;
   final String uid;
+
+  /// The two mascots, as this phone shows them.
+  final String mine;
+  final String theirs;
   final RoomViewState state;
+
+  /// A rematch handed this player the other letter.
+  final bool markChanged;
   final RoomController controller;
   final VoidCallback onLeave;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
     final me = match.playerFor(uid);
     final them = me == Player.playerOne ? Player.playerTwo : Player.playerOne;
     final outcome = match.outcome;
@@ -33,6 +42,7 @@ class _RoomMatchView extends HookConsumerWidget {
     final theirTurn = playing && !myTurn;
     final moves = movesPlayed(match.game);
     final showResult = useState(false);
+    final announceMark = markChanged && playing && !hasMarks(match.game, me);
 
     // The winning line draws and is read before the result covers it.
     useEffect(() {
@@ -82,7 +92,7 @@ class _RoomMatchView extends HookConsumerWidget {
                       Expanded(
                         child: PlayerIndicator(
                           name: l10n.friend,
-                          characterId: opponentCharacterFor(mine),
+                          characterId: theirs,
                           characterState: theirTurn ? CharacterState.thinking : CharacterState.idle,
                           side: them,
                           active: theirTurn,
@@ -97,7 +107,16 @@ class _RoomMatchView extends HookConsumerWidget {
               _ConnectionStrip(
                 state: state,
                 controller: controller,
-                idle: myTurn && isFreeMove(match.game) ? SpeechBubble(text: l10n.freeMoveHint) : null,
+                idle: announceMark
+                    ? Semantics(
+                        liveRegion: true,
+                        child: SpeechBubble(
+                          text: l10n.roomMarkChanged(me == Player.playerOne ? l10n.sideX : l10n.sideO),
+                        ),
+                      )
+                    : myTurn && isFreeMove(match.game)
+                    ? SpeechBubble(text: l10n.freeMoveHint)
+                    : null,
               ),
               Expanded(
                 child: Center(
@@ -138,6 +157,8 @@ class _RoomMatchView extends HookConsumerWidget {
                   match: match,
                   outcome: outcome,
                   uid: uid,
+                  mine: mine,
+                  theirs: theirs,
                   state: state,
                   controller: controller,
                   onLeave: onLeave,

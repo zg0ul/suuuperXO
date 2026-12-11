@@ -1,6 +1,6 @@
 part of '../setup_screen.dart';
 
-/// One side: its mascot (badged with the side it plays), an optional name, and for the bot its difficulty.
+/// One side: its mascot, the mark it plays, an optional name, and for the bot its difficulty.
 class _PlayerCard extends StatelessWidget {
   final Player side;
   final String characterId;
@@ -27,8 +27,16 @@ class _PlayerCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CharacterView(characterId: characterId, state: CharacterState.idle, size: 56, side: side),
-              const SizedBox(width: AppSpacing.s16),
+              CharacterView(
+                characterId: characterId,
+                state: CharacterState.idle,
+                size: 56,
+                side: side,
+                showBadge: false,
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Semantics(label: side == Player.playerOne ? l10n.sideX : l10n.sideO, child: SideMark(side)),
+              const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: TextField(
                   controller: controller,

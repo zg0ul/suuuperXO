@@ -7,6 +7,9 @@ enum RoomPhase { waiting, playing, finished, closed }
 
 enum MatchEndReason { boardWin, draw, timeout, resign, expired }
 
+/// What an invite code shows before joining. A null [turnSeconds] means untimed.
+typedef RoomPreview = ({int? turnSeconds, String? hostCharacter});
+
 class RoomSnapshot {
   const RoomSnapshot({
     required this.id,
@@ -20,6 +23,8 @@ class RoomSnapshot {
     required this.rematchVotes,
     required this.match,
     this.rematchDeclinedBy,
+    this.hostCharacter,
+    this.guestCharacter,
   });
 
   final String id;
@@ -34,6 +39,15 @@ class RoomSnapshot {
   final RoomMatch? match;
   final String? rematchDeclinedBy;
 
+  /// Catalog ids of the mascots both players brought. Null when a player's app did not send one, and possibly
+  /// unknown to this build.
+  final String? hostCharacter;
+  final String? guestCharacter;
+
+  String? characterOf(String uid) => uid == hostUid ? hostCharacter : guestCharacter;
+
+  String? friendCharacterOf(String uid) => uid == hostUid ? guestCharacter : hostCharacter;
+
   RoomSnapshot withMatch(RoomMatch match) => RoomSnapshot(
     id: id,
     revision: revision,
@@ -46,6 +60,8 @@ class RoomSnapshot {
     rematchVotes: rematchVotes,
     match: match,
     rematchDeclinedBy: rematchDeclinedBy,
+    hostCharacter: hostCharacter,
+    guestCharacter: guestCharacter,
   );
 
   factory RoomSnapshot.fromWire(Map<String, Object?> wire) {
@@ -76,6 +92,8 @@ class RoomSnapshot {
       rematchDeclinedBy: wire['rematchDeclinedBy'] == null
           ? null
           : _string(wire['rematchDeclinedBy'], 'rematchDeclinedBy'),
+      hostCharacter: characterFromWire(wire['hostCharacter']),
+      guestCharacter: characterFromWire(wire['guestCharacter']),
     );
   }
 }
@@ -216,6 +234,9 @@ class MatchOutcome {
   final MatchEndReason reason;
   final Player? winner;
 }
+
+/// Tolerant, unlike the rest of the wire: a mascot is decoration, so a bad value must never cost anyone the match.
+String? characterFromWire(Object? value) => value is String ? value : null;
 
 BoardStatus _boardStatus(Object? value) => switch (value) {
   'open' => BoardStatus.active,
