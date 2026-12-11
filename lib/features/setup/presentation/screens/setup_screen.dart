@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/leave_screen.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -41,7 +42,8 @@ class SetupScreen extends HookConsumerWidget {
       ref
           .read(gameControllerProvider.notifier)
           .startGame(mode: params.mode, bot: params.vsBot ? difficulty.value : null);
-      context.go(
+      // Replaces setup, so leaving the match goes back to where the player started.
+      context.pushReplacement(
         '/game',
         extra: GameParams(
           p1Name: p1Name.text.trim().isEmpty ? null : p1Name.text.trim(),
@@ -65,7 +67,7 @@ class SetupScreen extends HookConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            ScreenHeader(title: l10n.playerSetup, subtitle: modeLabel, onBack: () => context.go('/home')),
+            ScreenHeader(title: l10n.playerSetup, subtitle: modeLabel, onBack: () => leaveScreen(context)),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s16, AppSpacing.s16, AppSpacing.s16),

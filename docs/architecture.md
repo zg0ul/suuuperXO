@@ -105,7 +105,7 @@ sequenceDiagram
   participant F as Cloud Function
   H->>G: shares https://suuuperxo.zg0ul.com/join/CODE
   alt app installed
-    G->>G: the system opens the app on the join screen
+    G->>G: the system opens the app on the join screen, above Home
     G->>F: previewRoom(code)
     F-->>G: mode and timer
     G->>F: joinRoom(code), after a tap on Join
@@ -126,6 +126,12 @@ sequenceDiagram
 - **The website proves the app may open the link** through `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. A new signing key must be added there first.
 
 ## What is stored
+## Navigation
+
+- **Tabs switch with `go`; everything above them uses `push` and `pop`.** Setup, rooms and item pages open over the tabs, so Back slides back.
+- **A match replaces the screen that started it** (`pushReplacement`), so leaving it never returns to a finished setup.
+- **`go('/home')` is for leaving a whole flow.** Home is always underneath, so it also animates as Back. Invite links are redirected below `/home` for this reason.
+
 
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|

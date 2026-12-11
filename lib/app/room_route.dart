@@ -4,12 +4,14 @@ abstract final class RoomRoute {
   static const path = '/room/:$roomId';
 }
 
-/// Reached from the code field and from invite links. The router also serves it under each flavor's link prefix.
+/// Reached from the code field and from invite links. The screen sits under `/home`, and the router redirects each
+/// flavor's link prefix there.
 abstract final class JoinRoomRoute {
   static const name = 'join-room';
   static const code = 'code';
   static const path = '/join/:$code';
+  static const underHome = 'join/:$code';
 
-  /// The same screen under an invite link's own prefix, such as `/staging/join`.
+  /// The address of an invite link with its own prefix, such as `/staging/join`.
   static String under(String prefix) => '$prefix/:$code';
 }
