@@ -6,7 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
 import 'package:suuuperxo/features/rooms/application/invite_sharing.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
@@ -297,6 +303,19 @@ void main() {
       expect(location(router), '/home');
     });
 
+    testWidgets('a room the server has removed says it closed and is no longer resumable', (tester) async {
+      final client = FakeRoomClient()..activeRoomId = 'room';
+      final router = await mount(tester, client, location: '/room/room');
+      client.fail('room_gone');
+      await tester.pumpAndSettle();
+      expect(find.text('The room is closed.'), findsOneWidget);
+      expect(find.text('Reconnect'), findsNothing);
+      expect(client.activeRoomId, isNull);
+      await tester.tap(find.text('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(location(router), '/home');
+    });
+
     testWidgets('a cached board says it is reconnecting and takes no moves', (tester) async {
       final client = FakeRoomClient();
       await mount(tester, client, location: '/room/room');
@@ -304,6 +323,95 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Reconnecting…'), findsOneWidget);
       expect(find.text('Reconnect'), findsOneWidget);
+    });
+  });
+
+  group('player colours', () {
+    const exo = CosmeticIds.characterExo;
+    const ola = CosmeticIds.characterOla;
+    const bloo = CosmeticIds.characterBloo;
+
+    ({Color x, Color o}) marks(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(MetaBoardWidget))).read(markColorsProvider);
+    List<({String id, Player side})> header(WidgetTester tester) => [
+      for (final p in tester.widgetList<PlayerIndicator>(find.byType(PlayerIndicator)))
+        (id: p.characterId, side: p.side),
+    ];
+
+    testWidgets('a rematch swaps the letters, keeps the colours, and says so until the first move', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, location: '/room/room');
+      client.emit(wireRoom(phase: 'playing', match: wireMatch()));
+      await tester.pumpAndSettle();
+      final before = marks(tester);
+      expect(before.x, characterById(exo)!.color);
+      expect(find.text("You're X this time"), findsNothing);
+
+      Map<String, Object?> rematch(String moves, String turn) =>
+          wireMatch(id: 'm2', x: 'guest', o: 'host', moves: moves, turn: turn);
+      client.emit(wireRoom(revision: 2, phase: 'playing', match: rematch('', 'X')));
+      await tester.pumpAndSettle();
+      expect(marks(tester), (x: before.o, o: before.x));
+      expect(header(tester), [(id: exo, side: Player.playerTwo), (id: ola, side: Player.playerOne)]);
+      expect(find.text("You're O this time"), findsOneWidget);
+
+      client.emit(wireRoom(revision: 3, phase: 'playing', match: rematch('X', 'O')));
+      await tester.pumpAndSettle();
+      expect(find.text("You're O this time"), findsOneWidget);
+
+      client.emit(wireRoom(revision: 4, phase: 'playing', match: rematch('XO', 'X')));
+      await tester.pumpAndSettle();
+      expect(find.text("You're O this time"), findsNothing);
+    });
+
+    testWidgets('both mascots come from the room, so the two phones show the same pair', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, location: '/room/room');
+      client.emit(wireRoom(phase: 'playing', match: wireMatch(), hostCharacter: ola, guestCharacter: bloo));
+      await tester.pumpAndSettle();
+      expect(header(tester), [(id: ola, side: Player.playerOne), (id: bloo, side: Player.playerTwo)]);
+      expect(marks(tester), (x: characterById(ola)!.color, o: characterById(bloo)!.color));
+    });
+
+    testWidgets('the same mascot twice still gives two colours, and mine is its own', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, location: '/room/room');
+      client.emit(wireRoom(phase: 'playing', match: wireMatch(), hostCharacter: exo, guestCharacter: exo));
+      await tester.pumpAndSettle();
+      expect(marks(tester), (x: characterById(exo)!.color, o: characterById(exo)!.rivalColor));
+    });
+
+    testWidgets('a mascot this app does not know becomes a stand-in and never blocks the match', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, location: '/room/room');
+      for (final (revision, odd) in <(int, Object?)>[(1, 'character.from_the_future'), (2, 42), (3, null)]) {
+        client.emit(wireRoom(revision: revision, phase: 'playing', match: wireMatch(), guestCharacter: odd));
+        await tester.pumpAndSettle();
+        expect(header(tester).last.id, ola, reason: '$odd');
+      }
+    });
+
+    testWidgets('creating and joining send my mascot, and the invitation shows the host\'s', (tester) async {
+      await prefs.setString('loadout.character', ola);
+      final client = FakeRoomClient()..previewCharacter = bloo;
+      await mount(tester, client, location: '/join/ABCD1234');
+      expect(
+        [
+          for (final c in tester.widgetList<CharacterView>(find.byType(CharacterView)))
+            (id: c.characterId, side: c.side),
+        ],
+        [(id: bloo, side: Player.playerOne), (id: ola, side: Player.playerTwo)],
+      );
+      await tester.tap(find.text('Join Game'));
+      await tester.pumpAndSettle();
+      expect(client.characters, [ola]);
+
+      final hosting = FakeRoomClient();
+      await tester.pumpWidget(const SizedBox());
+      await mount(tester, hosting);
+      await tester.tap(find.text('Create Room'));
+      await tester.pumpAndSettle();
+      expect(hosting.characters, [ola]);
     });
   });
 

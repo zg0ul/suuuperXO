@@ -102,7 +102,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final theme = boardThemeById('board.default_dark');
-    final fill = wonTileFill(theme.preview, theme.x);
+    final fill = wonTileFill(theme.preview, theme.you);
     expect(fill.a, 1.0);
     final tiles = tester
         .widgetList<Container>(find.byType(Container))

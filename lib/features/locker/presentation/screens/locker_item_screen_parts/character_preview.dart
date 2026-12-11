@@ -1,10 +1,13 @@
 part of '../locker_item_screen.dart';
 
-/// The mascot large, with chips to cycle its six expressions and to show which side's badge it wears.
-class _CharacterPreview extends HookWidget {
+/// The mascot large beside a board in its colours on the equipped theme, with chips to cycle its six expressions and
+/// to swap its letter: the letter changes, the colour stays.
+class _CharacterPreview extends HookConsumerWidget {
   const _CharacterPreview({required this.item});
 
   final CosmeticDefinition item;
+
+  static const _boardWidth = 140.0;
 
   static String _stateLabel(AppLocalizations l10n, CharacterState state) => toBeginningOfSentenceCase(switch (state) {
     CharacterState.idle => l10n.characterStateIdle,
@@ -16,13 +19,30 @@ class _CharacterPreview extends HookWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final state = useState(CharacterState.happy);
     final side = useState(Player.playerOne);
     return Column(
       children: [
-        CharacterView(characterId: item.id, state: state.value, side: side.value, size: AppSpacing.s80 * 2),
+        MatchColorsScope(
+          mine: item.id,
+          theirs: opponentCharacterFor(item.id),
+          mySide: side.value,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              spacing: AppSpacing.s20,
+              children: [
+                CharacterView(characterId: item.id, state: state.value, side: side.value, size: AppSpacing.s80 * 2),
+                SizedBox(
+                  width: _boardWidth,
+                  child: MiniBoard(board: stageBoard),
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: AppSpacing.s16),
         Wrap(
           alignment: WrapAlignment.center,

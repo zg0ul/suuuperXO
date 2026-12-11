@@ -12,6 +12,7 @@ extension RoomStrings on AppLocalizations {
     RoomError.forbidden => roomForbidden,
     RoomError.tooManyAttempts => roomRateLimited,
     RoomError.outOfDate => roomOutOfDate,
+    RoomError.closed => roomClosed,
     RoomError.unexpected => roomUnexpected,
   };
 }

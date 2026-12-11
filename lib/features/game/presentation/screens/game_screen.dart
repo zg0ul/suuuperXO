@@ -94,143 +94,150 @@ class GameScreen extends HookConsumerWidget {
 
     final canUndo = controller.canUndo;
 
-    return Scaffold(
-      backgroundColor: AppTheme.canvas,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                // Header: both players, with the clock (Speed) or the turn count between them.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
-                  child: Row(
-                    spacing: AppSpacing.s8,
-                    children: [
-                      Expanded(
-                        child: PlayerIndicator(
-                          name: _playerName(context, params, Player.playerOne),
-                          characterId: myCharacter,
-                          characterState: CharacterState.idle,
-                          side: Player.playerOne,
-                          active: p1Moves,
-                          status: status(p1Moves, isBot: false),
-                        ),
-                      ),
-                      if (showTimer)
-                        SpeedTimer(timer: timer.value)
-                      else
-                        Text(
-                          l10n.matchTurn(inProgress ? moves + 1 : moves),
-                          style: AppTypography.style(
-                            AppTypography.label,
-                            weight: FontWeight.w600,
-                            color: AppTheme.muted,
-                          ),
-                        ),
-                      Expanded(
-                        child: PlayerIndicator(
-                          name: _playerName(context, params, Player.playerTwo),
-                          characterId: theirCharacter,
-                          characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
-                          side: Player.playerTwo,
-                          active: p2Moves,
-                          status: status(p2Moves, isBot: params.vsBot),
-                          trailing: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Free-move hint (fixed height so the board does not jump)
-                SizedBox(
-                  height: AppSpacing.s40,
-                  child: Center(
-                    child: isFreeMove(gameState)
-                        ? FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: SpeechBubble(text: l10n.freeMoveHint),
-                          )
-                        : null,
-                  ),
-                ),
-
-                // Board: the hero. Chrome stays above and below it.
-                Expanded(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppSpacing.s8),
-                        child: MetaBoardWidget(
-                          game: gameState,
-                          lastMove: controller.lastMove,
-                          onMove: controller.isBotTurn ? null : controller.makeMove,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // Bottom controls; kept in the layout after the game ends so the board does not resize.
-                Visibility(
-                  visible: inProgress,
-                  maintainSize: true,
-                  maintainState: true,
-                  maintainAnimation: true,
-                  child: Padding(
+    // A back gesture must not throw away a running match: it opens the menu, where quitting is a choice.
+    return PopScope(
+      canPop: !inProgress,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) showMenu.value = !showMenu.value;
+      },
+      child: Scaffold(
+        backgroundColor: AppTheme.canvas,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  // Header: both players, with the clock (Speed) or the turn count between them.
+                  Padding(
                     padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
                     child: Row(
-                      spacing: AppSpacing.s12,
+                      spacing: AppSpacing.s8,
                       children: [
                         Expanded(
-                          child: StickerButton(
-                            label: l10n.undo,
-                            onPressed: canUndo ? controller.undoMove : null,
-                            variant: StickerVariant.secondary,
-                            size: StickerSize.medium,
+                          child: PlayerIndicator(
+                            name: _playerName(context, params, Player.playerOne),
+                            characterId: myCharacter,
+                            characterState: CharacterState.idle,
+                            side: Player.playerOne,
+                            active: p1Moves,
+                            status: status(p1Moves, isBot: false),
                           ),
                         ),
+                        if (showTimer)
+                          SpeedTimer(timer: timer.value)
+                        else
+                          Text(
+                            l10n.matchTurn(inProgress ? moves + 1 : moves),
+                            style: AppTypography.style(
+                              AppTypography.label,
+                              weight: FontWeight.w600,
+                              color: AppTheme.muted,
+                            ),
+                          ),
                         Expanded(
-                          child: StickerButton(
-                            label: l10n.menu,
-                            onPressed: () => showMenu.value = true,
-                            variant: StickerVariant.accent,
-                            size: StickerSize.medium,
+                          child: PlayerIndicator(
+                            name: _playerName(context, params, Player.playerTwo),
+                            characterId: theirCharacter,
+                            characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
+                            side: Player.playerTwo,
+                            active: p2Moves,
+                            status: status(p2Moves, isBot: params.vsBot),
+                            trailing: true,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
 
-          // Menu modal
-          if (showMenu.value)
-            _MenuModal(
-              onDismiss: () => showMenu.value = false,
-              onRestart: () {
-                controller.resetGame();
-                showMenu.value = false;
-                showWin.value = false;
-              },
-              onQuit: () => context.go('/home'),
-            ),
+                  // Free-move hint (fixed height so the board does not jump)
+                  SizedBox(
+                    height: AppSpacing.s40,
+                    child: Center(
+                      child: isFreeMove(gameState)
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SpeechBubble(text: l10n.freeMoveHint),
+                            )
+                          : null,
+                    ),
+                  ),
 
-          // Result
-          if (showWin.value && !inProgress)
-            // The takeover covers the board: screen readers must not reach the cells underneath.
-            BlockSemantics(
-              child: Semantics(
-                scopesRoute: true,
-                explicitChildNodes: true,
-                child: _result(context, ref, controller, showWin, gameState, myCharacter, theirCharacter),
+                  // Board: the hero. Chrome stays above and below it.
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(AppSpacing.s8),
+                          child: MetaBoardWidget(
+                            game: gameState,
+                            lastMove: controller.lastMove,
+                            onMove: controller.isBotTurn ? null : controller.makeMove,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Bottom controls; kept in the layout after the game ends so the board does not resize.
+                  Visibility(
+                    visible: inProgress,
+                    maintainSize: true,
+                    maintainState: true,
+                    maintainAnimation: true,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+                      child: Row(
+                        spacing: AppSpacing.s12,
+                        children: [
+                          Expanded(
+                            child: StickerButton(
+                              label: l10n.undo,
+                              onPressed: canUndo ? controller.undoMove : null,
+                              variant: StickerVariant.secondary,
+                              size: StickerSize.medium,
+                            ),
+                          ),
+                          Expanded(
+                            child: StickerButton(
+                              label: l10n.menu,
+                              onPressed: () => showMenu.value = true,
+                              variant: StickerVariant.accent,
+                              size: StickerSize.medium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
+
+            // Menu modal
+            if (showMenu.value)
+              _MenuModal(
+                onDismiss: () => showMenu.value = false,
+                onRestart: () {
+                  controller.resetGame();
+                  showMenu.value = false;
+                  showWin.value = false;
+                },
+                onQuit: () => context.go('/home'),
+              ),
+
+            // Result
+            if (showWin.value && !inProgress)
+              // The takeover covers the board: screen readers must not reach the cells underneath.
+              BlockSemantics(
+                child: Semantics(
+                  scopesRoute: true,
+                  explicitChildNodes: true,
+                  child: _result(context, ref, controller, showWin, gameState, myCharacter, theirCharacter),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

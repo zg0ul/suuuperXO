@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
@@ -50,7 +52,7 @@ class ModeScreen extends StatelessWidget {
                 description: m.desc,
                 icon: m.icon,
                 color: m.color,
-                onTap: () => context.go('/setup', extra: SetupParams(mode: m.mode)),
+                onTap: () => unawaited(context.push<void>('/setup', extra: SetupParams(mode: m.mode))),
               ),
               const SizedBox(height: AppSpacing.s12),
             ],

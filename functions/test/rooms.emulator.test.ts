@@ -17,6 +17,8 @@ interface RoomDocument {
   phase: string;
   hostUid: string;
   guestUid: string | null;
+  hostCharacter: string | null;
+  guestCharacter: string | null;
   inviteCode: string;
 }
 
@@ -24,9 +26,9 @@ async function createRoom(host: TestUser, commandId: string): Promise<Receipt> {
   return callFunction(host, 'createRoom', { commandId, turnSeconds: null });
 }
 
+const db = getFirestore(initializeApp({ projectId: 'demo-suuuperxo' }));
+
 void test('private lobby commands enforce ownership, expiry, retries and seat races', async () => {
-  initializeApp({ projectId: 'demo-suuuperxo' });
-  const db = getFirestore();
   const host = await createUser();
   const guestA = await createUser();
   const guestB = await createUser();
@@ -52,7 +54,7 @@ void test('private lobby commands enforce ownership, expiry, retries and seat ra
   const preview = await callFunction<{ mode: string; turnSeconds: number | null }>(guestA, 'previewRoom', {
     code: room.inviteCode.toLowerCase(),
   });
-  assert.deepEqual(preview, { mode: 'classic', turnSeconds: null });
+  assert.deepEqual(preview, { mode: 'classic', turnSeconds: null, hostCharacter: null });
 
   const joinResults = await Promise.allSettled([
     callFunction<Receipt>(guestA, 'joinRoom', { commandId: 'claim-a', code: room.inviteCode }),
@@ -93,4 +95,33 @@ void test('private lobby commands enforce ownership, expiry, retries and seat ra
     await callableError(outsider, 'joinRoom', { commandId: 'join-expired', code: expiringRoom.inviteCode }),
     'expired_invite',
   );
+});
+
+void test('both mascots are stored with the room, shown by the invite and never required', async () => {
+  const host = await createUser();
+  const guest = await createUser();
+  const command = { commandId: 'create-dressed', turnSeconds: null };
+  const created = await callFunction<Receipt>(host, 'createRoom', { ...command, character: 'character.bloo' });
+  const changedMind = await callFunction<Receipt>(host, 'createRoom', { ...command, character: 'character.exo' });
+  assert.deepEqual(changedMind, created, 'a retry with another mascot is still the same command');
+
+  const roomRef = db.collection('rooms').doc(created.roomId);
+  const room = (await roomRef.get()).data() as RoomDocument;
+  assert.equal(room.hostCharacter, 'character.bloo');
+  assert.equal(room.guestCharacter, null);
+  const preview = await callFunction<{ hostCharacter: string | null }>(guest, 'previewRoom', { code: room.inviteCode });
+  assert.equal(preview.hostCharacter, 'character.bloo');
+
+  for (const character of ['bloo', 'board.forest', 'character.' + 'a'.repeat(33), 7, { id: 'character.exo' }]) {
+    assert.equal(
+      await callableError(guest, 'joinRoom', { commandId: 'join-malformed', code: room.inviteCode, character }),
+      'invalid_character',
+    );
+  }
+  await callFunction<Receipt>(guest, 'joinRoom', {
+    commandId: 'join-dressed',
+    code: room.inviteCode,
+    character: 'character.not_in_this_build',
+  });
+  assert.equal(((await roomRef.get()).data() as RoomDocument).guestCharacter, 'character.not_in_this_build');
 });

@@ -40,7 +40,7 @@ flowchart TD
 
 Arrows mean "may import". `domain` imports nothing but other `domain` code, so rules can be tested without a phone, and a backend can be replaced without touching a screen.
 
-`RoomClient` shows why: the interface is in `rooms/domain`, `FirebaseRoomClient` in `rooms/data` implements it, and tests use a fake.
+`RoomClient` shows why: the interface is in `rooms/domain`, `FirebaseRoomClient` in `rooms/data` implements it, and tests use a fake. Online clients route dev and staging to `suuuperxo-dev` and prod to `suuuperxo`; missing or unknown flavors fail instead of falling back. Offline play does not depend on Firebase.
 
 | Rule name | Meaning |
 |---|---|
@@ -75,7 +75,8 @@ sequenceDiagram
   D-->>B: new snapshot
 ```
 
-- **The board changes only when a snapshot arrives.** The app never shows an unconfirmed move as real.
+- **Your own move appears at once.** `RoomController` draws it with the Dart rules while the command is on its way, and takes it back if the server refuses. If the reply is lost, it stays on the board next to Retry.
+- **Only the server decides.** The opponent sees a move, and a match ends, only when a snapshot says so.
 - **`commandId` makes retries safe.** If the reply is lost, the app resends the same ID and gets the original receipt.
 - **`expectedVersion` rejects stale moves** from a phone that missed an update.
 
@@ -90,10 +91,32 @@ stateDiagram-v2
   playing --> finished: Classic, idle 24 h (expired)
   finished --> playing: both vote rematch (marks swap)
   finished --> closed: leave, or 24 h
-  closed --> [*]
+  closed --> [*]: purged 24 h later
 ```
 
 Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
+
+`dueAtMs` is the next time the server must act on a room, and that sweep reads it. Closing a room sets it to 24 hours later (`closedRoomRetentionMs`); when it passes, `purgeRoom` deletes the room, its invite (if the code still points at it) and every receipt for it. The delay keeps receipts for retries and the result readable. A phone watching a purged room gets `permission-denied`, because the rules check members; the app shows the room as closed and drops it from Resume.
+
+In production, the twelve gameplay and timer Functions use a dedicated game runtime identity. Its deadline permissions are scoped to the task queue and the timer services; the queue invoker is declared in `deadlines.ts` so a deployment retains the grants. The separate `capBilling` Function uses its own billing-cutoff identity. The production Firestore Native database and Functions are in `europe-west1`; dev and staging retain their existing runtime configuration. See [production backend and cost control](environments.md#production-backend-and-cost-control) for the budget and recovery procedure.
+
+## Player colours
+
+A mark carries two facts, and each has its own signal:
+
+| Question | Signal |
+|---|---|
+| X or O? | **Shape.** The real mark sits beside each player's name. |
+| Yours or theirs? | **Colour.** A mascot and its marks always share one colour. |
+
+A rematch swaps the shapes and never the colours. `matchColors` in `cosmetics/application` is the only place that decides them:
+
+- The default board lets each mascot wear its own colour. If both players picked the same one, the other player's wears its `rivalColor`, so yours never changes.
+- Every other theme dresses both players: its first colour is yours, its second theirs.
+
+Local matches, the tutorial and the Locker read the default providers, where you are X against the stand-in mascot. Online rooms and invitations wrap their screens in `MatchColorsScope` with the real pair. A mascot travels with `createRoom` and `joinRoom`. The server checks only the shape of its ID, so a new mascot needs no deploy, and a phone that does not know an ID shows the stand-in.
+
+`match_colors_test.dart` checks every theme with every two mascots: 3:1 contrast on every layer, and enough distance for normal and colour-blind vision. A new theme or mascot must pass it.
 
 ## Invite links
 
@@ -105,7 +128,7 @@ sequenceDiagram
   participant F as Cloud Function
   H->>G: shares https://suuuperxo.zg0ul.com/join/CODE
   alt app installed
-    G->>G: the system opens the app on the join screen
+    G->>G: the system opens the app on the join screen, above Home
     G->>F: previewRoom(code)
     F-->>G: mode and timer
     G->>F: joinRoom(code), after a tap on Join
@@ -125,20 +148,26 @@ sequenceDiagram
 - **The path is the contract.** It appears in `rooms/domain/invite_link.dart`, `android/app/build.gradle.kts`, `ios/Runner/Runner.entitlements` and `website/`. `test/features/rooms/invite_link_test.dart` fails when they disagree.
 - **The website proves the app may open the link** through `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. A new signing key must be added there first.
 
+## Navigation
+
+- **Tabs switch with `go`; everything above them uses `push` and `pop`.** Setup, rooms and item pages open over the tabs, so Back slides back.
+- **A match replaces the screen that started it** (`pushReplacement`), so leaving it never returns to a finished setup.
+- **`go('/home')` is for leaving a whole flow.** Home is always underneath, so it also animates as Back. Invite links are redirected below `/home` for this reason.
+
 ## What is stored
 
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
-| `rooms/{id}` | Players, board, phase, deadlines | Its two players | **Never** |
+| `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | 24 h after closing |
 | `players/{uid}/results/{matchId}` | Finished match summary | That player | **Never** |
-| `invites/{code}` | Room code lookup | Server only | **Never** (expires after 24 h) |
-| `receipts/{uid_hash}` | Handled commands | Server only | **Never** |
+| `invites/{code}` | Room code lookup, host's mascot | Server only | With its room (stops working after 24 h) |
+| `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | **Never** |
 | Phone storage | Settings, cosmetics, last 100 matches, active room | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
-> **Release blocker.** The published privacy page promises that room state, invites and receipts are removed within seven days of a room closing, and that verified deletion requests finish within 30 days. The backend does neither yet: rooms become `closed` but their documents stay.
+> **Release blocker.** The published privacy page promises that verified deletion requests finish within 30 days. The backend cannot delete a player's results, rate-limit counters or identity yet, and in-app verification of a guest identity for deletion requests is unimplemented. Room state, invites and receipts already go a day after closing, inside the promised seven days. Rooms closed before that shipped have no purge time and stay; production had none.
 
 ## How the rules are enforced
 
@@ -161,7 +190,10 @@ Clients cannot write to Firestore at all (`firestore.rules`).
 | 2026-12-08 | First release is friends-only | Prove the shared match first | Playtest data supports ranked play |
 | 2026-12-08 | Interstitial ads only, at breaks | Never interrupt a match | Not planned |
 | 2026-12-11 | Stay on Firebase, no custom VPS backend | Online rooms already work on it, with no servers to run | Measured cost or latency becomes a problem |
+| 2026-12-11 | Own platform channel for launcher icons, no package | Little native code, and the system remembers the choice | A third platform is added |
 | 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |
+| 2026-12-11 | Colour means the player, shape means the letter | When colour followed X and O, a teal mascot playing O read as X | Playtesters still mix up their side |
+| 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 
 Add a row when a choice would be expensive to reverse.
 

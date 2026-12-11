@@ -11,6 +11,7 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/locker/presentation/locker_item_labels.dart';
 import 'package:suuuperxo/features/locker/presentation/locker_preview_fixtures.dart';
 import 'package:suuuperxo/features/locker/presentation/locker_tab.dart';

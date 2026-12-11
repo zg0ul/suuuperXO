@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart' show GameMode;
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
@@ -17,6 +18,9 @@ enum RoomError {
   forbidden,
   tooManyAttempts,
   outOfDate,
+
+  /// The room no longer exists: the server removes closed rooms after a day.
+  closed,
   unexpected;
 
   static RoomError from(Object failure) => switch (failure) {
@@ -27,12 +31,15 @@ enum RoomError {
     RoomFailure(code: 'forbidden' || 'permission-denied' || 'unauthenticated' || 'user-disabled') => forbidden,
     RoomFailure(code: 'rate_limited') => tooManyAttempts,
     RoomFailure(code: 'stale_version' || 'deadline_passed') => outOfDate,
+    RoomFailure(code: 'room_gone') => closed,
     _ => unexpected,
   };
 }
 
 typedef RoomViewState = ({
+  /// The server's latest room, plus this player's own move while [movePending].
   RoomSnapshot? snapshot,
+  bool movePending,
   bool fresh,
   bool busy,
   bool canRetry,
@@ -57,6 +64,9 @@ class RoomController extends Notifier<RoomViewState> {
   StreamSubscription<RoomUpdate>? _subscription;
   Timer? _ticker;
   RoomSnapshot? _latest;
+
+  /// The room with this player's move already on the board, until the server confirms or rejects it.
+  RoomMatch? _optimistic;
   RoomError? _error;
   ({String id, _RoomAction action})? _unconfirmed;
   int? _receiptRevision;
@@ -101,6 +111,8 @@ class RoomController extends Notifier<RoomViewState> {
             if (_subscriptionId != subscriptionId) return;
             _fresh = false;
             _error = RoomError.from(error);
+            // A room that is gone can never be resumed, even if this phone missed it closing.
+            if (_error == RoomError.closed && _client.activeRoomId == _roomId) unawaited(_clearActiveRoom());
             _emit();
           },
         );
@@ -109,6 +121,8 @@ class RoomController extends Notifier<RoomViewState> {
   void _receive(RoomUpdate update) {
     if (update.snapshot.revision < (_latest?.revision ?? 0)) return;
     _latest = update.snapshot;
+    final confirmed = _latest?.match;
+    if (confirmed?.id != _optimistic?.id || (confirmed?.version ?? 0) > (_optimistic?.version ?? 0)) _optimistic = null;
     _fresh = !update.fromCache;
     unawaited(_recordFinishedMatch(update.snapshot));
     if (_fresh && update.snapshot.phase == RoomPhase.closed && _client.activeRoomId == _roomId) {
@@ -204,6 +218,10 @@ class RoomController extends Notifier<RoomViewState> {
   Future<void> move(int board, int cell) async {
     final match = _latest?.match;
     if (!view.canMove || match == null) return;
+    final rules = ref.read(gameRepositoryProvider);
+    if (!rules.isValidMove(match.game, board, cell)) return;
+    // Shown at once so a tap never waits for the network; the server still decides, and a refusal takes it back.
+    _optimistic = match.withUnconfirmedMove(rules.makeMove(match.game, board, cell), (boardIdx: board, cellIdx: cell));
     await _run(
       (id) => _client.submitMove(
         commandId: id,
@@ -253,7 +271,11 @@ class RoomController extends Notifier<RoomViewState> {
     } on Exception catch (failure) {
       if (!ref.mounted) return;
       _error = RoomError.from(failure);
-      if (_error != RoomError.unavailable) _unconfirmed = null;
+      // A lost reply may still have been accepted, so that move stays on the board next to Retry.
+      if (_error != RoomError.unavailable) {
+        _unconfirmed = null;
+        _optimistic = null;
+      }
       if (_error == RoomError.outOfDate) reconnect();
     } finally {
       _sending = false;
@@ -272,8 +294,10 @@ class RoomController extends Notifier<RoomViewState> {
         ? null
         : ((deadline - serverTime - _clock.elapsedMilliseconds) / 1000).ceil().clamp(0, turnSeconds);
     final busy = _sending || _receiptRevision != null;
+    final optimistic = _optimistic;
     return (
-      snapshot: _latest,
+      snapshot: optimistic == null ? _latest : _latest?.withMatch(optimistic),
+      movePending: optimistic != null,
       fresh: _fresh,
       busy: busy,
       canRetry: !_sending && _unconfirmed != null,

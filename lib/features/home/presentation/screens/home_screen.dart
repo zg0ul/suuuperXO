@@ -74,7 +74,8 @@ class HomeScreen extends HookConsumerWidget {
                       const SizedBox(height: AppSpacing.s20),
                       StickerButton(
                         label: l10n.playVsBot,
-                        onPressed: () => context.go('/setup', extra: SetupParams(mode: mode.value, vsBot: true)),
+                        onPressed: () =>
+                            unawaited(context.push<void>('/setup', extra: SetupParams(mode: mode.value, vsBot: true))),
                       ),
                       const SizedBox(height: AppSpacing.s8),
                       Row(
@@ -93,7 +94,8 @@ class HomeScreen extends HookConsumerWidget {
                               icon: Icons.phone_android_rounded,
                               label: l10n.passAndPlay,
                               color: AppTheme.periwinkle,
-                              onTap: () => context.go('/setup', extra: SetupParams(mode: mode.value)),
+                              onTap: () =>
+                                  unawaited(context.push<void>('/setup', extra: SetupParams(mode: mode.value))),
                             ),
                           ),
                         ],

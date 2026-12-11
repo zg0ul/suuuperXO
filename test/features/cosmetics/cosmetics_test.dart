@@ -4,7 +4,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
@@ -16,7 +15,6 @@ import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
-import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -60,42 +58,17 @@ void main() {
       }
     });
 
-    // Rule: a mark reaches 3:1 on every layer it can sit on. The legal-move signal is the active border, which must
-    // reach 3:1 against the board on its own (WCAG 1.4.11); the active tint is redundant reinforcement and must
-    // still be visible (>=1.15:1) but cannot be strong, because a stronger tint would push marks under 3:1.
-    test('every board theme keeps marks, active border and legal tint readable on every layer', () {
+    // The legal-move signal is the active border, which must reach 3:1 against the board on its own (WCAG 1.4.11);
+    // the active tint is redundant reinforcement and must still be visible (>=1.15:1) but cannot be strong, because a
+    // stronger tint would push marks under 3:1. The marks themselves are checked per pairing in match_colors_test.
+    test('every board theme keeps its active border and legal tint readable', () {
       for (final t in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
         final bg = t.preview;
         final active = Color.alphaBlend(t.activeFill, bg);
-        expect(t.x, isNot(t.o), reason: t.id);
-        expect(_contrast(t.x, t.o), greaterThan(1.3), reason: '${t.id} X vs O');
         expect(_contrast(Color.alphaBlend(t.activeBorder, bg), bg), greaterThanOrEqualTo(3), reason: '${t.id} border');
         expect(_contrast(active, bg), greaterThanOrEqualTo(1.15), reason: '${t.id} active tint');
-        for (final mark in [t.x, t.o]) {
-          // Board, active board, 15% last-move highlight on each (CellWidget), and the solid won-board tile.
-          final layers = {
-            'board': bg,
-            'active': active,
-            'last on board': Color.alphaBlend(mark.withValues(alpha: 0.15), bg),
-            'last on active': Color.alphaBlend(mark.withValues(alpha: 0.15), active),
-            'won fill': wonTileFill(bg, mark),
-          };
-          layers.forEach((name, layer) {
-            expect(_contrast(mark, layer), greaterThanOrEqualTo(3), reason: '${t.id} $mark on $name');
-          });
-        }
       }
     });
-  });
-
-  test('every board theme keeps chrome accents readable (>=3:1) on every dark app surface', () {
-    for (final t in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
-      for (final surface in [AppTheme.bg, AppTheme.canvas, AppTheme.card, AppTheme.cardRaised]) {
-        expect(_contrast(t.accentX, surface), greaterThanOrEqualTo(3), reason: '${t.id} accent X on $surface');
-        expect(_contrast(t.accentO, surface), greaterThanOrEqualTo(3), reason: '${t.id} accent O on $surface');
-      }
-      expect(_contrast(t.accentX, t.accentO), greaterThan(1.3), reason: '${t.id} accent X vs O');
-    }
   });
 
   test('LocalEntitlements owns free items, and match-gated ones once their count is met', () {
@@ -327,7 +300,7 @@ void main() {
                 ),
               ),
             );
-            final mark = p == Player.playerOne ? theme.x : theme.o;
+            final mark = p == Player.playerOne ? theme.you : theme.them;
             final seen = <int>{};
             await tester.runAsync(() async {
               final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

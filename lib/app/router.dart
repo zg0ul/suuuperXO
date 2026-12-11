@@ -28,7 +28,10 @@ Widget _joinRoom(BuildContext _, GoRouterState state) {
   return JoinRoomScreen(key: ValueKey(code), code: code);
 }
 
+final _rootNavigator = GlobalKey<NavigatorState>();
+
 final appRouter = GoRouter(
+  navigatorKey: _rootNavigator,
   initialLocation: '/splash',
   routes: [
     GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
@@ -44,10 +47,13 @@ final appRouter = GoRouter(
         return RoomScreen(key: ValueKey(roomId), roomId: roomId);
       },
     ),
-    GoRoute(path: JoinRoomRoute.path, name: JoinRoomRoute.name, builder: _joinRoom),
     // Invite links arrive with their flavor's prefix; the operating system only hands over this build's own.
+    // They open on top of Home, so there is always a screen to go back to.
     for (final path in invitePaths.values)
-      if (JoinRoomRoute.under(path) != JoinRoomRoute.path) GoRoute(path: JoinRoomRoute.under(path), builder: _joinRoom),
+      GoRoute(
+        path: JoinRoomRoute.under(path),
+        redirect: (_, state) => state.namedLocation(JoinRoomRoute.name, pathParameters: state.pathParameters),
+      ),
     GoRoute(
       path: '/setup',
       builder: (_, state) {
@@ -75,7 +81,20 @@ final appRouter = GoRouter(
       builder: (_, _, shell) => NavShell(active: NavTab.values[shell.currentIndex], child: shell),
       branches: [
         StatefulShellBranch(
-          routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (_, _) => const HomeScreen(),
+              routes: [
+                GoRoute(
+                  path: JoinRoomRoute.underHome,
+                  name: JoinRoomRoute.name,
+                  parentNavigatorKey: _rootNavigator,
+                  builder: _joinRoom,
+                ),
+              ],
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [GoRoute(path: '/stats', builder: (_, _) => const StatsScreen())],

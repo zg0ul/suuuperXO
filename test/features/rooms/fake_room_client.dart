@@ -11,6 +11,10 @@ class FakeRoomClient implements RoomClient {
   final joinCommands = <String>[];
   List<String> joinFailures = [];
   int? previewSeconds;
+  String? previewCharacter;
+
+  /// The mascots sent with create and join, in order.
+  final characters = <String>[];
   bool failSave = false;
 
   @override
@@ -24,6 +28,9 @@ class FakeRoomClient implements RoomClient {
 
   Future<void> close() => _rooms.close();
 
+  /// Fails the room watch the way the real client does, e.g. `room_gone` once the server has purged the room.
+  void fail(String code) => _rooms.addError(RoomFailure(code));
+
   RoomReceipt _receipt(String call) {
     calls.add(call);
     return const RoomReceipt(roomId: 'room', revision: 5, matchId: null, version: null);
@@ -33,21 +40,28 @@ class FakeRoomClient implements RoomClient {
   Stream<RoomUpdate> watchRoom(String roomId) => _rooms.stream;
 
   @override
-  Future<int?> previewRoom(String code) async {
+  Future<RoomPreview> previewRoom(String code) async {
     calls.add('preview $code');
-    return previewSeconds;
+    return (turnSeconds: previewSeconds, hostCharacter: previewCharacter);
   }
 
   @override
-  Future<RoomReceipt> joinRoom({required String commandId, required String code}) async {
+  Future<RoomReceipt> joinRoom({required String commandId, required String code, required String character}) async {
+    characters.add(character);
     joinCommands.add(commandId);
     if (joinFailures.isNotEmpty) throw RoomFailure(joinFailures.removeAt(0));
     return _receipt('join $code');
   }
 
   @override
-  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds}) async =>
-      _receipt('create $turnSeconds');
+  Future<RoomReceipt> createRoom({
+    required String commandId,
+    required int? turnSeconds,
+    required String character,
+  }) async {
+    characters.add(character);
+    return _receipt('create $turnSeconds');
+  }
 
   @override
   Future<RoomReceipt> startMatch({required String commandId, required String roomId}) async => _receipt('start');
@@ -88,6 +102,8 @@ Map<String, Object?> wireRoom({
   int? turnSeconds,
   Map<String, Object?>? match,
   List<String> votes = const [],
+  Object? hostCharacter,
+  Object? guestCharacter,
 }) => {
   'id': 'room',
   'revision': revision,
@@ -99,6 +115,9 @@ Map<String, Object?> wireRoom({
   'createdAtMs': 0,
   'match': match,
   'rematchVotes': votes,
+  // Rooms written before mascots were synced have no such fields.
+  'hostCharacter': ?hostCharacter,
+  'guestCharacter': ?guestCharacter,
 };
 
 /// [moves] fills cells from the top-left board in order, as '.', 'X' or 'O'.

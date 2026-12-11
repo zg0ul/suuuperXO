@@ -19,9 +19,11 @@ abstract interface class RoomClient {
   Future<void> clearActiveRoom(String roomId);
   Stream<RoomUpdate> watchRoom(String roomId);
   Future<int> getRoomClock(String roomId);
-  Future<int?> previewRoom(String code);
-  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds});
-  Future<RoomReceipt> joinRoom({required String commandId, required String code});
+  Future<RoomPreview> previewRoom(String code);
+
+  /// [character] is the mascot the friend will see.
+  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds, required String character});
+  Future<RoomReceipt> joinRoom({required String commandId, required String code, required String character});
   Future<RoomReceipt> startMatch({required String commandId, required String roomId});
   Future<RoomReceipt> submitMove({
     required String commandId,

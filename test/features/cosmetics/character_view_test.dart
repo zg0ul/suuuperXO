@@ -4,21 +4,30 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/application/match_colors.dart';
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
+const MarkColors _marks = (x: Color(0xFF112233), o: Color(0xFFAABBCC));
+
 const _ids = ['character.exo', 'character.ola', 'character.bloo'];
 
-Widget _host(Widget child, {bool disableAnimations = false}) => MediaQuery(
-  data: MediaQueryData(disableAnimations: disableAnimations),
-  child: Localizations(
-    locale: const Locale('en'),
-    delegates: AppLocalizations.localizationsDelegates,
-    child: Directionality(
-      textDirection: TextDirection.ltr,
-      child: Center(child: child),
+Widget _host(Widget child, {bool disableAnimations = false}) => ProviderScope(
+  overrides: [accentColorsProvider.overrideWithValue(_marks)],
+  child: MediaQuery(
+    data: MediaQueryData(disableAnimations: disableAnimations),
+    child: Localizations(
+      locale: const Locale('en'),
+      delegates: AppLocalizations.localizationsDelegates,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: child),
+      ),
     ),
   ),
 );
@@ -58,12 +67,35 @@ void main() {
     );
     expect(asO, isNot(none));
     expect(asX, isNot(asO));
-    // Exo with no side keeps its brand X badge.
-    final exo = await pixels(const CharacterView(characterId: 'character.exo', animate: false));
-    final exoAsX = await pixels(
-      const CharacterView(characterId: 'character.exo', side: Player.playerOne, animate: false),
-    );
-    expect(exo, exoAsX);
+  });
+
+  testWidgets("the body wears the colour of its player's marks, or its own outside a match", (tester) async {
+    Future<Color> body(CharacterView view) async {
+      final key = GlobalKey();
+      await tester.pumpWidget(_host(RepaintBoundary(key: key, child: view), disableAnimations: true));
+      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final bytes = (await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        return image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      }))!;
+      // The forehead: inside every silhouette and above the eyes.
+      const at = (26 * 96 + 48) * 4;
+      return Color.fromARGB(255, bytes.getUint8(at), bytes.getUint8(at + 1), bytes.getUint8(at + 2));
+    }
+
+    for (final id in _ids) {
+      expect(
+        await body(CharacterView(characterId: id, side: Player.playerOne, animate: false)),
+        _marks.x,
+        reason: id,
+      );
+      expect(
+        await body(CharacterView(characterId: id, side: Player.playerTwo, animate: false)),
+        _marks.o,
+        reason: id,
+      );
+      expect(await body(CharacterView(characterId: id, animate: false)), characterById(id)!.color, reason: id);
+    }
   });
 
   testWidgets('unknown id falls back to Exo', (tester) async {

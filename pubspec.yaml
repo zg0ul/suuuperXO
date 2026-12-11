@@ -2,7 +2,7 @@ name: suuuperxo
 description: "SuuuperXO - An Ultimate XO game"
 publish_to: "none"
 
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.14.0
@@ -77,6 +77,7 @@ flutter:
 
   assets:
     - assets/google_fonts/
+    - assets/icon/
     - assets/fonts/fredoka/OFL.txt
 
   fonts:

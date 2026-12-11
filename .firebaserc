@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "suuuperxo-dev"
+    "default": "suuuperxo-dev",
+    "prod": "suuuperxo"
   }
 }

@@ -5,11 +5,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/leave_screen.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
@@ -70,7 +73,11 @@ class PlayTogetherScreen extends HookConsumerWidget {
       final existing = attempt.value;
       final id = existing != null && existing.seconds == seconds ? existing.id : newRoomCommandId();
       attempt.value = (seconds: seconds, id: id);
-      final receipt = await client.createRoom(commandId: id, turnSeconds: seconds);
+      final receipt = await client.createRoom(
+        commandId: id,
+        turnSeconds: seconds,
+        character: ref.read(loadoutProvider)[CosmeticCategory.character]!,
+      );
       attempt.value = null;
       if (context.mounted) await openRoom(context, client, receipt.roomId);
     }

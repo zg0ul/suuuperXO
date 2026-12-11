@@ -1,9 +1,11 @@
 part of '../room_screen.dart';
 
-class _RoomLobby extends ConsumerWidget {
+class _RoomLobby extends StatelessWidget {
   const _RoomLobby({
     required this.room,
     required this.uid,
+    required this.mine,
+    required this.theirs,
     required this.state,
     required this.controller,
     required this.onLeave,
@@ -11,14 +13,17 @@ class _RoomLobby extends ConsumerWidget {
 
   final RoomSnapshot room;
   final String uid;
+
+  /// The two mascots, as this phone shows them.
+  final String mine;
+  final String theirs;
   final RoomViewState state;
   final RoomController controller;
   final VoidCallback onLeave;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
     final isHost = uid == room.hostUid;
     final full = room.guestUid != null;
     final canAct = state.canAct;
@@ -50,7 +55,7 @@ class _RoomLobby extends ConsumerWidget {
                         Expanded(
                           child: _SeatCard(
                             name: isHost ? l10n.you : l10n.friend,
-                            characterId: isHost ? mine : opponentCharacterFor(mine),
+                            characterId: isHost ? mine : theirs,
                             side: Player.playerOne,
                             taken: true,
                           ),
@@ -58,7 +63,7 @@ class _RoomLobby extends ConsumerWidget {
                         Expanded(
                           child: _SeatCard(
                             name: isHost ? l10n.friend : l10n.you,
-                            characterId: isHost ? opponentCharacterFor(mine) : mine,
+                            characterId: isHost ? theirs : mine,
                             side: Player.playerTwo,
                             taken: full,
                           ),

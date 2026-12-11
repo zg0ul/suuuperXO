@@ -8,6 +8,9 @@ class _ConnectionStrip extends StatelessWidget {
   final RoomController controller;
   final Widget? idle;
 
+  // A move is already on the board, so "Sending" only appears when the answer is slow.
+  static const _slowMove = Duration(milliseconds: 1500);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -25,7 +28,8 @@ class _ConnectionStrip extends StatelessWidget {
         ? null
         : (label: l10n.roomReconnect, onPressed: controller.reconnect);
 
-    return SizedBox(
+    final quiet = error == null && state.fresh && state.movePending;
+    final strip = SizedBox(
       height: AppSpacing.s56,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
@@ -65,5 +69,6 @@ class _ConnectionStrip extends StatelessWidget {
               ),
       ),
     );
+    return quiet ? strip.animate().fadeIn(delay: _slowMove) : strip;
   }
 }

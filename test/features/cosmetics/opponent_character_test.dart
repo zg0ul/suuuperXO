@@ -14,4 +14,13 @@ void main() {
     expect(opponentCharacterFor(CosmeticIds.characterExo), CosmeticIds.characterOla);
     expect(opponentCharacterFor(CosmeticIds.characterBloo), CosmeticIds.characterOla);
   });
+
+  test('an online friend shows their own mascot, or the stand-in when this build does not know it', () {
+    const mine = CosmeticIds.characterExo;
+    expect(friendCharacter(CosmeticIds.characterBloo, mine: mine), CosmeticIds.characterBloo);
+    expect(friendCharacter(mine, mine: mine), mine);
+    for (final unknown in [null, 'character.from_the_future', 'board.forest']) {
+      expect(friendCharacter(unknown, mine: mine), CosmeticIds.characterOla, reason: '$unknown');
+    }
+  });
 }

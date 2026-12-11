@@ -16,6 +16,3 @@ Future<void> openRoom(BuildContext context, RoomClient client, String roomId) as
   if (!context.mounted) return;
   context.pushReplacementNamed(RoomRoute.name, pathParameters: {RoomRoute.roomId: roomId});
 }
-
-/// Back to whatever opened this screen, or Home when an invite link did.
-void leaveScreen(BuildContext context) => context.canPop() ? context.pop() : context.go('/home');

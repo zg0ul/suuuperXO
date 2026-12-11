@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -108,12 +110,12 @@ class FirebaseRoomClient implements RoomClient {
   }
 
   /// Firebase project per build flavor. Staging shares `suuuperxo-dev` until it gets its
-  /// own project; prod has none yet, so it fails here instead of silently using dev data.
+  /// own project; prod uses its separate production project.
   @visibleForTesting
   static FirebaseOptions cloudOptionsFor(String? flavor) => switch (flavor) {
-    'dev' || 'staging' => DefaultFirebaseOptions.forFlavor(flavor),
+    'dev' || 'staging' || 'prod' => DefaultFirebaseOptions.forFlavor(flavor),
     _ => throw StateError(
-      'No Firebase project is configured for flavor "$flavor". Build with --flavor dev or staging.',
+      'No Firebase project is configured for flavor "$flavor". Build with --flavor dev, staging, or prod.',
     ),
   };
 
@@ -190,12 +192,29 @@ class FirebaseRoomClient implements RoomClient {
   }
 
   @override
-  Stream<RoomUpdate> watchRoom(String roomId) =>
-      _firestore.collection('rooms').doc(roomId).snapshots(includeMetadataChanges: true).map((document) {
+  Stream<RoomUpdate> watchRoom(String roomId) => _firestore
+      .collection('rooms')
+      .doc(roomId)
+      .snapshots(includeMetadataChanges: true)
+      .map((document) {
         final data = document.data();
-        if (!document.exists || data == null) throw const RoomFailure('not-found');
+        if (!document.exists || data == null) throw const RoomFailure('room_gone');
         return RoomUpdate(snapshot: RoomSnapshot.fromWire(data), fromCache: document.metadata.isFromCache);
-      });
+      })
+      .transform(
+        StreamTransformer<RoomUpdate, RoomUpdate>.fromHandlers(
+          handleError: (error, stack, sink) => sink.addError(watchFailure(error), stack),
+        ),
+      );
+
+  /// The server purges closed rooms, and the rules check a room's members before allowing a read, so watching
+  /// a purged room ends in `permission-denied`. Both that and a missing document mean the room is gone.
+  @visibleForTesting
+  static Object watchFailure(Object error) => switch (error) {
+    FirebaseException(code: 'permission-denied' || 'not-found') => const RoomFailure('room_gone'),
+    FirebaseException(:final code) => RoomFailure(code),
+    _ => error,
+  };
 
   @override
   Future<int> getRoomClock(String roomId) async {
@@ -206,23 +225,24 @@ class FirebaseRoomClient implements RoomClient {
   }
 
   @override
-  Future<int?> previewRoom(String code) async {
+  Future<RoomPreview> previewRoom(String code) async {
     final result = await _call('previewRoom', {'code': code});
-    if (result['mode'] == 'classic') return null;
+    final hostCharacter = characterFromWire(result['hostCharacter']);
+    if (result['mode'] == 'classic') return (turnSeconds: null, hostCharacter: hostCharacter);
     final turnSeconds = result['turnSeconds'];
     if (result['mode'] != 'speed' || turnSeconds is! int) {
       throw const FormatException('Invalid room preview response');
     }
-    return turnSeconds;
+    return (turnSeconds: turnSeconds, hostCharacter: hostCharacter);
   }
 
   @override
-  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds}) =>
-      _receipt('createRoom', {'commandId': commandId, 'turnSeconds': turnSeconds});
+  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds, required String character}) =>
+      _receipt('createRoom', {'commandId': commandId, 'turnSeconds': turnSeconds, 'character': character});
 
   @override
-  Future<RoomReceipt> joinRoom({required String commandId, required String code}) =>
-      _receipt('joinRoom', {'commandId': commandId, 'code': code});
+  Future<RoomReceipt> joinRoom({required String commandId, required String code, required String character}) =>
+      _receipt('joinRoom', {'commandId': commandId, 'code': code, 'character': character});
 
   @override
   Future<RoomReceipt> startMatch({required String commandId, required String roomId}) =>

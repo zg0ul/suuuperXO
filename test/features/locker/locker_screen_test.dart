@@ -170,7 +170,7 @@ void main() {
 
     final scoped = ProviderScope.containerOf(tester.element(find.byType(MetaBoardWidget)));
     expect(scoped.read(equippedBoardThemeProvider).id, 'board.neon_arcade');
-    expect(scoped.read(markColorsProvider).x, (cosmeticById('board.neon_arcade')! as BoardThemeDefinition).x);
+    expect(scoped.read(markColorsProvider).x, (cosmeticById('board.neon_arcade')! as BoardThemeDefinition).you);
     expect(_container.read(equippedBoardThemeProvider).id, 'board.default_dark');
     expect(_container.read(loadoutProvider)[CosmeticCategory.boardTheme], 'board.default_dark');
   });

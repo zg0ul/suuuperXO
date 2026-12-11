@@ -118,7 +118,7 @@ table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}th,td{t
 <text x="545.0" y="322" text-anchor="middle" class="s">new board</text>
 <polyline points="466,356 75,356" class="line " marker-end="url(#a4)"/>
 <text x="170" y="348" text-anchor="middle" class="s">new board</text>
-</svg></div><figcaption><b>Nobody sees a move until the server has accepted it.</b> The ID makes a resend harmless after a lost connection. The version number rejects a move made on an outdated board.</figcaption></figure>
+</svg></div><figcaption><b>Your own move appears at once; your friend sees it only after the server has accepted it.</b> If the server refuses, it is taken back. The ID makes a resend harmless after a lost connection. The version number rejects a move made on an outdated board.</figcaption></figure>
 </section>
 
 <section><h2>The life of a room</h2>
@@ -135,7 +135,7 @@ table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}th,td{t
 <text x="535.0" y="116.0" text-anchor="middle" class="s">result shown</text>
 <rect x="230" y="220" width="130" height="56" rx="10" class="box "/>
 <text x="295.0" y="245.0" text-anchor="middle" class="b">closed</text>
-<text x="295.0" y="262.0" text-anchor="middle" class="s">no way back</text>
+<text x="295.0" y="262.0" text-anchor="middle" class="s">deleted after a day</text>
 <polyline points="140,102 228,102" class="line " marker-end="url(#a5)"/>
 <text x="184" y="92" text-anchor="middle" class="s">host starts</text>
 <polyline points="360,90 468,90" class="line " marker-end="url(#a5)"/>
@@ -147,15 +147,15 @@ table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}th,td{t
 <text x="84" y="194" text-anchor="start" class="s">leave, or 24 hours</text>
 <polyline points="535,134 535,248 362,248" class="line " marker-end="url(#a5)"/>
 <text x="526" y="194" text-anchor="end" class="s">leave, or 24 hours</text>
-</svg></div><figcaption><b>A room is always in exactly one of four states.</b> Every command checks the state first. An untimed game with no moves for 24 hours also moves to finished, with no winner.</figcaption></figure>
+</svg></div><figcaption><b>A room is always in exactly one of four states.</b> Every command checks the state first. An untimed game with no moves for 24 hours also moves to finished, with no winner. A day after closing, the server deletes the room with its invite and receipts.</figcaption></figure>
 </section>
 
 <section><h2>What we keep, and what we promised</h2>
-<p>The published privacy page is ahead of the code. This must be fixed before launch.</p>
+<p>Parts of the published privacy page are still ahead of the code. They must be fixed before launch.</p>
 <div class="scroll"><table><thead><tr><th>Stored online</th><th>Who can read it</th><th>Promised</th><th>Today</th></tr></thead><tbody>
-<tr><td>Rooms and boards</td><td>The two players</td><td>Gone within 7 days of closing</td><td class="no">Kept</td></tr>
-<tr><td>Invite codes</td><td>Server only</td><td>Gone within 7 days of closing</td><td class="no">Kept</td></tr>
-<tr><td>Command receipts</td><td>Server only</td><td>Gone within 7 days of closing</td><td class="no">Kept</td></tr>
+<tr><td>Rooms and boards</td><td>The two players</td><td>Gone within 7 days of closing</td><td>Deleted a day after closing</td></tr>
+<tr><td>Invite codes</td><td>Server only</td><td>Gone within 7 days of closing</td><td>Deleted with the room</td></tr>
+<tr><td>Command receipts</td><td>Server only</td><td>Gone within 7 days of closing</td><td>Deleted with the room</td></tr>
 <tr><td>Match results</td><td>That player</td><td>Deleted on verified request</td><td class="no">No deletion code yet</td></tr>
 </tbody></table></div></section>
 
