@@ -1,0 +1,130 @@
+import 'dart:async';
+
+import 'package:suuuperxo/features/rooms/domain/room_client.dart';
+import 'package:suuuperxo/features/rooms/domain/room_models.dart';
+
+/// Plays the server for screen tests, signed in as `host`. Commands are recorded in [calls]; nothing changes
+/// on screen until the test emits a room, just like the real app.
+class FakeRoomClient implements RoomClient {
+  final _rooms = StreamController<RoomUpdate>.broadcast();
+  final calls = <String>[];
+  final joinCommands = <String>[];
+  List<String> joinFailures = [];
+  int? previewSeconds;
+  bool failSave = false;
+
+  @override
+  String uid = 'host';
+
+  @override
+  String? activeRoomId;
+
+  void emit(Map<String, Object?> room, {bool fromCache = false}) =>
+      _rooms.add(RoomUpdate(snapshot: RoomSnapshot.fromWire(room), fromCache: fromCache));
+
+  Future<void> close() => _rooms.close();
+
+  RoomReceipt _receipt(String call) {
+    calls.add(call);
+    return const RoomReceipt(roomId: 'room', revision: 5, matchId: null, version: null);
+  }
+
+  @override
+  Stream<RoomUpdate> watchRoom(String roomId) => _rooms.stream;
+
+  @override
+  Future<int?> previewRoom(String code) async {
+    calls.add('preview $code');
+    return previewSeconds;
+  }
+
+  @override
+  Future<RoomReceipt> joinRoom({required String commandId, required String code}) async {
+    joinCommands.add(commandId);
+    if (joinFailures.isNotEmpty) throw RoomFailure(joinFailures.removeAt(0));
+    return _receipt('join $code');
+  }
+
+  @override
+  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds}) async =>
+      _receipt('create $turnSeconds');
+
+  @override
+  Future<RoomReceipt> startMatch({required String commandId, required String roomId}) async => _receipt('start');
+
+  @override
+  Future<RoomReceipt> resign({required String commandId, required String roomId, required String matchId}) async =>
+      _receipt('resign');
+
+  @override
+  Future<RoomReceipt> voteRematch({
+    required String commandId,
+    required String roomId,
+    required String matchId,
+    required bool accept,
+  }) async => _receipt('rematch $accept');
+
+  @override
+  Future<RoomReceipt> leaveRoom({required String commandId, required String roomId}) async => _receipt('leave');
+
+  @override
+  Future<void> saveActiveRoom(String? roomId) async {
+    if (failSave) throw const RoomFailure('local-storage');
+    activeRoomId = roomId;
+  }
+
+  @override
+  Future<void> clearActiveRoom(String roomId) async => activeRoomId = null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A room as the server writes it.
+Map<String, Object?> wireRoom({
+  int revision = 1,
+  String phase = 'waiting',
+  String? guest = 'guest',
+  int? turnSeconds,
+  Map<String, Object?>? match,
+  List<String> votes = const [],
+}) => {
+  'id': 'room',
+  'revision': revision,
+  'phase': phase,
+  'hostUid': 'host',
+  'guestUid': guest,
+  'turnSeconds': turnSeconds,
+  'inviteCode': 'ABCD1234',
+  'createdAtMs': 0,
+  'match': match,
+  'rematchVotes': votes,
+};
+
+/// [moves] fills cells from the top-left board in order, as '.', 'X' or 'O'.
+Map<String, Object?> wireMatch({
+  String id = 'm1',
+  String x = 'host',
+  String o = 'guest',
+  String moves = '',
+  List<String>? boards,
+  String turn = 'X',
+  int? nextBoard,
+  Object? winner,
+  Map<String, Object?>? outcome,
+}) => {
+  'id': id,
+  'version': 1,
+  'xUid': x,
+  'oUid': o,
+  'deadlineMs': null,
+  'outcome': outcome,
+  'board': {
+    'cells': moves.padRight(81, '.').split('').map((c) => c == '.' ? null : c).toList(),
+    'boards': boards ?? List.filled(9, 'open'),
+    'turn': turn,
+    'nextBoard': nextBoard,
+    'winner': winner,
+    'lastMove': null,
+  },
+};

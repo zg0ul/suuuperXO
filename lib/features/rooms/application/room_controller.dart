@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart' show GameMode;
+import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
-import 'package:suuuperxo/features/rooms/presentation/providers/room_providers.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
@@ -40,6 +40,11 @@ typedef RoomViewState = ({
   RoomError? error,
   int? remainingSeconds,
 });
+
+extension RoomViewActions on RoomViewState {
+  /// A new command may be sent: the snapshot is live and nothing is waiting for an answer.
+  bool get canAct => fresh && !busy && !canRetry;
+}
 
 typedef _RoomAction = Future<RoomReceipt> Function(String commandId);
 

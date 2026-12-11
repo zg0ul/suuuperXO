@@ -8,3 +8,11 @@ final roomClientProvider = FutureProvider<RoomClient>((ref) => FirebaseRoomClien
 final onlineRoomProvider = NotifierProvider.autoDispose.family<RoomController, RoomViewState, String>(
   RoomController.new,
 );
+
+/// The turn limit of the room behind an invite code; null means untimed.
+///
+/// Never retried automatically: the server rate-limits lookups, and an invalid code stays invalid.
+final roomPreviewProvider = FutureProvider.autoDispose.family<int?, String>(
+  (ref, code) async => (await ref.watch(roomClientProvider.future)).previewRoom(code),
+  retry: (_, _) => null,
+);
