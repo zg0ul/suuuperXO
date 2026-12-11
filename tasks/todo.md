@@ -1,14 +1,55 @@
-# Current release handoff (2026-12-11)
+# Current release handoff (2026-12-11, evening)
 
 This is the latest release status. The detailed sections below retain the evidence and earlier checkpoints.
 
-- **Stores:** separate production records use `com.zg0ul.suuuperxo` and the exact name `suuuperXO`. Play setup is 10/11, with Data safety unfinished and closed-test lists/countries prepared. Apple metadata, review contact, eight screenshots, age rating, free pricing, privacy URLs and TestFlight information are saved. No production store build has been uploaded or submitted.
-- **Firebase:** production project `suuuperxo` has both client apps, anonymous Auth, Firestore/rules and twelve gameplay/timer Functions plus `capBilling`. Live guest play and Cloud Tasks timeout passed; disposable test data/accounts were removed and removal verified. The project-only USD 10/month cutoff is configured, with delayed reporting/possible overspend and manual recovery documented.
-- **AdMob:** account and payment profile are created; account approval is pending. Android/iOS apps and interstitial units exist, capped at one impression per 10 minutes, with a Teens maximum content rating. European/US consent messages are saved as unpublished drafts. The real IDs are documented but production ads remain disabled in app code. Basic browser filtering was restored after the approved temporary exception.
-- **Website:** `app-ads.txt` is live and its exact publisher line was verified in Chrome. Only its three website files were committed/promoted through PRs #12 → #13 → #14. The task's temporary branches are removed; no worktrees were created and no PR watch remains active.
-- **Verification:** 331 Flutter tests and 20 Functions tests passed, analysis clean; seven deadline emulator tests passed. Signed Android release APK and iOS simulator SDK builds compiled with matching production configs. Device launch, iOS distribution signing, end-to-end telemetry and consent/ad behavior remain unverified.
-- **Next release blockers:** implement seven-day room/invite/receipt cleanup, verified online identity/history deletion within 30 days, guest ownership verification and in-app deletion/consent controls. Then finalize store privacy declarations against the actual build, activate/test real AdMob IDs, and prepare signed store builds. AdMob app/store association and crawler verification remain pending; Play still requires 12 distinct testers opted in continuously for 14 days before production access.
-- **Repository state:** app/backend integration, documentation, task notes, native production config files and artwork remain local/uncommitted. The current feature checkout also retains copies of the already-published website files; its branch/index were preserved. Git writes were limited to the approved website publication; privacy implementation has not started.
+- **Stores:** 1.0.0 (3) is in review on both. Play's closed track (Alpha) is "Active, release in review". TestFlight's external group **Friends** is "Waiting for Review" and has 0 testers. Neither store has a production or App Store review submission. Build 3 predates the in-app delete button.
+- **Play gate:** the opt-in URL becomes active once the closed test is published. The lists hold 7 distinct email addresses; Play needs 12 testers opted in for 14 consecutive days.
+- **Firebase:** all 14 Functions, including room cleanup and `deleteMyData`, are deployed to `suuuperxo-dev` and `suuuperxo` and smoke-tested live on both. Production `game-runtime` holds the custom role `playerDataDeletion` (only `firebaseauth.users.delete`).
+- **Ads:** 1.0 ships without ads. Play's ads declaration is No. The advertising ID is declared as used for Analytics only, because build 3 keeps the permission (owner's choice). AdMob approval and consent remain for a later version.
+- **Next:**
+  - Build 4 with the delete button, swapped in before any store release review. Apple requires in-app deletion at App Store review.
+  - Redeploy the website: the privacy and deletion pages now describe in-app deletion, and `assetlinks.json` needs Play's app-signing key (below) for invite links.
+  - Recruit testers, and test on real devices.
+
+# Store testing submissions (2026-12-11)
+
+Codex did this through Computer Use in the owner's Chrome and Xcode, with the owner's approval at each legal or credential step.
+
+- [x] **Play:**
+  - Ads set to No.
+  - Build 1.0.0 (3) uploaded from `work/release/suuuperxo-prod-1.0.0-3.aab`: versionCode 3, API 24+, target 36, mapping and native symbols attached.
+  - Alpha release 1 is named `1.0.0 (3) — first closed test`, with tester notes.
+  - 16 changes sent for review. After a reload the track shows Active, release in review, and App content says "You're all caught up".
+- [x] **Play Data safety, submitted.** Account creation is "Other", described as: "An anonymous guest account is created automatically the first time a player uses online play through Firebase anonymous sign-in. It uses a random user ID, with no name, email or password." Deletion URL https://suuuperxo.zg0ul.com/delete-account/.
+  - Data types, all collected, not shared and not ephemeral:
+    - User IDs: optional, App functionality and Account management.
+    - Approximate location: required, Analytics.
+    - Crash logs and Diagnostics: required, Analytics.
+    - App interactions: required, App functionality and Analytics.
+    - Other user-generated content (gameplay): optional, App functionality and Analytics.
+    - Device or other IDs: required, Analytics.
+  - Encryption in transit: Yes. Advertising ID: Yes, Analytics only.
+  - **Update once build 4 ships:** in-app deletion was not claimed for build 3.
+- [x] **Apple App Privacy, published:**
+  - All categories are linked to the user, none are used for tracking, and none for advertising.
+  - Coarse Location → Analytics.
+  - Gameplay Content, Device ID and Product Interaction → Analytics and App Functionality.
+  - User ID, Crash Data and Other Diagnostic Data → App Functionality.
+  - The listing description's ads sentence was removed. Review notes end "Version 1.0 does not contain ads."
+- [x] **Apple signing and TestFlight:**
+  - Apple Distribution certificate created (`82BD03B9…8AE4`).
+  - `flutter build ipa --flavor prod --release` produced 1.0.0 (3), uploaded through Xcode Organizer and processed.
+  - Upload warnings: missing dSYMs for 11 Google/Firebase frameworks, and Flutter's default launch image.
+  - An empty Internal group was created, plus the external **Friends** group (`60651d4f-84b1-40c3-99a4-132fd01506ba`). Build 3 was submitted for Beta App Review, with What to Test saved.
+- [ ] Invite testers to Friends once Apple approves the beta, and share the Play opt-in URL once the closed test is published.
+- [ ] Replace the default iOS launch image before App Store review.
+
+Play app signing is "In use", and nothing was changed. SHA-256 fingerprints:
+- Current classical key: `FB:53:99:CE:48:DB:41:10:56:9E:97:84:B4:45:22:92:F5:DD:00:08:AC:D6:A3:B1:32:CC:53:E1:F8:14:98:E7`.
+- Post-quantum key: `F0:FC:C1:5F:7D:42:EB:01:F2:68:2C:A3:24:EE:FA:59:9F:8C:F9:1E:B2:9B:05:8F:0F:15:F2:83:49:33:A5:E1`.
+- Console's Digital Asset Links snippet: `C4:00:CA:4C:EC:33:8E:01:FD:21:20:10:BA:4E:64:AD:0C:BF:8D:29:66:2E:0E:E4:8B:A7:B5:DE:BF:83:AB:60`.
+
+Check which of these belong in `website/.well-known/assetlinks.json` before redeploying.
 
 # In-app data deletion (2026-12-11, `feat/data-deletion`)
 
@@ -20,7 +61,7 @@ Owner chose: being signed in as the guest is the verification, so deletion is a 
 - [x] Website deletion and privacy pages describe the in-app path; architecture, guide, roadmap and functions guide updated.
 - [x] `tool/check.sh`: 340 Flutter tests (35 skipped), analysis clean, 20 Functions tests.
 - [x] Room cleanup deployed to `suuuperxo-dev` (all 13 Functions updated).
-- [ ] Deploy to dev and production. Production needs the `game-runtime` identity allowed to delete Auth users.
+- [x] Deployed to dev and production. Production `game-runtime` got custom role `playerDataDeletion` (only `firebaseauth.users.delete`). Live smoke on both: a closed room is due in 24.00 h; `deleteMyData` returns deleted, then the account lookup gives USER_NOT_FOUND. The first run on each project hit the new function's startup access delay. That left 2 orphan guests on dev, which can't be removed without their tokens, and 2 on prod, removed with `deletePlayerData` using the owner's CLI login. An unrelated prod guest (created 20:17 UTC, likely Play pre-launch testing) was left alone.
 - [ ] Ship a build with the button (1.0.0 build 4 or later) before store release review. Build 3 in the stores predates it.
 
 # Seven-day room cleanup (2026-12-11, `feat/room-cleanup`)
