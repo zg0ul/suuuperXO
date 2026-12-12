@@ -24,6 +24,7 @@ import 'package:suuuperxo/features/game/domain/match_recap.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/match_surface.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';

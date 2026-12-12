@@ -137,9 +137,12 @@ class CharacterDefinition extends CosmeticDefinition {
 ///
 /// Colour means the player, never the letter: [you] and [them] keep their side when a rematch swaps X and O.
 ///
-/// Readability contract (enforced per theme in the cosmetics test): both colours reach 3:1 on the board, active
-/// tint, last-move highlight and won-board fill, and stay apart for colour-blind players; [activeBorder] reaches 3:1 on [preview] and is the legal-move
-/// signal that does not depend on the tint.
+/// The theme dresses the whole match screen ([screen] and its text colours), not just the board.
+///
+/// Readability contract (enforced per theme in the cosmetics tests): both colours reach 3:1 on the board, on the
+/// legal-board tint of either player, on the last-move highlight and on the won-board fill, and stay apart for
+/// colour-blind players. The legal boards are outlined in the mover's colour, which already reaches 3:1 on [preview].
+/// Screen text reaches 4.5:1 on [screen], and the colours mascots wear there reach 3:1.
 class BoardThemeDefinition extends CosmeticDefinition {
   /// Board background; also the swatch the shop shows.
   final Color preview;
@@ -151,17 +154,27 @@ class BoardThemeDefinition extends CosmeticDefinition {
   /// True when mascots keep their own colours on this board; [you] and [them] then only colour the brand (logo).
   final bool charactersKeepColors;
 
-  /// Grid lines, tied-board fill and similar neutral marks, drawn at fixed alphas of this colour.
+  /// Grid lines, the groove between boards, tied-board fill and similar neutral marks, drawn at fixed alphas.
   final Color ink;
 
-  /// Tint over the board(s) the player may move in.
-  final Color activeFill;
+  /// How strongly the mover's colour tints a legal board (alpha over [preview]): strong enough to see, weak enough
+  /// that marks keep 3:1 on it.
+  final double legalTint;
 
-  /// Border around the board(s) the player may move in.
-  final Color activeBorder;
+  /// Background of the match screen around the board.
+  final Color screen;
+
+  /// Names on [screen], the quieter status and turn text, and the "your turn" highlight.
+  final Color screenText;
+  final Color screenMuted;
+  final Color screenHighlight;
+
+  /// A light screen: mascots and side marks there wear the board marks, which are tuned for light surfaces.
+  bool get screenIsLight => screen.computeLuminance() > 0.4;
 
   /// The same two colours for app chrome (logo, mascots, player indicators) on the dark app surfaces; defaults to
-  /// the board marks. Light boards need their own: marks tuned for a light board are unreadable on dark chrome.
+  /// the board marks. Light boards need their own: marks tuned for a light board are unreadable on dark chrome. On a
+  /// light [screen] the match uses the marks instead.
   final Color? chromeYou;
   final Color? chromeThem;
   Color get accentYou => chromeYou ?? you;
@@ -174,8 +187,11 @@ class BoardThemeDefinition extends CosmeticDefinition {
     required this.them,
     this.charactersKeepColors = false,
     this.ink = const Color(0xFFFFFFFF),
-    this.activeFill = const Color(0x2FFFB347),
-    this.activeBorder = const Color(0x87FFB347),
+    this.legalTint = 0.16,
+    this.screen = const Color(0xFF1A1D3A),
+    this.screenText = const Color(0xFFFFFFFF),
+    this.screenMuted = const Color(0xFFB8BEE8),
+    this.screenHighlight = const Color(0xFFFFD15C),
     this.chromeYou,
     this.chromeThem,
   }) : super(category: CosmeticCategory.boardTheme);

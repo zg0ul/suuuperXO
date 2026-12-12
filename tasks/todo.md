@@ -9,6 +9,18 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** build 5 replaces build 4 on Play Alpha (staged, not sent for review) and goes to TestFlight; then Apple App Privacy with tracking; then send Play's staged changes for review.
 
+# Board: whose turn, clean joins, theme owns the screen (2026-12-12, `feat/board-turn-and-theme`)
+
+Owner (tester feedback): "sometimes he doesn't know it's his turn", suggestion: board in the player's colour. Owner: the grid joins look cheap (lines poke through between rounded boards and past the edge), and a light theme on the navy screen looks wrong: the theme should define the entire space.
+
+- [x] Turn: the legal board(s) take the mover's colour (border + light tint) instead of the theme's fixed amber, and a frame round the whole board in the mover's colour while the game runs. Works for bot, pass & play and online (colours come from `markColorsProvider`).
+- [x] Joins: drop the line painter. The nine boards become rounded tiles with an even gap on a slightly darker groove, so nothing crosses at the joins or overhangs the edge.
+- [x] Theme owns the match screen: `BoardThemeDefinition` gets `screen` plus text, muted and highlight colours. Game and room match screens use them; on a light screen the mascots and side marks use the board marks (the chrome colours are for dark surfaces).
+- [x] Contrast contract moves with it: marks 3:1 on the tint of either mover, legal tint visible, screen text 4.5:1, mascot colours 3:1 on the theme's screen.
+- [x] Tests first: mover-coloured legal board and frame, screen background per theme. Then renders of every theme to look at.
+- [x] Verified: new widget tests failed first (no mover colour, no `screen`), now pass; tint strength is per theme (`legalTint`: 16%, Arctic 12%) because no single alpha keeps Neon's magenta visible and Arctic's marks at 3:1. `tool/check.sh` passes. Looked at renders of the dark and Arctic match screens.
+- Not verified: on a phone; the room (online) screen only through tests.
+
 # App Store submission prep (2026-12-12, `feat/hide-remove-ads`)
 
 Owner: Apple has no tester gate, so prepare App Store review. Remove the "coming soon" ad-removal card (payments come next), and make professional store screenshots.

@@ -19,6 +19,7 @@ import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/match_surface.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
@@ -49,6 +50,7 @@ class GameScreen extends HookConsumerWidget {
     final showWin = useState(false);
     final timer = useState(15);
 
+    final boardTheme = ref.watch(equippedBoardThemeProvider);
     final isSpeed = params.mode == GameMode.speed;
 
     final moves = movesPlayed(gameState);
@@ -101,116 +103,130 @@ class GameScreen extends HookConsumerWidget {
         if (!didPop) showMenu.value = !showMenu.value;
       },
       child: Scaffold(
-        backgroundColor: AppTheme.canvas,
+        backgroundColor: boardTheme.screen,
         body: Stack(
           children: [
-            SafeArea(
-              child: Column(
-                children: [
-                  // Header: both players, with the clock (Speed) or the turn count between them.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
-                    child: Row(
-                      spacing: AppSpacing.s8,
-                      children: [
-                        Expanded(
-                          child: PlayerIndicator(
-                            name: _playerName(context, params, Player.playerOne),
-                            characterId: myCharacter,
-                            characterState: CharacterState.idle,
-                            side: Player.playerOne,
-                            active: p1Moves,
-                            status: status(p1Moves, isBot: false),
-                          ),
+            Positioned.fill(
+              child: MatchSurface(
+                child: SafeArea(
+                  child: Column(
+                    children: [
+                      // Header: both players, with the clock (Speed) or the turn count between them.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.s16,
+                          AppSpacing.s8,
+                          AppSpacing.s16,
+                          AppSpacing.s8,
                         ),
-                        if (showTimer)
-                          SpeedTimer(timer: timer.value)
-                        else
-                          Text(
-                            l10n.matchTurn(inProgress ? moves + 1 : moves),
-                            style: AppTypography.style(
-                              AppTypography.label,
-                              weight: FontWeight.w600,
-                              color: AppTheme.muted,
+                        child: Row(
+                          spacing: AppSpacing.s8,
+                          children: [
+                            Expanded(
+                              child: PlayerIndicator(
+                                name: _playerName(context, params, Player.playerOne),
+                                characterId: myCharacter,
+                                characterState: CharacterState.idle,
+                                side: Player.playerOne,
+                                active: p1Moves,
+                                status: status(p1Moves, isBot: false),
+                              ),
                             ),
-                          ),
-                        Expanded(
-                          child: PlayerIndicator(
-                            name: _playerName(context, params, Player.playerTwo),
-                            characterId: theirCharacter,
-                            characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
-                            side: Player.playerTwo,
-                            active: p2Moves,
-                            status: status(p2Moves, isBot: params.vsBot),
-                            trailing: true,
-                          ),
+                            if (showTimer)
+                              SpeedTimer(timer: timer.value)
+                            else
+                              Text(
+                                l10n.matchTurn(inProgress ? moves + 1 : moves),
+                                style: AppTypography.style(
+                                  AppTypography.label,
+                                  weight: FontWeight.w600,
+                                  color: boardTheme.screenMuted,
+                                ),
+                              ),
+                            Expanded(
+                              child: PlayerIndicator(
+                                name: _playerName(context, params, Player.playerTwo),
+                                characterId: theirCharacter,
+                                characterState: controller.isBotTurn ? CharacterState.thinking : CharacterState.idle,
+                                side: Player.playerTwo,
+                                active: p2Moves,
+                                status: status(p2Moves, isBot: params.vsBot),
+                                trailing: true,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
 
-                  // Free-move hint (fixed height so the board does not jump)
-                  SizedBox(
-                    height: AppSpacing.s40,
-                    child: Center(
-                      child: isFreeMove(gameState)
-                          ? FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: SpeechBubble(text: l10n.freeMoveHint),
-                            )
-                          : null,
-                    ),
-                  ),
+                      // Free-move hint (fixed height so the board does not jump)
+                      SizedBox(
+                        height: AppSpacing.s40,
+                        child: Center(
+                          child: isFreeMove(gameState)
+                              ? FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: SpeechBubble(text: l10n.freeMoveHint),
+                                )
+                              : null,
+                        ),
+                      ),
 
-                  // Board: the hero. Chrome stays above and below it.
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(AppSpacing.s8),
-                          child: MetaBoardWidget(
-                            game: gameState,
-                            lastMove: controller.lastMove,
-                            onMove: controller.isBotTurn ? null : controller.makeMove,
+                      // Board: the hero. Chrome stays above and below it.
+                      Expanded(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(AppSpacing.s8),
+                              child: MetaBoardWidget(
+                                game: gameState,
+                                lastMove: controller.lastMove,
+                                onMove: controller.isBotTurn ? null : controller.makeMove,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
 
-                  // Bottom controls; kept in the layout after the game ends so the board does not resize.
-                  Visibility(
-                    visible: inProgress,
-                    maintainSize: true,
-                    maintainState: true,
-                    maintainAnimation: true,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
-                      child: Row(
-                        spacing: AppSpacing.s12,
-                        children: [
-                          Expanded(
-                            child: StickerButton(
-                              label: l10n.undo,
-                              onPressed: canUndo ? controller.undoMove : null,
-                              variant: StickerVariant.secondary,
-                              size: StickerSize.medium,
-                            ),
+                      // Bottom controls; kept in the layout after the game ends so the board does not resize.
+                      Visibility(
+                        visible: inProgress,
+                        maintainSize: true,
+                        maintainState: true,
+                        maintainAnimation: true,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s16,
+                            AppSpacing.s8,
+                            AppSpacing.s16,
+                            AppSpacing.s8,
                           ),
-                          Expanded(
-                            child: StickerButton(
-                              label: l10n.menu,
-                              onPressed: () => showMenu.value = true,
-                              variant: StickerVariant.accent,
-                              size: StickerSize.medium,
-                            ),
+                          child: Row(
+                            spacing: AppSpacing.s12,
+                            children: [
+                              Expanded(
+                                child: StickerButton(
+                                  label: l10n.undo,
+                                  onPressed: canUndo ? controller.undoMove : null,
+                                  variant: StickerVariant.secondary,
+                                  size: StickerSize.medium,
+                                ),
+                              ),
+                              Expanded(
+                                child: StickerButton(
+                                  label: l10n.menu,
+                                  onPressed: () => showMenu.value = true,
+                                  variant: StickerVariant.accent,
+                                  size: StickerSize.medium,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
 
