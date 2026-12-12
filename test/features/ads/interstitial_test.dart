@@ -86,6 +86,24 @@ void main() {
         );
       }
     });
+    test('banners follow the same rule: real units only in a prod release build', () {
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.android, release: true)!.bannerUnitId,
+        'ca-app-pub-5540822569369217/1450894911',
+      );
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.iOS, release: true)!.bannerUnitId,
+        'ca-app-pub-5540822569369217/2237683772',
+      );
+      expect(
+        AdConfig.forFlavor('prod', TargetPlatform.android, release: false)!.bannerUnitId,
+        'ca-app-pub-3940256099942544/9214589741',
+      );
+      expect(
+        AdConfig.forFlavor('staging', TargetPlatform.iOS, release: true)!.bannerUnitId,
+        'ca-app-pub-3940256099942544/2435281174',
+      );
+    });
     test('only a prod release build requests the real units', () {
       expect(
         AdConfig.forFlavor('prod', TargetPlatform.android, release: true)!.interstitialUnitId,
@@ -116,7 +134,7 @@ void main() {
     var clock = t0;
     InterstitialController make(
       _Gateway g, {
-      AdConfig? cfg = const AdConfig(interstitialUnitId: 'u'),
+      AdConfig? cfg = const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
       bool removed = false,
     }) => InterstitialController(gateway: g, config: cfg, adsRemoved: () => removed, now: () => clock);
     void matches(InterstitialController c, int n) {
@@ -196,6 +214,25 @@ void main() {
       matches(c, 3);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 0);
+    });
+
+    test('banners are allowed only after consent, and never once ads are removed', () async {
+      final allowed = make(_Gateway());
+      expect(allowed.adsAllowed, isFalse, reason: 'nothing before consent and setup finish');
+      await allowed.init();
+      expect(allowed.adsAllowed, isTrue);
+
+      final refused = make(_Gateway(canRequest: false));
+      await refused.init();
+      expect(refused.adsAllowed, isFalse);
+
+      final removed = make(_Gateway(), removed: true);
+      await removed.init();
+      expect(removed.adsAllowed, isFalse);
+
+      final off = make(_Gateway(), cfg: null);
+      await off.init();
+      expect(off.adsAllowed, isFalse);
     });
 
     test('without ads the privacy choices are never offered', () async {

@@ -191,7 +191,8 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | Date | Decision | Why | Revisit when |
 |---|---|---|---|
 | 2026-12-08 | First release is friends-only | Prove the shared match first | Playtest data supports ranked play |
-| 2026-12-08 | Interstitial ads only, at breaks | Never interrupt a match | Not planned |
+| 2026-12-08 | Interstitial ads only, at breaks | Never interrupt a match | Superseded 2026-12-12 |
+| 2026-12-12 | Add one bottom banner on menus and in matches, next to the break interstitials; iOS asks for tracking (ATT) | Owner: production needs the revenue. A banner never covers or pauses the board | Ad revenue or player feedback says otherwise |
 | 2026-12-11 | Stay on Firebase, no custom VPS backend | Online rooms already work on it, with no servers to run | Measured cost or latency becomes a problem |
 | 2026-12-11 | Own platform channel for launcher icons, no package | Little native code, and the system remembers the choice | A third platform is added |
 | 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |

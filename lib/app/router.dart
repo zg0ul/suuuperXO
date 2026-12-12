@@ -4,6 +4,7 @@ import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/app/nav_shell.dart';
 import 'package:suuuperxo/app/room_route.dart';
+import 'package:suuuperxo/app/splash_route.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
@@ -32,9 +33,9 @@ final _rootNavigator = GlobalKey<NavigatorState>();
 
 final appRouter = GoRouter(
   navigatorKey: _rootNavigator,
-  initialLocation: '/splash',
+  initialLocation: SplashRoute.path,
   routes: [
-    GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+    GoRoute(path: SplashRoute.path, builder: (_, _) => const SplashScreen()),
     GoRoute(
       path: '/play-together',
       builder: (_, state) => PlayTogetherScreen(mode: state.extra as GameMode? ?? GameMode.classic),

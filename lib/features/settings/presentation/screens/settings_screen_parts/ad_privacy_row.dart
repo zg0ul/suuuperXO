@@ -11,6 +11,7 @@ class _AdPrivacyRow extends HookConsumerWidget {
     Future<void> open() async {
       busy.value = true;
       await ref.read(interstitialControllerProvider).showPrivacyOptions();
+      ref.invalidate(bannerAdsReadyProvider);
       if (context.mounted) busy.value = false;
     }
 
