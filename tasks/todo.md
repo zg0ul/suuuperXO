@@ -16,9 +16,14 @@ Owner: Apple has no tester gate, so prepare App Store review. Remove the "coming
 - [x] Locker no longer shows "Remove ads — coming soon" (App Review 2.1 rejects placeholder features). Test written first and seen failing. The card comes back with the real purchase.
 - [x] `test/screens/store_screens_test.dart` (`SCREENS=1`) renders real screens at iPhone 6.9" (1290×2796) and iPad 13" (2064×2752), plus the board and mascots on transparent backgrounds, into `build/store/`.
 - [x] Compositions in `work/store-screenshots/src/{phone,tablet}.html`, rendered by `work/store-screenshots/render.sh phone|tablet` to `out/iphone` and `out/ipad`: 6 each, opaque PNG, exact sizes checked with `sips`. Copy checked against the app: only Bloo and Pixel unlock, online uses anonymous sign-in, stats are local.
-- [ ] Owner: review the screenshots; replace the 4+4 in App Store Connect.
+- [x] Play set added: `render.sh android` → `out/play` at 1290×2293 (Play allows at most 2:1) with an Android frame.
+- [x] Codex: App Store Connect 1.0.0 now has the 6 iPhone images in the 6.9" ("Dynamic Island, large display") slot, old 6.1"/6.3" set removed, and 6 iPad 13" images; version still Prepare for Submission. Play main listing has the 6 phone images ("Don't label assets"), sent for review as "Change Phone screenshots". Play's earlier batch (build 5 on Alpha, Ads, Data safety, Advertising ID, testers) had been published by then.
+- [x] Build 6 (1.0.0+6): IPA uploaded with `xcodebuild -exportArchive` (destination upload, Xcode's account); TestFlight showed it Processing. AAB built, versionCode 6 checked in the merged manifest. Both copied to `work/release/`. AAB not uploaded to Play.
+- [x] `flutter pub get` did not refresh `flutter.versionCode`; Gradle now fails when it disagrees with `pubspec.yaml`.
+- [x] AdMob (Codex, read-only): account approved, ad serving enabled, payment profile complete, no policy issues. Both apps "Requires review · Limited ad serving · Add store to lift limit": app review needs a public store listing. app-ads.txt: no ad requests yet. Privacy & messaging page did not load, so consent message status is unverified.
 - [ ] Owner: tracking prompt looks bad. The IDFA explainer is AdMob's message (styled in the AdMob console); Apple's alert is native, only its purpose string is ours. Needs a screenshot to tell which.
-- [ ] Build 6 with this change, to TestFlight, then submit for App Store review with a review note about where the tracking prompt appears.
+- [ ] When build 6 finishes processing: attach it to 1.0.0 and submit for App Store review, with a review note on where the tracking prompt appears (needs owner's go).
+- [ ] After each store goes public: link the AdMob app to its listing.
 
 # Build 4 (2026-12-12, `feat/build-4`)
 
