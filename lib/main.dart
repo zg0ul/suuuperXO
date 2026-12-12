@@ -6,11 +6,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/banner_placement.dart';
 import 'package:suuuperxo/app/router.dart';
 import 'package:suuuperxo/core/legal/font_licenses.dart';
 import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 Future<void> main() async {
@@ -42,6 +44,14 @@ class SuuuperXOApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       routerConfig: appRouter,
+      // One banner for the whole app: on top on menus, at the bottom in a match, none in onboarding.
+      builder: (context, child) => ListenableBuilder(
+        listenable: appRouter.routerDelegate,
+        builder: (context, _) => AdBannerFrame(
+          placement: bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration)),
+          child: child!,
+        ),
+      ),
     );
   }
 }

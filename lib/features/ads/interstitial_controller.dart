@@ -14,6 +14,16 @@ final adGatewayProvider = Provider<AdGateway>((ref) => AdMobGateway());
 final adConfigProvider = Provider<AdConfig?>((ref) => AdConfig.forFlavor(appFlavor, defaultTargetPlatform));
 final adClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Whether banners may load: consent and SDK setup are done, ads are allowed and not removed.
+/// Invalidate it after the player changes their ad privacy choices.
+final bannerAdsReadyProvider = FutureProvider<bool>((ref) async {
+  final controller = ref.watch(interstitialControllerProvider);
+  await controller.init();
+  return controller.adsAllowed;
+});
+
+final bannerUnitIdProvider = Provider<String?>((ref) => ref.watch(adConfigProvider)?.bannerUnitId);
+
 /// Settings shows its "Ad privacy choices" row only when this is true.
 final adPrivacyOptionsRequiredProvider = FutureProvider<bool>(
   (ref) => ref.watch(interstitialControllerProvider).privacyOptionsRequired(),
@@ -69,6 +79,9 @@ class InterstitialController {
       debugPrint('Ads: init failed: $e');
     }
   }
+
+  /// Consent allows ad requests and the player has not removed ads. Meaningful once [init] completes.
+  bool get adsAllowed => config != null && _enabled && !adsRemoved();
 
   /// Whether Settings must offer a way to change ad consent. False when ads are off for this build.
   Future<bool> privacyOptionsRequired() async {

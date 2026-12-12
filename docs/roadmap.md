@@ -51,7 +51,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 ## Phase 2: monetization and social launch
 
-- 🟨 AdMob: interstitials at breaks (no banners, decided), test units outside prod release builds, real ids in prod since build 4, and Settings → Ad privacy choices. Waiting on AdMob account approval and published consent messages, see docs/environments.md.
+- 🟨 AdMob: interstitials at breaks and one bottom banner (build 5), test units outside prod release builds, real ids in prod, consent messages and the iOS ATT explainer published, Settings → Ad privacy choices. Waiting on AdMob account and app approval, see docs/environments.md.
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
 - 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
 - 🟡 HTTPS invite links: app, website and tests are in (2026-12-11). ⬜ Verified on phones with the deployed website
