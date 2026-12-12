@@ -133,8 +133,6 @@
   "lockerDescriptionSymbol": "Changes how X and O are drawn. Works with every board theme. Cosmetic only.",
   "lockerDescriptionBoard": "Recolors the whole board and its marks. Cosmetic only.",
   "lockerDescriptionEffect": "How a mark lands when you place it. Cosmetic only.",
-  "lockerAdsRemoved": "Ads removed, thanks!",
-  "lockerRemoveAdsSoon": "Remove ads — coming soon",
   "cosmeticExo": "Exo",
   "cosmeticOla": "Ola",
   "cosmeticBloo": "Bloo",

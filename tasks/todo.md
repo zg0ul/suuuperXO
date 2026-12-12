@@ -9,6 +9,17 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** build 5 replaces build 4 on Play Alpha (staged, not sent for review) and goes to TestFlight; then Apple App Privacy with tracking; then send Play's staged changes for review.
 
+# App Store submission prep (2026-12-12, `feat/hide-remove-ads`)
+
+Owner: Apple has no tester gate, so prepare App Store review. Remove the "coming soon" ad-removal card (payments come next), and make professional store screenshots.
+
+- [x] Locker no longer shows "Remove ads — coming soon" (App Review 2.1 rejects placeholder features). Test written first and seen failing. The card comes back with the real purchase.
+- [x] `test/screens/store_screens_test.dart` (`SCREENS=1`) renders real screens at iPhone 6.9" (1290×2796) and iPad 13" (2064×2752), plus the board and mascots on transparent backgrounds, into `build/store/`.
+- [x] Compositions in `work/store-screenshots/src/{phone,tablet}.html`, rendered by `work/store-screenshots/render.sh phone|tablet` to `out/iphone` and `out/ipad`: 6 each, opaque PNG, exact sizes checked with `sips`. Copy checked against the app: only Bloo and Pixel unlock, online uses anonymous sign-in, stats are local.
+- [ ] Owner: review the screenshots; replace the 4+4 in App Store Connect.
+- [ ] Owner: tracking prompt looks bad. The IDFA explainer is AdMob's message (styled in the AdMob console); Apple's alert is native, only its purpose string is ours. Needs a screenshot to tell which.
+- [ ] Build 6 with this change, to TestFlight, then submit for App Store review with a review note about where the tracking prompt appears.
+
 # Build 4 (2026-12-12, `feat/build-4`)
 
 - [x] Version 1.0.0+4. App changes since build 3: Settings → Delete online data, on-brand snackbars, and production ads.

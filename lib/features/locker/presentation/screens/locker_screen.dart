@@ -6,7 +6,6 @@ import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
-import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
@@ -26,7 +25,6 @@ import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 
 part 'locker_screen_parts/category_tabs.dart';
 part 'locker_screen_parts/item_grid.dart';
-part 'locker_screen_parts/remove_ads_card.dart';
 part 'locker_screen_parts/stage.dart';
 part 'locker_screen_parts/unlock_next.dart';
 part 'locker_screen_parts/unlock_row.dart';
@@ -78,8 +76,6 @@ class LockerScreen extends HookConsumerWidget {
                         if (e.status == LockerStatus.locked) e.item,
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.s20),
-                  const _RemoveAdsCard(),
                 ],
               ),
             ),
