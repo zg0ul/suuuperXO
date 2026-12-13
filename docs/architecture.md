@@ -114,6 +114,8 @@ A rematch swaps the shapes and never the colours. `matchColors` in `cosmetics/ap
 - The default board lets each mascot wear its own colour. If both players picked the same one, the other player's wears its `rivalColor`, so yours never changes.
 - Every other theme dresses both players: its first colour is yours, its second theirs.
 
+`MatchSurface` paints the match screen in the theme's `screen` colour. On a light screen it also marks the subtree with `LightSurface` from `shared/widgets`, so a disabled `StickerButton` turns pale instead of the dark navy that is meant for the app's dark surfaces.
+
 Local matches, the tutorial and the Locker read the default providers, where you are X against the stand-in mascot. Online rooms and invitations wrap their screens in `MatchColorsScope` with the real pair. A mascot travels with `createRoom` and `joinRoom`. The server checks only the shape of its ID, so a new mascot needs no deploy, and a phone that does not know an ID shows the stand-in.
 
 `match_colors_test.dart` checks every theme with every two mascots: 3:1 contrast on every layer, and enough distance for normal and colour-blind vision. A new theme or mascot must pass it.

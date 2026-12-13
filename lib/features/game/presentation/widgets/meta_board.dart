@@ -69,14 +69,13 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.maxWidth.clamp(0.0, constraints.maxHeight);
-        final inner = size - 2 * _frame;
-        // Boards are tiles with an even gap and nothing drawn across the joins.
-        final gap = (inner * 0.016).clamp(3.0, 8.0);
-        final tile = (inner - 4 * gap) / 3;
+        final (:gap, :tile) = _tiles(size);
 
         return AnimatedContainer(
           key: const ValueKey('board-frame'),
           duration: const Duration(milliseconds: 200),
+          // The board rounds its own corners: a clip drawn by the screen around it cut into the turn frame.
+          clipBehavior: Clip.antiAlias,
           width: size,
           height: size,
           decoration: BoxDecoration(
@@ -142,6 +141,27 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
 
 /// Width of the turn frame round the whole board.
 const _frame = 3.0;
+
+/// Boards are tiles with an even gap and nothing drawn across the joins.
+({double gap, double tile}) _tiles(double size) {
+  final inner = size - 2 * _frame;
+  final gap = (inner * 0.016).clamp(3.0, 8.0);
+  return (gap: gap, tile: (inner - 4 * gap) / 3);
+}
+
+/// Where small board [board] sits in a [MetaBoardWidget] drawn [size] wide, for overlays that point at it.
+Rect boardTileRect(double size, int board) {
+  final (:gap, :tile) = _tiles(size);
+  final offset = _frame + gap;
+  return Rect.fromLTWH(offset + (board % 3) * (tile + gap), offset + (board ~/ 3) * (tile + gap), tile, tile);
+}
+
+/// Where cell [cell] of small board [board] sits in a [MetaBoardWidget] drawn [size] wide.
+Rect boardCellRect(double size, int board, int cell) {
+  final tile = boardTileRect(size, board);
+  final third = tile.width / 3;
+  return Rect.fromLTWH(tile.left + (cell % 3) * third, tile.top + (cell ~/ 3) * third, third, third);
+}
 
 extension on GameState {
   int? get activeBoard {

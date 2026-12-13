@@ -13,6 +13,7 @@ import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 Future<void> main() async {
@@ -47,10 +48,19 @@ class SuuuperXOApp extends StatelessWidget {
       // One banner for the whole app: on top on menus, at the bottom in a match, none in onboarding.
       builder: (context, child) => ListenableBuilder(
         listenable: appRouter.routerDelegate,
-        builder: (context, _) => AdBannerFrame(
-          placement: bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration)),
-          child: child!,
-        ),
+        builder: (context, _) {
+          final placement = bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration));
+          // Under a match the strip wears the board theme's screen colour; on menus, the app's.
+          return Consumer(
+            builder: (context, ref, _) => AdBannerFrame(
+              placement: placement,
+              color: placement == BannerPlacement.bottom
+                  ? ref.watch(equippedBoardThemeProvider).screen
+                  : AppTheme.canvas,
+              child: child!,
+            ),
+          );
+        },
       ),
     );
   }

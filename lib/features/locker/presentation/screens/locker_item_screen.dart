@@ -24,7 +24,6 @@ import 'package:suuuperxo/features/locker/presentation/widgets/locker_status_tag
 import 'package:suuuperxo/features/locker/presentation/widgets/mini_board.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/unlock_progress_info.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
-import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 import 'package:suuuperxo/shared/widgets/tab_chip.dart';
@@ -67,51 +66,57 @@ class LockerItemScreen extends HookConsumerWidget {
           children: [
             _ItemHeader(item: item, status: status),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s16),
-                children: [
-                  StickerCard(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
-                    child: item.category == CosmeticCategory.character
-                        ? _CharacterPreview(item: item)
-                        : _BoardPreview(item: item),
-                  ),
-                  const SizedBox(height: AppSpacing.s16),
-                  Text(
-                    item.description(l10n),
-                    style: AppTypography.style(AppTypography.bodyLarge, weight: FontWeight.w500, color: AppTheme.muted),
-                  ),
-                  if (locked) ...[
-                    const SizedBox(height: AppSpacing.s16),
+              child: LayoutBuilder(
+                builder: (context, viewport) => ListView(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s16),
+                  children: [
                     StickerCard(
-                      color: AppTheme.cardRaised,
                       padding: const EdgeInsets.all(AppSpacing.s16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.lock_rounded, color: AppTheme.muted, size: AppSpacing.s20),
-                              const SizedBox(width: AppSpacing.s8),
-                              Expanded(
-                                child: Text(
-                                  l10n.lockerPreviewOnly,
-                                  style: AppTypography.style(
-                                    AppTypography.bodyLarge,
-                                    weight: FontWeight.w600,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.s12),
-                          UnlockProgressInfo(item: item, barHeight: AppSpacing.s16),
-                        ],
+                      child: item.category == CosmeticCategory.character
+                          ? _CharacterPreview(item: item)
+                          : _BoardPreview(item: item, viewportHeight: viewport.maxHeight),
+                    ),
+                    const SizedBox(height: AppSpacing.s16),
+                    Text(
+                      item.description(l10n),
+                      style: AppTypography.style(
+                        AppTypography.bodyLarge,
+                        weight: FontWeight.w500,
+                        color: AppTheme.muted,
                       ),
                     ),
+                    if (locked) ...[
+                      const SizedBox(height: AppSpacing.s16),
+                      StickerCard(
+                        color: AppTheme.cardRaised,
+                        padding: const EdgeInsets.all(AppSpacing.s16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.lock_rounded, color: AppTheme.muted, size: AppSpacing.s20),
+                                const SizedBox(width: AppSpacing.s8),
+                                Expanded(
+                                  child: Text(
+                                    l10n.lockerPreviewOnly,
+                                    style: AppTypography.style(
+                                      AppTypography.bodyLarge,
+                                      weight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.s12),
+                            UnlockProgressInfo(item: item, barHeight: AppSpacing.s16),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             if (!locked)

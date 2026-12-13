@@ -17,10 +17,13 @@ enum BannerPlacement { none, top, bottom }
 /// Nothing is reserved until an ad has loaded, and a failure leaves the layout untouched:
 /// ads never block or break a match. It also steps aside while the keyboard is open.
 class AdBannerFrame extends HookConsumerWidget {
-  const AdBannerFrame({super.key, required this.placement, required this.child});
+  const AdBannerFrame({super.key, required this.placement, required this.child, this.color = AppTheme.canvas});
 
   final BannerPlacement placement;
   final Widget child;
+
+  /// The strip around the ad. Under a match it takes the board theme's screen colour, so it reads as part of it.
+  final Color color;
 
   static const _retryAfter = Duration(minutes: 1);
 
@@ -73,7 +76,7 @@ class AdBannerFrame extends HookConsumerWidget {
     final adKey = useMemoized(GlobalKey.new);
 
     Widget strip({required bool top}) => ColoredBox(
-      color: AppTheme.canvas,
+      color: color,
       child: SafeArea(
         top: top,
         bottom: !top,
