@@ -34,3 +34,7 @@
 
 ## Android release builds
 - Debug builds skip code shrinking. A release build once crashed at launch while every test passed. Install and open the release build before uploading it.
+
+## Translations (2026-12-13)
+- Arabic marks gender on verbs and adjectives, and the first translation made Ola masculine. Ola is female and Exo is male. A `{name}` can be either mascot or a friend of any gender, so word those lines neutrally; Ola's own lines are feminine. Tell a translator this up front.
+- Right to left mirrors rows but not `Positioned(left:/right:)`. Home's bubble stayed on the right while Ola moved left. Place anything tied to a mirrored widget with `PositionedDirectional`, and look at every new language on a device.
