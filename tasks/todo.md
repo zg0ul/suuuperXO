@@ -43,6 +43,9 @@ Owner's designer friend: did not understand how the game works, was confused why
   - Consent form question (owner: "other apps just depend on the native popup"): Android has no system ad-consent popup. Google's form appears only where its EU consent policy applies (EEA, UK, Switzerland); Google requires a certified consent platform there, so it stays. On iOS, the screen before Apple's tracking prompt is AdMob's published IDFA explainer, which the owner can unpublish in AdMob if Apple's prompt alone is wanted (then the app must ask for tracking itself).
   - Fix (seen on the Android emulator in Arabic): Home's speech bubble stayed on the right while Arabic moved Ola to the left, so her feminine line seemed to come from Exo. The bubble is now placed by direction. Test: the bubble sits nearest Ola in English and Arabic (failed in Arabic first).
 - Not verified: on an Android phone; a full game to the end on a device; Arabic strings after the review on a device.
+- [x] Build 7 (1.0.0+7, owner asked 2026-12-13): prod AAB and IPA in `work/release/`. `flutter build appbundle` hit the JDK 17 lint crash, so the AAB and release APK were built with Gradle on JDK 21+. AAB signed with the upload key (70:D3…), versionCode 7. Release APK launched on the emulator: Home, How to play, a practice move with Next and Ola's answer, no crash; real ads "Account not approved yet".
+  - Play: Codex created Alpha release `1.0.0 (7) — How to play, practice, Arabic` with release notes and sent it for review alone (status "Changes in review", no warnings).
+  - [ ] TestFlight: `xcodebuild -exportArchive` (destination upload, build number left at 7) fails with "Failed to Use Accounts": Xcode's Apple account needs signing in again (owner). Then re-run the upload; the archive is `build/ios/archive/Runner.xcarchive`.
 
 # Board: whose turn, clean joins, theme owns the screen (2026-12-12, `feat/board-turn-and-theme`)
 
