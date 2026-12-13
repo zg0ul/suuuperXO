@@ -10,7 +10,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - **Game engine:** ✅ Dart `GameRepository` plus TypeScript `game_rules.ts`, kept in parity through shared fixtures in `test/fixtures/`.
 - **Local play:** ✅ same device. 🟡 bot (Easy/Medium/Hard `bot_engine.dart`, uncommitted WIP on `main`).
 - **Online private rooms:** ✅ Playful design, create, share an invite link, join by link or code, server-authoritative moves, resign, rematch votes and Speed deadlines, deployed to `suuuperxo-dev`. Cross-platform play was verified on 2026-12-08 (iOS sim dev build ↔ Android emulator staging release build).
-- **UI:** ✅ dark neon identity, design tokens (`AppSpacing`/`AppTypography`), ARB l10n (English only). 🟡 Home still shows placeholder modes (Wild, Tournament) and a fake rating (1,240). Shop and stats are partly placeholder.
+- **UI:** ✅ dark neon identity, design tokens (`AppSpacing`/`AppTypography`), ARB l10n in English and Arabic (right to left, board unmirrored; Arabic awaits a native-speaker review). 🟡 Home still shows placeholder modes (Wild, Tournament) and a fake rating (1,240). Shop and stats are partly placeholder.
 - **Not started:** purchases, puzzles, ranked.
 
 ## Branches

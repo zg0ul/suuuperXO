@@ -160,6 +160,27 @@ void main() {
       await _shot(tester, 'welcome');
     });
 
+    testWidgets('in Arabic', (tester) async {
+      const ar = Locale('ar');
+      await _pump(
+        tester,
+        WelcomeScreen(onLearn: () {}, onPlay: () {}),
+        size: const Size(390, 844),
+        locale: ar,
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await _shot(tester, 'ar_welcome');
+      await _pump(tester, const HowToPlayScreen(), size: const Size(390, 1960), locale: ar);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _shot(tester, 'ar_how_to_play');
+      final game = await _pump(tester, _coached(), size: const Size(390, 844), locale: ar);
+      await _walk(
+        tester,
+        game,
+        (name) => name == 'you_sent' || name == 'ola_free' ? _shot(tester, 'ar_coach_$name') : Future.value(),
+      );
+    });
+
     testWidgets('How to play', (tester) async {
       await _pump(tester, const HowToPlayScreen(), size: const Size(390, 844));
       await tester.pump(const Duration(milliseconds: 600));

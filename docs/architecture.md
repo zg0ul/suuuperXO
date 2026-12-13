@@ -164,6 +164,10 @@ Home and Settings open **How to play** (`/how-to-play`, `HowToPlayScreen`): the 
 
 Undo in local matches is for a mis-tap: `useUndoWindow` in `game/presentation/undo_window.dart` keeps it open for 5 s after the player's own move (`GameController.playerMoves`), with a countdown on the button, and closes it after an undo until the next move. Against the bot, undoing inside the window still takes back the bot's reply too. The controller itself does not time undo. `coachNote` in `game/domain/coach.dart` turns the position and the last two moves into facts: what the move did, and where the next player may play and why. `game/presentation/coach_copy.dart` words them, and `BoardPointer` draws an arrow from the played cell to the edge of the board it sends the other side to; the arrow stops inside that board's border so it never points at one cell. Every local and online match uses the same note for its free-move line. Practice games stay out of Stats (`startGame(countsInStats: false)`): they teach, so a loss there is not a record. None of these routes shows the banner.
 
+## Languages
+
+The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Settings → Language picks one, or Phone default; `appLanguageProvider` in `app/app_language.dart` stores the choice on the device and `main.dart` hands it to `MaterialApp.locale`. Phone default follows the phone, including its own per-app language setting: iOS lists the app because `Info.plist` has `CFBundleLocalizations`, Android 13+ because the manifest points at `res/xml/locales_config.xml`. `preferred-supported-locales: [en]` in `l10n.yaml` makes English the fallback for any other phone language. A new language edits all four places; `localization_test.dart` fails until they agree. Arabic lays the app out right to left, but the board and the `LogoWidget` wordmark keep their left-to-right layout: the coach and the rules name boards and cells by position, so "top left" must stay top left. `localization_test.dart` checks that both files have the same messages and placeholders, the fallback, and that the board is not mirrored. Arabic text uses the system font.
+
 ## What is stored
 
 | Where | Contents | Who can read | Deleted today |
@@ -209,6 +213,7 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-11 | Colour means the player, shape means the letter | When colour followed X and O, a teal mascot playing O read as X | Playtesters still mix up their side |
 | 2026-12-12 | Teach in a real, coached game against the easy bot, not a scripted tutorial | A designer playtester did not follow the scripted steps or see why the bot could play anywhere. Chess apps teach inside a real game | Playtests say otherwise |
 | 2026-12-13 | First launch asks "Know how to play?" instead of forcing the coached game | Playtesters who knew the game wanted to skip; those who did not wanted the rules first | First-session drop-off says otherwise |
+| 2026-12-13 | Arabic is the second language; the board never mirrors | Owner: many players find English hard. Positions are named in tips and rules | A third language is requested |
 | 2026-12-13 | Practice games stay out of Stats | They teach; the coach and Undo make them unlike a real match | Players ask to see them |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 

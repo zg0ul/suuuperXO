@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/app/app_language.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/banner_placement.dart';
 import 'package:suuuperxo/app/router.dart';
@@ -33,13 +34,15 @@ Future<void> main() async {
   runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
 }
 
-class SuuuperXOApp extends StatelessWidget {
+class SuuuperXOApp extends ConsumerWidget {
   const SuuuperXOApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,
+      // Null follows the phone; English is the fallback for languages the app lacks (see l10n.yaml).
+      locale: ref.watch(appLanguageProvider),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
