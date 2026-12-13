@@ -13,11 +13,15 @@ import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/game/domain/coach.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/match_recap.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/presentation/coach_copy.dart';
 import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
+import 'package:suuuperxo/features/game/presentation/undo_window.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/free_move_bubble.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_surface.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
@@ -25,7 +29,6 @@ import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.da
 import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
-import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
@@ -94,7 +97,16 @@ class GameScreen extends HookConsumerWidget {
       return null;
     }, [gameState.result]);
 
-    final canUndo = controller.canUndo;
+    final undo = useUndoWindow(controller.playerMoves);
+    final undoLeft = controller.canUndo ? undo.secondsLeft : null;
+    final freeMove = freeMoveLine(
+      l10n,
+      coachNote(gameState, last: controller.lastMove, previous: controller.previousMove),
+      toMove: gameState.currentPlayer,
+      nameOf: (side) => side == Player.playerOne && params.vsBot ? l10n.you : _playerName(context, params, side),
+      free: isFreeMove(gameState),
+      me: params.vsBot ? Player.playerOne : null,
+    );
 
     // A back gesture must not throw away a running match: it opens the menu, where quitting is a choice.
     return PopScope(
@@ -158,16 +170,14 @@ class GameScreen extends HookConsumerWidget {
                         ),
                       ),
 
-                      // Free-move hint (fixed height so the board does not jump)
+                      // Why someone may play anywhere (fixed height so the board does not jump)
                       SizedBox(
-                        height: AppSpacing.s40,
+                        height: AppSpacing.s56,
                         child: Center(
-                          child: isFreeMove(gameState)
-                              ? FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: SpeechBubble(text: l10n.freeMoveHint),
-                                )
-                              : null,
+                          child: switch (freeMove) {
+                            final line? => FreeMoveBubble(text: line),
+                            null => null,
+                          },
                         ),
                       ),
 
@@ -176,13 +186,10 @@ class GameScreen extends HookConsumerWidget {
                         child: Center(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(AppSpacing.s8),
-                              child: MetaBoardWidget(
-                                game: gameState,
-                                lastMove: controller.lastMove,
-                                onMove: controller.isBotTurn ? null : controller.makeMove,
-                              ),
+                            child: MetaBoardWidget(
+                              game: gameState,
+                              lastMove: controller.lastMove,
+                              onMove: controller.isBotTurn ? null : controller.makeMove,
                             ),
                           ),
                         ),
@@ -206,8 +213,13 @@ class GameScreen extends HookConsumerWidget {
                             children: [
                               Expanded(
                                 child: StickerButton(
-                                  label: l10n.undo,
-                                  onPressed: canUndo ? controller.undoMove : null,
+                                  label: undoLeft == null ? l10n.undo : l10n.undoCountdown(undoLeft),
+                                  onPressed: undoLeft == null
+                                      ? null
+                                      : () {
+                                          controller.undoMove();
+                                          undo.close();
+                                        },
                                   variant: StickerVariant.secondary,
                                   size: StickerSize.medium,
                                 ),

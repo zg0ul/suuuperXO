@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -24,6 +26,7 @@ part 'settings_screen_parts/app_icon_tile.dart';
 part 'settings_screen_parts/delete_data_row.dart';
 part 'settings_screen_parts/delete_data_sheet.dart';
 part 'settings_screen_parts/info_row.dart';
+part 'settings_screen_parts/link_row.dart';
 part 'settings_screen_parts/section.dart';
 part 'settings_screen_parts/toggle_row.dart';
 
@@ -52,6 +55,7 @@ class SettingsScreen extends ConsumerWidget {
             _Section(
               title: l10n.gameplay,
               children: [
+                _LinkRow(label: l10n.howToPlay, onTap: () => unawaited(context.push<void>(HowToPlayRoute.path))),
                 // ponytail: sound/music/hint toggles return when audio and hints exist.
                 _ToggleRow(label: l10n.haptics, value: settings.haptics, onChanged: (_) => notifier.toggleHaptics()),
                 _ToggleRow(

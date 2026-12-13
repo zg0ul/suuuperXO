@@ -44,6 +44,17 @@ class _RoomMatchView extends HookConsumerWidget {
     final moves = movesPlayed(match.game);
     final showResult = useState(false);
     final announceMark = markChanged && playing && !hasMarks(match.game, me);
+    // A room keeps only the last move, so a friend's free move is explained while it is theirs to make.
+    final freeMove = !playing
+        ? null
+        : freeMoveLine(
+            l10n,
+            coachNote(match.game, last: match.lastMove),
+            toMove: match.game.currentPlayer,
+            nameOf: (side) => side == me ? l10n.you : l10n.friend,
+            free: isFreeMove(match.game),
+            me: me,
+          );
 
     // The winning line draws and is read before the result covers it.
     useEffect(() {
@@ -117,21 +128,19 @@ class _RoomMatchView extends HookConsumerWidget {
                               text: l10n.roomMarkChanged(me == Player.playerOne ? l10n.sideX : l10n.sideO),
                             ),
                           )
-                        : myTurn && isFreeMove(match.game)
-                        ? SpeechBubble(text: l10n.freeMoveHint)
-                        : null,
+                        : switch (freeMove) {
+                            final line? => FreeMoveBubble(text: line),
+                            null => null,
+                          },
                   ),
                   Expanded(
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(AppSpacing.s8),
-                          child: MetaBoardWidget(
-                            game: match.game,
-                            lastMove: match.lastMove,
-                            onMove: state.canMove ? (board, cell) => unawaited(controller.move(board, cell)) : null,
-                          ),
+                        child: MetaBoardWidget(
+                          game: match.game,
+                          lastMove: match.lastMove,
+                          onMove: state.canMove ? (board, cell) => unawaited(controller.move(board, cell)) : null,
                         ),
                       ),
                     ),
