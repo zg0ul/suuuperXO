@@ -7,10 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_language.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
+import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 
 Map<String, dynamic> _arb(String locale) =>
     json.decode(File('lib/l10n/app_$locale.arb').readAsStringSync()) as Map<String, dynamic>;
@@ -91,4 +95,20 @@ void main() {
       reason: 'iOS',
     );
   });
+
+  for (final phone in const [Locale('en'), Locale('ar')]) {
+    testWidgets('on Home the speech bubble comes from Ola in ${phone.languageCode}, not from Exo', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await _pumpBoard(tester, phone, child: const HomeScreen());
+      await tester.pump(const Duration(seconds: 1));
+      double centreX(Finder f) => tester.getCenter(f).dx;
+      Finder mascot(String id) => find.byWidgetPredicate((w) => w is CharacterView && w.characterId == id);
+      final bubble = centreX(find.byType(SpeechBubble).first);
+      final ola = centreX(mascot(CosmeticIds.characterOla));
+      final exo = centreX(mascot(CosmeticIds.characterExo));
+      expect((bubble - ola).abs(), lessThan((bubble - exo).abs()));
+    });
+  }
 }

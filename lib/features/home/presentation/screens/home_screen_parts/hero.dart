@@ -29,8 +29,9 @@ class _Hero extends StatelessWidget {
               ),
             ],
           ),
-          Positioned(
-            right: -AppSpacing.s20,
+          // Directional, so the bubble follows Ola when Arabic puts her on the left.
+          PositionedDirectional(
+            end: -AppSpacing.s20,
             top: -AppSpacing.s32,
             child: SpeechBubble(text: context.l10n.heroBubble),
           ),
