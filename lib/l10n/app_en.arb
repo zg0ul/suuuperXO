@@ -36,6 +36,13 @@
   "roundedBoardStyle": "Rounded board style",
   "playerOne": "Player One",
   "appIcon": "APP ICON",
+  "language": "LANGUAGE",
+  "languagePhone": "Phone default",
+  "@languagePhone": {"description": "Follow the phone's language instead of a fixed one."},
+  "languageEnglish": "English",
+  "@languageEnglish": {"description": "Always the language's own name, in every translation."},
+  "languageArabic": "العربية",
+  "@languageArabic": {"description": "Always the language's own name, in every translation."},
   "appIconZoom": "Zoom",
   "appIconPop": "Pop",
   "appIconBoard": "Board",
@@ -133,8 +140,6 @@
   "lockerDescriptionSymbol": "Changes how X and O are drawn. Works with every board theme. Cosmetic only.",
   "lockerDescriptionBoard": "Recolors the whole board and its marks. Cosmetic only.",
   "lockerDescriptionEffect": "How a mark lands when you place it. Cosmetic only.",
-  "lockerAdsRemoved": "Ads removed, thanks!",
-  "lockerRemoveAdsSoon": "Remove ads — coming soon",
   "cosmeticExo": "Exo",
   "cosmeticOla": "Ola",
   "cosmeticBloo": "Bloo",
@@ -149,6 +154,8 @@
   "haptics": "Haptics",
   "you": "You",
   "undo": "Undo",
+  "undoCountdown": "Undo ({seconds})",
+  "@undoCountdown": {"description": "Undo with the seconds left before it closes; undo is only for a mis-tap.", "placeholders": {"seconds": {"type": "int"}}},
   "turnYours": "Your turn!",
   "turnThinking": "Thinking…",
   "turnUpNext": "Up next",
@@ -257,7 +264,6 @@
       }
     }
   },
-  "freeMoveHint": "Free move: play in any open board",
   "roomMarkChanged": "You're {mark} this time",
   "@roomMarkChanged": {
     "placeholders": {
@@ -324,34 +330,6 @@
       }
     }
   },
-  "ultimateStrategy": "Ultimate Strategy",
-  "tutorialStep1Title": "Win small boards",
-  "tutorialStep1Prompt": "Get three in a row to win a small board. You already have two X's, so try finishing the row!",
-  "tutorialStep1Nudge": "Close! Look at the middle row and finish it.",
-  "tutorialStep1Won": "That board is yours! Now for the twist.",
-  "tutorialStep2Title": "Your move sends me",
-  "tutorialStep2Prompt": "The cell you pick sends me to the matching board. Tap any cell in the glowing board.",
-  "tutorialStep2Nudge": "Not that one for now. Pick any other cell in the glowing board.",
-  "tutorialStep2Thinking": "You played the {position} cell, so I have to play in the {position} board. Let me think...",
-  "@tutorialStep2Thinking": {
-    "placeholders": {
-      "position": {
-        "type": "String"
-      }
-    }
-  },
-  "tutorialStep3Title": "Your turn, follow the rule",
-  "tutorialStep3Prompt": "I played the {position} cell, so you go to the {position} board. Pick any cell there.",
-  "@tutorialStep3Prompt": {
-    "placeholders": {
-      "position": {
-        "type": "String"
-      }
-    }
-  },
-  "tutorialFinishTitle": "Now win the game",
-  "tutorialFinishPrompt": "Win three small boards in a row to win the game!",
-  "tutorialFreeMove": "Free move: if you're sent to a finished board, play anywhere.",
   "tutorialPosition": "{index, select, 0{top left} 1{top} 2{top right} 3{left} 4{center} 5{right} 6{bottom left} 7{bottom} 8{bottom right} other{}}",
   "@tutorialPosition": {
     "placeholders": {
@@ -360,20 +338,201 @@
       }
     }
   },
-  "tutorialProgressSemantics": "Step {current} of {total}",
-  "@tutorialProgressSemantics": {
+  "freeMoveHint": "Free move: play in any open board",
+  "freeMoveYours": "Free move! The {board} board is finished, so play in any open board.",
+  "@freeMoveYours": {
     "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
+      "board": {
+        "type": "String"
       }
     }
   },
+  "freeMoveTheirs": "{name} was sent to the finished {board} board, so they can play anywhere.",
+  "@freeMoveTheirs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "freeMoveTheyHad": "{name} played anywhere because the {board} board was finished.",
+  "@freeMoveTheyHad": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachGoal": "Goal: win three small boards in a row",
+  "coachOpeningTitle": "Practice game",
+  "coachOpeningBody": "Tap any cell to start. The cell you pick sends {name} to the matching board.",
+  "@coachOpeningBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachYouWonBoard": "You won the {board} board!",
+  "@coachYouWonBoard": {
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachTheyWonBoard": "{name} won the {board} board",
+  "@coachTheyWonBoard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachBoardTied": "The {board} board is a draw",
+  "@coachBoardTied": {
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachYourTurnIn": "Your turn: play in the {board} board",
+  "@coachYourTurnIn": {
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachYourFreeMove": "Free move! Play in any open board",
+  "coachTheyMustPlayIn": "{name} must play in the {board} board",
+  "@coachTheyMustPlayIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachTheyPlayAnywhere": "{name} can play anywhere",
+  "@coachTheyPlayAnywhere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachTheyUsedFree": "{name} used the free move on the {board} board",
+  "@coachTheyUsedFree": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachWhyYouSent": "You played the {cell} cell, so {name} goes to the {cell} board.",
+  "@coachWhyYouSent": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coachWhyYouSentFinished": "You sent {name} to the {board} board, but it's already finished.",
+  "@coachWhyYouSentFinished": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachWhyTheySent": "{name} played the {cell} cell, so you go to the {cell} board.",
+  "@coachWhyTheySent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "coachWhyTheySentFinished": "{name} sent you to the {board} board, but it's already finished.",
+  "@coachWhyTheySentFinished": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "coachHint": "Hint",
+  "coachDoneTitle": "You've got it!",
+  "coachDoneBody": "You know how it works. Play a real game, or keep practicing with {name}.",
+  "@coachDoneBody": {"description": "Practice game: shown once every rule has come up, or after eight of the player's moves. The coach goes quiet if the player keeps practicing.", "placeholders": {"name": {"type": "String"}}},
+  "coachPlayForReal": "Play for real",
+  "coachKeepPracticing": "Keep practicing",
+  "coachNext": "Next",
+  "@coachNext": {"description": "Practice game: the rival waits after your move until you tap this, so the tip can be read."},
+  "coachRivalWaiting": "Waiting",
+  "@coachRivalWaiting": {"description": "Practice game: status under the rival while it waits for Next."},
+  "howToPlay": "How to play",
+  "@howToPlay": {
+    "description": "Home link, Settings row and title of the rules screen"
+  },
+  "howToPlaySubtitle": "Four rules, one minute",
+  "@howToPlaySubtitle": {
+    "description": "Under the How to play title"
+  },
+  "rule1Title": "Win a small board",
+  "rule1Body": "Each small board is a game of tic-tac-toe. Three in a row wins it.",
+  "rule2Title": "Your cell sends them",
+  "rule2Body": "The cell you pick sends your opponent to the matching board. Top right cell, top right board.",
+  "rule3Title": "Finished board? Free move",
+  "rule3Body": "If that board is already won or full, your opponent can play in any open board.",
+  "rule4Title": "Win the big board",
+  "rule4Body": "Win three small boards in a row to win the game.",
+  "howToPlayPractice": "Practice with {name}",
+  "@howToPlayPractice": {
+    "description": "Opens a coached game against the easy bot",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeBubble": "New here?",
+  "@welcomeBubble": {
+    "description": "Speech bubble on the first-launch welcome"
+  },
+  "welcomeTitle": "Know how to play?",
+  "welcomeBody": "Nine tic-tac-toe boards in one game. Learn the rules in a minute, or jump straight in.",
+  "welcomeLearn": "Learn how to play",
+  "welcomePlay": "I know how to play",
   "skip": "Skip",
-  "tutorialNext": "Next",
-  "tutorialLetsPlay": "Let's play!",
   "home": "Home",
   "play": "Play",
   "logoWordmark": "Suuuper",
@@ -468,13 +627,29 @@
   "sideO": "O",
   "playerIndicatorLabel": "{name}, playing {side}, {status}",
   "@playerIndicatorLabel": {
-    "placeholders": {"name": {"type": "String"}, "side": {"type": "String"}, "status": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
   },
   "playFriendSubtitle": "Send a link. They tap it. You play.",
   "turnTimer": "Turn timer",
   "turnTimerNone": "No limit",
   "turnTimerSeconds": "{seconds}s",
-  "@turnTimerSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@turnTimerSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "createRoomHint": "Create a room, then share the invite.",
   "haveInvite": "Got an invite?",
   "inviteCodeHint": "Code or link",
@@ -491,7 +666,16 @@
   "copyInviteLink": "Copy Link",
   "inviteLinkCopied": "Invite link copied",
   "inviteMessage": "Play suuuperXO with me! {link}\n\nOr enter this code in the app: {code}",
-  "@inviteMessage": {"placeholders": {"link": {"type": "String"}, "code": {"type": "String"}}},
+  "@inviteMessage": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "friend": "Friend",
   "lobbyTitle": "Your room",
   "seatReady": "Ready",

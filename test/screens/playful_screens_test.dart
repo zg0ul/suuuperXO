@@ -169,7 +169,7 @@ void main() {
       ('Effects', 'effects'),
     ]) {
       testWidgets('capture locker $name', (tester) async {
-        // Tall viewport so the whole scrolling page (grid, unlock list, ads card) is in the shot.
+        // Tall viewport so the whole scrolling page (grid, unlock list) is in the shot.
         await _pump(tester, const LockerScreen(), NavTab.locker, matches: 13, size: const Size(390, 1300));
         await _tapLabel(tester, tab);
         await _capture(tester, 'locker_$name');

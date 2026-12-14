@@ -19,8 +19,9 @@ const cosmeticCatalog = <CosmeticDefinition>[
   CosmeticDefinition(id: 'symbol.chunky', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.doodle', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: CosmeticIds.symbolPixel, category: CosmeticCategory.symbolStyle, unlock: MatchesCompleted(20)),
-  // Each theme owns the whole board surface. Marks must hit >=3:1 on every layer they sit on (board, active
-  // tint, last-move highlight, won-board fill); the catalog test composites and checks all of them per theme.
+  // Each theme owns the whole match screen: board surface and the screen around it. Marks must hit >=3:1 on every
+  // layer they sit on (board, either player's legal tint, last-move highlight, won-board fill); the cosmetics tests
+  // composite and check all of them per theme, plus the screen text and mascot colours on [screen].
   BoardThemeDefinition(
     id: 'board.default_dark',
     preview: Color(0xFF0D0F1A),
@@ -28,36 +29,52 @@ const cosmeticCatalog = <CosmeticDefinition>[
     them: _ola,
     charactersKeepColors: true,
   ),
-  // A genuinely light board: ink grid, darker marks, and a darker amber so the legal-move border still reads.
+  // A genuinely light theme: light screen and board, ink text and grid, darker marks.
   BoardThemeDefinition(
     id: 'board.arctic_white',
     preview: Color(0xFFF0F4FF),
     you: Color(0xFF1E40AF),
     them: Color(0xFFC2410C),
     ink: Color(0xFF1B2440),
-    activeFill: Color(0x66FFB347),
-    activeBorder: Color(0xFFB45309),
+    legalTint: 0.12,
+    screen: Color(0xFFDCE3F4),
+    screenText: Color(0xFF1B2440),
+    screenMuted: Color(0xFF4A5578),
+    screenHighlight: Color(0xFF9A4A06),
     chromeYou: Color(0xFF3B82F6),
     chromeThem: Color(0xFFFB923C),
   ),
-  BoardThemeDefinition(id: 'board.forest', preview: Color(0xFF0A1A0A), you: Color(0xFF7CF29B), them: Color(0xFFF06A10)),
+  BoardThemeDefinition(
+    id: 'board.forest',
+    preview: Color(0xFF0A1A0A),
+    you: Color(0xFF7CF29B),
+    them: Color(0xFFF06A10),
+    screen: Color(0xFF132A17),
+    screenMuted: Color(0xFFB5D3BB),
+  ),
   BoardThemeDefinition(
     id: 'board.neon_arcade',
     preview: Color(0xFF0A0A1A),
     you: Color(0xFF00FFFF),
     them: Color(0xFFFF00FF),
+    screen: Color(0xFF15153A),
   ),
   BoardThemeDefinition(
     id: 'board.midnight_sakura',
     preview: Color(0xFF1A0A12),
     you: Color(0xFFFF6B9D),
     them: Color(0xFFD2B8FF),
+    screen: Color(0xFF2E1424),
+    screenMuted: Color(0xFFE0BCD0),
   ),
   BoardThemeDefinition(
     id: 'board.obsidian_gold',
     preview: Color(0xFF0F0E09),
     you: Color(0xFFFFD700),
     them: Color(0xFFE07B39),
+    screen: Color(0xFF221F13),
+    screenMuted: Color(0xFFD6CDB0),
+    screenHighlight: Color(0xFFFFD700),
   ),
   CosmeticDefinition(id: 'place.pop', category: CosmeticCategory.placementAnimation),
   CosmeticDefinition(id: 'place.stamp', category: CosmeticCategory.placementAnimation),

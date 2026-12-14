@@ -1,12 +1,13 @@
-part of '../home_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
-class _Blob extends StatelessWidget {
+/// A soft circle of colour behind a screen's content, placed by [alignment] (which may sit past the edges).
+class BackdropBlob extends StatelessWidget {
+  const BackdropBlob({super.key, required this.alignment, required this.color});
+
   static const _size = 220.0;
 
   final Alignment alignment;
   final Color color;
-
-  const _Blob({required this.alignment, required this.color});
 
   @override
   Widget build(BuildContext context) {

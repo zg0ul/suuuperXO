@@ -79,7 +79,7 @@ flutter build appbundle --flavor staging --release
 flutter build ipa --flavor staging --release   # needs a distribution certificate (see below)
 ```
 
-Gradle alone takes the version from the git-ignored `android/local.properties`, which only `flutter` commands refresh from `pubspec.yaml`. After bumping the build number, run a `flutter` build or `flutter pub get` first, or check `flutter.versionCode` there: otherwise the bundle keeps the old versionCode and Play rejects it.
+Gradle alone takes the version from the git-ignored `android/local.properties`, which `flutter build` refreshes from `pubspec.yaml` but `flutter pub get` does not. `android/app/build.gradle.kts` stops the build when the two disagree; run any `flutter build` once (or fix `flutter.versionCode` by hand) after bumping the build number.
 
 **Launch the release build on an emulator before every upload.** Code shrinking runs only in release, so a debug build cannot show what it breaks. Fixes go in `android/app/proguard-rules.pro`.
 

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
-import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/domain/win_line.dart';
@@ -59,33 +59,39 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
     final theme = ref.watch(equippedBoardThemeProvider);
+    final marks = ref.watch(markColorsProvider);
+    final playing = game.status == GameStatus.playing && game.result == GameResult.inProgress;
+    // The board says whose turn it is: legal boards and the frame wear the mover's colour.
+    final mover = !playing ? null : (game.currentPlayer == Player.playerOne ? marks.x : marks.o);
+    // Seams between the nine boards: the theme's ink, faint, so dark and light boards both get a groove.
+    final groove = Color.alphaBlend(theme.ink.withValues(alpha: 0.10), theme.preview);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.maxWidth.clamp(0.0, constraints.maxHeight);
-        final boardSize = size / 3;
+        final (:gap, :tile) = _tiles(size);
 
-        return SizedBox(
+        return AnimatedContainer(
+          key: const ValueKey('board-frame'),
+          duration: const Duration(milliseconds: 200),
+          // The board rounds its own corners: a clip drawn by the screen around it cut into the turn frame.
+          clipBehavior: Clip.antiAlias,
           width: size,
           height: size,
+          decoration: BoxDecoration(
+            color: groove,
+            border: Border.all(color: mover ?? groove, width: _frame),
+            borderRadius: BorderRadius.circular(settings.roundedBoards ? 10 : 4),
+          ),
           child: Stack(
             children: [
-              // The theme owns the whole board surface, not just the marks.
-              ColoredBox(
-                color: theme.preview,
-                child: SizedBox.expand(child: CustomPaint(painter: _OuterGridPainter(theme.ink))),
-              ),
-
-              // 9 small boards
-              for (int i = 0; i < 9; i++) _buildSmallBoard(i, size, boardSize, settings, theme),
+              for (int i = 0; i < 9; i++) _buildSmallBoard(i, gap, tile, settings, mover),
 
               if (_winLine case final line?)
                 Positioned.fill(
                   child: WinLine(
                     line: line,
-                    color: game.result == GameResult.wonByPlayerOne
-                        ? ref.watch(markColorsProvider).x
-                        : ref.watch(markColorsProvider).o,
+                    color: game.result == GameResult.wonByPlayerOne ? marks.x : marks.o,
                     strokeWidth: size * 0.035,
                     duration: const Duration(milliseconds: 400),
                     animate: true,
@@ -98,64 +104,63 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
     );
   }
 
-  Widget _buildSmallBoard(int bIdx, double size, double boardSize, AppSettings settings, BoardThemeDefinition theme) {
-    final bRow = bIdx ~/ 3;
-    final bCol = bIdx % 3;
+  Widget _buildSmallBoard(int bIdx, double gap, double tile, AppSettings settings, Color? mover) {
     final isActive =
-        game.status == GameStatus.playing &&
-        game.result == GameResult.inProgress &&
+        mover != null &&
         (game.activeBoard == null || game.activeBoard == bIdx) &&
         game.boards[bIdx].status == BoardStatus.active;
+    final radius = BorderRadius.circular(settings.roundedBoards ? 6 : 2);
 
     return Positioned(
-      left: bCol * boardSize + 1,
-      top: bRow * boardSize + 1,
-      width: boardSize - 2,
-      height: boardSize - 2,
+      left: gap + (bIdx % 3) * (tile + gap),
+      top: gap + (bIdx ~/ 3) * (tile + gap),
+      width: tile,
+      height: tile,
       child: AnimatedContainer(
+        key: ValueKey('tile$bIdx'),
         duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(settings.roundedBoards ? 6 : 2),
-          border: isActive
-              ? Border.all(color: theme.activeBorder, width: 2)
-              : Border.all(color: Colors.transparent, width: 1),
+        // On top of the board so the outline never shrinks the cells.
+        foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(color: (isActive ? mover : null) ?? Colors.transparent, width: 2.5),
         ),
         child: SmallBoardWidget(
           board: game.boards[bIdx],
           boardIndex: bIdx,
           isActive: isActive,
-          boardSize: boardSize - 2,
+          boardSize: tile,
           roundedStyle: settings.roundedBoards,
           lastMove: lastMove,
           onMove: widget.onMove,
+          tint: mover,
         ),
       ),
     );
   }
 }
 
-class _OuterGridPainter extends CustomPainter {
-  final Color ink;
+/// Width of the turn frame round the whole board.
+const _frame = 3.0;
 
-  const _OuterGridPainter(this.ink);
+/// Boards are tiles with an even gap and nothing drawn across the joins.
+({double gap, double tile}) _tiles(double size) {
+  final inner = size - 2 * _frame;
+  final gap = (inner * 0.016).clamp(3.0, 8.0);
+  return (gap: gap, tile: (inner - 4 * gap) / 3);
+}
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = ink.withValues(alpha: 0.35)
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+/// Where small board [board] sits in a [MetaBoardWidget] drawn [size] wide, for overlays that point at it.
+Rect boardTileRect(double size, int board) {
+  final (:gap, :tile) = _tiles(size);
+  final offset = _frame + gap;
+  return Rect.fromLTWH(offset + (board % 3) * (tile + gap), offset + (board ~/ 3) * (tile + gap), tile, tile);
+}
 
-    final third = size.width / 3;
-    for (int i = 1; i < 3; i++) {
-      canvas.drawLine(Offset(third * i, 0), Offset(third * i, size.height), paint);
-      canvas.drawLine(Offset(0, third * i), Offset(size.width, third * i), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_OuterGridPainter old) => old.ink != ink;
+/// Where cell [cell] of small board [board] sits in a [MetaBoardWidget] drawn [size] wide.
+Rect boardCellRect(double size, int board, int cell) {
+  final tile = boardTileRect(size, board);
+  final third = tile.width / 3;
+  return Rect.fromLTWH(tile.left + (cell % 3) * third, tile.top + (cell ~/ 3) * third, third, third);
 }
 
 extension on GameState {
