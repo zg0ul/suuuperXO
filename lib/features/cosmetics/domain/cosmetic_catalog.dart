@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/progression/domain/achievements.dart';
+import 'package:suuuperxo/features/progression/domain/economy.dart';
 
 // Brighter than the app's teal: next to pink, the darker one turns into the same grey for red-green colour blindness.
 const _exo = Color(0xFF45F0CB);
@@ -17,7 +19,9 @@ const cosmeticCatalog = <CosmeticDefinition>[
   ),
   CosmeticDefinition(id: 'symbol.neon', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.chunky', category: CosmeticCategory.symbolStyle),
-  CosmeticDefinition(id: 'symbol.doodle', category: CosmeticCategory.symbolStyle),
+  // Progression rewards (docs/progression.md). Gating an item that used to be free keeps it for anyone who had it
+  // equipped (`grandfatheredCosmeticsProvider`).
+  CosmeticDefinition(id: CosmeticIds.symbolDoodle, category: CosmeticCategory.symbolStyle, unlock: Level(3)),
   CosmeticDefinition(id: CosmeticIds.symbolPixel, category: CosmeticCategory.symbolStyle, unlock: MatchesCompleted(20)),
   // Each theme owns the whole match screen: board surface and the screen around it. Marks must hit >=3:1 on every
   // layer they sit on (board, either player's legal tint, last-move highlight, won-board fill); the cosmetics tests
@@ -54,6 +58,7 @@ const cosmeticCatalog = <CosmeticDefinition>[
   ),
   BoardThemeDefinition(
     id: 'board.neon_arcade',
+    unlock: Achievement(AchievementIds.rushWinner),
     preview: Color(0xFF0A0A1A),
     you: Color(0xFF00FFFF),
     them: Color(0xFFFF00FF),
@@ -69,6 +74,8 @@ const cosmeticCatalog = <CosmeticDefinition>[
   ),
   BoardThemeDefinition(
     id: 'board.obsidian_gold',
+    rarity: Rarity.epic,
+    unlock: Coins(Economy.priceEpic),
     preview: Color(0xFF0F0E09),
     you: Color(0xFFFFD700),
     them: Color(0xFFE07B39),

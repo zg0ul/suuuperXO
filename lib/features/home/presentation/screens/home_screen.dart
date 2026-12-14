@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/achievements_route.dart';
 import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -10,6 +11,8 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/mode/presentation/widgets/mode_chips.dart';
 import 'package:suuuperxo/features/mode/presentation/widgets/play_actions.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/level_badge.dart';
 import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_link.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/backdrop_blob.dart';
@@ -40,6 +43,14 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      Row(
+                        children: [
+                          LevelBadge(onTap: () => unawaited(context.push<void>(AchievementsRoute.path))),
+                          const Spacer(),
+                          CoinPill(onTap: () => context.go('/locker')),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
                       const FittedBox(
                         fit: BoxFit.scaleDown,
                         child: LogoWidget(size: LogoSize.lg),

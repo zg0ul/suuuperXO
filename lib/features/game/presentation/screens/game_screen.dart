@@ -31,6 +31,7 @@ import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.da
 import 'package:suuuperxo/features/game/presentation/widgets/reset_rush_rules_card.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/reward_summary_view.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -335,6 +336,7 @@ class GameScreen extends HookConsumerWidget {
       left: mascot(Player.playerOne),
       right: mascot(Player.playerTwo),
       bubble: celebrate ? null : l10n.resultRematchBubble,
+      rewards: RewardSummaryView(eventId: controller.rewardEventId),
       // The ad (if the cap allows one) plays before the next game starts, so no Speed clock runs under it.
       onPlayAgain: () async {
         await ref.read(interstitialControllerProvider).maybeShowAtBreak();

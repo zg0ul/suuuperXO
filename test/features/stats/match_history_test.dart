@@ -237,9 +237,11 @@ void main() {
       expect(find.text('No games yet'), findsNothing);
       expect(find.text('50%'), findsOneWidget); // 2 wins of 4
       // games 4, wins 2, losses 1, draws 1
-      expect(find.text('4'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('1'), findsNWidgets(2));
+      // Inside the list: the level badge above it shows a "1" of its own.
+      Finder inList(String text) => find.descendant(of: find.byType(ListView), matching: find.text(text));
+      expect(inList('4'), findsOneWidget);
+      expect(inList('2'), findsOneWidget);
+      expect(inList('1'), findsNWidgets(2));
       expect(find.text('Bot (Hard)'), findsOneWidget);
       expect(find.text('Bot (Easy)'), findsOneWidget);
       expect(find.text('Same Device'), findsNWidgets(2));

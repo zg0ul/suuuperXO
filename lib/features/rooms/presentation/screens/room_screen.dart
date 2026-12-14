@@ -35,6 +35,8 @@ import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
+import 'package:suuuperxo/features/progression/domain/progression_state.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/reward_summary_view.dart';
 import 'package:suuuperxo/features/rooms/application/invite_sharing.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';

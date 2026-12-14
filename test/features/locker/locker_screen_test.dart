@@ -103,7 +103,10 @@ void main() {
     expect(find.text(l10n.lockerUnlockNext), findsOneWidget);
     expect(find.text('Complete 20 matches'), findsOneWidget);
     expect(find.text('13 / 20 matches'), findsOneWidget);
-    expect(find.byType(StickerProgressBar), findsOneWidget);
+    // Doodle is a level reward, with its own bar.
+    expect(find.text('Reach level 3'), findsOneWidget);
+    expect(find.text('Level 1 / 3'), findsOneWidget);
+    expect(find.byType(StickerProgressBar), findsNWidgets(2));
     expect(find.bySemanticsLabel(RegExp('Pixel symbol style, locked')), findsWidgets);
   });
 

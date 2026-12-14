@@ -5,8 +5,13 @@ import 'package:suuuperxo/features/stats/domain/online_results_source.dart';
 
 /// Merges the server's per-player results into local Stats, so matches that ended while the app was closed
 /// still count, dated by the server's completion time. Returns how many were newly added.
-/// Best-effort: any failure leaves local history as it was.
-Future<int> syncOnlineResults(OnlineResultsSource source, MatchHistoryStore store, {int limit = 50}) async {
+/// Best-effort: any failure leaves local history as it was. [onNew] sees each newly added result (for rewards).
+Future<int> syncOnlineResults(
+  OnlineResultsSource source,
+  MatchHistoryStore store, {
+  int limit = 50,
+  void Function(OnlineResult result)? onNew,
+}) async {
   try {
     final known = await store.knownOnlineIds();
     final results = await source.fetchRecent(limit, skip: known.contains);
@@ -25,7 +30,9 @@ Future<int> syncOnlineResults(OnlineResultsSource source, MatchHistoryStore stor
           online: true,
         ),
       );
-      if (isNew) added++;
+      if (!isNew) continue;
+      added++;
+      onNew?.call(r);
     }
     return added;
   } on Object {

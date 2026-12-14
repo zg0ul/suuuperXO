@@ -10,6 +10,8 @@ import 'package:suuuperxo/features/game/domain/match/match_setup.dart';
 import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
+import 'package:suuuperxo/features/progression/domain/progression_state.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
@@ -214,25 +216,55 @@ class GameController extends _$GameController {
   }
 
   Future<void> _recordResult() async {
-    // Stats are the player's record vs the bot; a same-device game has no single "you" to credit, and
-    // practice is not a real match.
-    if (_bot == null || !_countsInStats) return;
-    final outcome = switch (state.result) {
+    // Practice is not a real match: no Stats, no rewards.
+    if (!_countsInStats) return;
+    // Taken now: an undo or a new game may change them while the history is saved.
+    final matchId = _matchId;
+    final bot = _bot;
+    final finalPosition = state;
+    final moves = [..._moveHistory];
+    try {
+      // Stats are the player's record vs the bot; a same-device game has no single "you" to credit.
+      if (bot != null) await _recordHistory(matchId, bot, finalPosition, moves.length);
+    } finally {
+      if (ref.mounted) _reward(matchId, moves, finalPosition, bot);
+    }
+  }
+
+  Future<void> _recordHistory(String matchId, BotDifficulty bot, GameState finalPosition, int moveCount) async {
+    final outcome = switch (finalPosition.result) {
       GameResult.wonByPlayerOne => MatchOutcome.win,
       GameResult.wonByPlayerTwo => MatchOutcome.loss,
       _ => MatchOutcome.draw,
     };
     final summary = MatchSummary(
-      matchId: _matchId,
+      matchId: matchId,
       completedAt: DateTime.now(),
-      variant: state.variant,
+      variant: finalPosition.variant,
       timeControl: _timeControl,
-      bot: _bot,
+      bot: bot,
       outcome: outcome,
-      moveCount: _moveHistory.length,
+      moveCount: moveCount,
     );
     await ref.read(matchHistoryStoreProvider).record(summary);
     if (ref.mounted) ref.invalidate(matchHistoryProvider);
+  }
+
+  /// XP, coins and achievements, once per match id: finishing again after an undo pays nothing more. Never throws.
+  void _reward(String matchId, List<({int boardIdx, int cellIdx})> moves, GameState finalPosition, BotDifficulty? bot) {
+    try {
+      ref
+          .read(progressionProvider.notifier)
+          .recordLocalMatch(
+            matchId: matchId,
+            moves: moves,
+            finalPosition: finalPosition,
+            bot: bot,
+            rules: ref.read(gameRepositoryProvider),
+          );
+    } on Object {
+      // recordLocalMatch logs its own failures; nothing about rewards may reach the match.
+    }
   }
 
   Future<void> _forgetResult() async {
@@ -242,6 +274,9 @@ class GameController extends _$GameController {
 
   /// Changes on every new game (start, restart, play again).
   String get matchId => _matchId;
+
+  /// The key its rewards are paid under (see `rewardReportProvider`).
+  String get rewardEventId => matchEventId(_matchId);
 
   bool get canUndo => _moveHistory.isNotEmpty && !_timedOut;
 

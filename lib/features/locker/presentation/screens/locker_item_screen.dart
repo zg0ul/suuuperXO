@@ -23,6 +23,8 @@ import 'package:suuuperxo/features/locker/presentation/widgets/locker_preview_sc
 import 'package:suuuperxo/features/locker/presentation/widgets/locker_status_tags.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/mini_board.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/unlock_progress_info.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -52,6 +54,15 @@ class LockerItemScreen extends HookConsumerWidget {
       loadout: ref.watch(loadoutProvider),
     );
     final locked = status == LockerStatus.locked;
+
+    final unlock = item.unlock;
+    final price = locked && unlock is Coins && item.availability == Availability.available ? unlock.price : null;
+    final affordable = price != null && ref.watch(coinBalanceProvider) >= price;
+
+    void buy() {
+      // Coins and ownership change in one step; equipping is the player's next tap.
+      if (ref.read(progressionProvider.notifier).buy(item.id) == null) ref.read(hapticsProvider).capture();
+    }
 
     void equip() {
       if (ref.read(loadoutProvider.notifier).equip(item.id, category: item.category)) {
@@ -111,6 +122,17 @@ class LockerItemScreen extends HookConsumerWidget {
                             ),
                             const SizedBox(height: AppSpacing.s12),
                             UnlockProgressInfo(item: item, barHeight: AppSpacing.s16),
+                            if (price != null && !affordable) ...[
+                              const SizedBox(height: AppSpacing.s8),
+                              Text(
+                                l10n.lockerNotEnoughCoins,
+                                style: AppTypography.style(
+                                  AppTypography.bodySmall,
+                                  weight: FontWeight.w500,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -119,6 +141,19 @@ class LockerItemScreen extends HookConsumerWidget {
                 ),
               ),
             ),
+            if (price != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s16),
+                child: Row(
+                  children: [
+                    const CoinPill(),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: StickerButton(label: l10n.lockerBuy(price), onPressed: affordable ? buy : null),
+                    ),
+                  ],
+                ),
+              ),
             if (!locked)
               Padding(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s16),

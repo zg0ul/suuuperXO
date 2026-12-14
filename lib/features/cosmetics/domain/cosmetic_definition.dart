@@ -19,7 +19,8 @@ enum Rarity { common, rare, epic, legendary }
 
 enum Availability { available, comingSoon, retired }
 
-/// How an item is obtained. [Free] and [MatchesCompleted] are satisfiable today; the rest let a locked item explain itself.
+/// How an item is obtained. [Free], [MatchesCompleted], [Level], [Achievement] and [Coins] are satisfiable today; the
+/// rest let a locked item explain itself.
 sealed class UnlockCondition {
   const UnlockCondition();
 }
@@ -34,14 +35,23 @@ class MatchesCompleted extends UnlockCondition {
   const MatchesCompleted(this.count);
 }
 
+/// Reach player level [level] (see `features/progression`).
 class Level extends UnlockCondition {
   final int level;
   const Level(this.level);
 }
 
+/// Unlock the achievement [id] (see `achievementCatalog`).
 class Achievement extends UnlockCondition {
   final String id;
   const Achievement(this.id);
+}
+
+/// Bought in the Locker with coins earned by playing. [price] always equals `coinPrice` of the item's rarity (the
+/// cosmetics test checks it). Coins cannot be bought with money, and an item never changes how the game plays.
+class Coins extends UnlockCondition {
+  final int price;
+  const Coins(this.price);
 }
 
 class RankedMilestone extends UnlockCondition {
@@ -182,6 +192,8 @@ class BoardThemeDefinition extends CosmeticDefinition {
 
   const BoardThemeDefinition({
     required super.id,
+    super.rarity,
+    super.unlock,
     required this.preview,
     required this.you,
     required this.them,

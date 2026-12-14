@@ -35,12 +35,12 @@ Sent on `match_start`, `match_end`, `match_abandon`, `rematch_vote` (`AnalyticsM
 | `invite_shared` | The share sheet for an invite is opened | — |
 | `onboarding_complete` | First-launch onboarding finished | — |
 | `practice_complete` | Coached practice game finished | — |
-| `puzzle_start` | A daily puzzle is opened | `win_in`, `today` 0/1 |
-| `puzzle_solved` | A daily puzzle is solved (once per day's puzzle) | `win_in`, `today` 0/1, `hinted` 0/1 |
+| `puzzle_start` | A daily puzzle is opened (once per visit to a day) | `win_in`, `today` 0/1 |
+| `puzzle_solved` | A daily puzzle is solved for the first time (never again for that day, even after a hinted solve) | `win_in`, `today` 0/1, `hinted` 0/1 |
 | `achievement_unlocked` | An achievement unlocks | `achievement` (id) |
-| `level_up` | The player reaches a new level | `level` |
+| `level_up` | The player reaches a new level (one event per level when a reward crosses several) | `level` |
 | `cosmetic_equipped` | A cosmetic is equipped | `category`, `item` (id) |
-| `cosmetic_unlocked` | A cosmetic becomes owned | `item`, `source` (`level`, `achievement`, `coins`, …) |
+| `cosmetic_unlocked` | A cosmetic becomes owned through progression | `item`, `source` (`level`, `achievement`, `coins`); items unlocked by match count are not logged |
 | `ad_shown` | An interstitial was shown (between matches only) | — |
 
 ## Questions these answer

@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
+import 'package:suuuperxo/features/progression/domain/progression_state.dart';
 import 'package:suuuperxo/features/puzzles/application/puzzle_providers.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_play.dart';
@@ -61,6 +65,18 @@ class PuzzleController extends Notifier<PuzzleView> {
   /// Bumped by every new move and retry, so an answer to an older position is dropped.
   int _turn = 0;
 
+  /// `puzzle_start` is logged once per opening, not again when the screen rebuilds.
+  bool _startLogged = false;
+
+  /// True when [day] is today's puzzle by the phone's clock.
+  bool get _isToday {
+    final now = ref.read(puzzleClockProvider)();
+    return day.year == now.year && day.month == now.month && day.day == now.day;
+  }
+
+  /// The key its rewards are paid under (see `rewardReportProvider`).
+  String get rewardEventId => puzzleEventId(day);
+
   @override
   PuzzleView build() {
     _hintUsed = _hintUsed || ref.read(puzzleProgressProvider.notifier).wasHinted(day);
@@ -70,6 +86,10 @@ class PuzzleController extends Notifier<PuzzleView> {
       return _view(phase: async.hasError ? PuzzlePhase.unavailable : PuzzlePhase.loading);
     }
     _puzzle = puzzle;
+    if (!_startLogged) {
+      _startLogged = true;
+      ref.read(appAnalyticsProvider).puzzleStart(winIn: puzzle.winIn, today: _isToday);
+    }
     return _reset();
   }
 
@@ -101,6 +121,7 @@ class PuzzleController extends Notifier<PuzzleView> {
 
     if (judged.verdict == PuzzleVerdict.solved) {
       state = _view(phase: PuzzlePhase.solved, lastMove: state.lastMove);
+      _onSolved();
       if (!_hintUsed) await ref.read(puzzleProgressProvider.notifier).markSolved(day);
       return;
     }
@@ -116,6 +137,25 @@ class PuzzleController extends Notifier<PuzzleView> {
     }
     _movesLeft--;
     state = _view(phase: PuzzlePhase.yourMove, lastMove: replyMove);
+  }
+
+  /// Logs the first solve of a day and pays its reward (once per day, whatever happens later). Never throws: a
+  /// failure here must not spoil the solved screen.
+  void _onSolved() {
+    try {
+      final puzzle = _puzzle!;
+      final today = _isToday;
+      final progression = ref.read(progressionProvider.notifier);
+      final solvedBefore =
+          ref.read(puzzleProgressProvider).contains(DateTime(day.year, day.month, day.day)) ||
+          progression.puzzleRewarded(day);
+      if (!solvedBefore) {
+        ref.read(appAnalyticsProvider).puzzleSolved(winIn: puzzle.winIn, today: today, hinted: _hintUsed);
+      }
+      progression.recordPuzzle(day: day, today: today, hinted: _hintUsed);
+    } on Object catch (e) {
+      debugPrint('Puzzle rewards failed: $e');
+    }
   }
 
   /// Rings a winning cell. The day then no longer counts toward the streak.
