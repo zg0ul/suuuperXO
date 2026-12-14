@@ -104,11 +104,45 @@ void main() {
 
   testWidgets('back from setup returns to the tab that opened it', (tester) async {
     await mount(tester, '/modes');
-    await tester.tap(find.text('Classic'));
+    await tester.ensureVisible(find.text('Pass & play'));
+    await tester.tap(find.text('Pass & play'));
     await tester.pumpAndSettle();
     expect(find.byType(SetupScreen), findsOneWidget);
     await tester.tap(back);
     await expectSlidesBack(tester, from: SetupScreen, to: ModeScreen);
+  });
+
+  testWidgets('the Arcade starts the mode and clock the player picked', (tester) async {
+    await mount(tester, '/modes');
+    await tester.tap(find.text('Reset Rush'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('15s per turn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('15s per turn'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Pass & play'));
+    await tester.tap(find.text('Pass & play'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupScreen), findsOneWidget);
+    expect(find.text('Reset Rush · 15s'), findsOneWidget);
+  });
+
+  testWidgets('Home and the Arcade share the picked mode', (tester) async {
+    await mount(tester, '/home');
+    await tester.ensureVisible(find.text('Reset Rush'));
+    await tester.tap(find.text('Reset Rush'));
+    await tester.pumpAndSettle();
+    appRouter.go('/modes');
+    await tester.pumpAndSettle();
+    final card = find.ancestor(
+      of: find.text('Reset Rush'),
+      matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true),
+    );
+    expect(card, findsWidgets);
+    await tester.ensureVisible(find.text('Pass & play'));
+    await tester.tap(find.text('Pass & play'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset Rush'), findsOneWidget);
   });
 
   testWidgets('a running match opens the menu on back, and quitting slides back to Home', (tester) async {

@@ -154,6 +154,7 @@ sequenceDiagram
 
 - **Tabs switch with `go`; everything above them uses `push` and `pop`.** Setup, rooms and item pages open over the tabs, so Back slides back.
 - **A match replaces the screen that started it** (`pushReplacement`), so leaving it never returns to a finished setup.
+- **The Play tab is the Arcade** (`/modes`): one card per variant, a clock, then who to play. Home's chips and the Arcade share one pick (`playSelectionProvider` in `app/play_selection.dart`, kept in memory), and both start matches through `PlayActions`.
 - **`go('/home')` is for leaving a whole flow.** Home is always underneath, so it also animates as Back. Invite links are redirected below `/home` for this reason.
 
 ## First launch

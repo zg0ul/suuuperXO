@@ -39,9 +39,6 @@
   "ultimateStrategyTag": "استراتيجية خارقة",
   "playVsBot": "العب ضد الروبوت",
   "practiceYourStrategy": "تدرّب على استراتيجيتك",
-  "classicDescription": "بلا وقت محدد. استراتيجية خالصة.",
-  "speedDescription": "15 ثانية لكل دور. فكّر بسرعة.",
-  "selectMode": "اختر النمط",
   "midnightSakura": "ساكورا منتصف الليل",
   "obsidianGold": "ذهب الأوبسيديان",
   "equipped": "قيد الاستخدام",
@@ -312,5 +309,17 @@
   "resetRushTagline": "اربح لوحة وامسح الباقي.",
   "variantWithClock": "{variant} · {seconds} ث",
   "timeUntimed": "بلا مؤقت",
-  "timePerTurn": "{seconds} ث لكل دور"
+  "timePerTurn": "{seconds} ث لكل دور",
+  "arcadeTitle": "صالة الألعاب",
+  "arcadeSubtitle": "اختر النمط والوقت، ثم العب.",
+  "arcadeMoreSoon": "أنماط جديدة ستصل كفعاليات أسبوعية.",
+  "arcadeClock": "الوقت",
+  "arcadeNew": "جديد",
+  "classicPersonality": "استراتيجي",
+  "resetRushPersonality": "فوضوي",
+  "classicRuleRouting": "حركتك ترسل خصمك إلى لوحة.",
+  "classicRuleWin": "اربح ثلاث لوحات صغيرة في خط.",
+  "resetRushRuleWipe": "الفوز بلوحة يمسح كل اللوحات المفتوحة.",
+  "resetRushRuleFree": "بعد المسح يلعب خصمك في أي مكان.",
+  "resetRushRuleWin": "ثلاث لوحات في خط أو خمس لوحات للفوز."
 }

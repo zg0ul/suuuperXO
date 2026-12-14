@@ -65,9 +65,6 @@
   "ultimateStrategyTag": "ULTIMATE STRATEGY",
   "playVsBot": "Play vs Bot",
   "practiceYourStrategy": "Practice your strategy",
-  "classicDescription": "No time limits. Pure strategy.",
-  "speedDescription": "15 seconds per turn. Think fast.",
-  "selectMode": "Select Mode",
   "midnightSakura": "Midnight Sakura",
   "obsidianGold": "Obsidian Gold",
   "equipped": "Equipped",
@@ -740,5 +737,17 @@
   "@variantWithClock": {"placeholders": {"variant": {"type": "String"}, "seconds": {"type": "int"}}},
   "timeUntimed": "No timer",
   "timePerTurn": "{seconds}s per turn",
-  "@timePerTurn": {"placeholders": {"seconds": {"type": "int"}}}
+  "@timePerTurn": {"placeholders": {"seconds": {"type": "int"}}},
+  "arcadeTitle": "Arcade",
+  "arcadeSubtitle": "Pick a mode and a clock, then play.",
+  "arcadeMoreSoon": "More modes will drop in as weekly Arcade events.",
+  "arcadeClock": "Clock",
+  "arcadeNew": "New",
+  "classicPersonality": "Strategic",
+  "resetRushPersonality": "Chaotic",
+  "classicRuleRouting": "Your move sends your opponent to a board.",
+  "classicRuleWin": "Win three small boards in a line.",
+  "resetRushRuleWipe": "A capture wipes every open board.",
+  "resetRushRuleFree": "After a wipe, your opponent plays anywhere.",
+  "resetRushRuleWin": "Three in a line or five boards wins."
 }
