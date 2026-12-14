@@ -45,3 +45,16 @@
 
 ## Platform plugins (2026-12-14)
 - The first staging build with sound was silent on the owner's iPhone. `audioplayers` builds the iOS audio session only when the platform is iOS, and iOS refuses `mixWithOthers` with the `ambient` category; the catch-all that keeps a match safe then turned sound off for the session, so nothing showed. Widget tests run as Android and use a silent player, so they never built it. Test platform-specific plugin setup under `debugDefaultTargetPlatformOverride` for each platform (`sound_effects_test.dart` does now), and try anything audible on a real phone before calling it done.
+
+## Game variants (2026-12-14)
+- A rule order bug was caught only by thinking it through: judging "no open board left" before the Reset Rush wipe would have ended games whose only other boards were tied. When a move can change the board after it is judged (a wipe, a cascade), write the order down and add a fixture where the two orders disagree.
+- Counting marks stops meaning "moves" once marks can disappear. Keep a move counter in the state and on the wire; derive it from marks only for data written before the counter existed.
+- Test fakes that build a `GameState` by hand skip the parsing that fills derived fields (`moveCount`), so a test passed for the wrong reason until the field was used. When a fake skips a parser, set the fields the parser would.
+- An unknown enum value from storage or the server must parse to "unknown", never to the default. A default of Classic would let an old app play a Reset Rush room by Classic rules.
+- Screenshot tests that jump time with one `tester.pump(long)` freeze animations started by a timer at their first frame (for example flutter_animate's `delay`), so the frame looks broken when the app isn't. Step real frames (`pump(16ms)` in a loop) for mid-animation shots.
+- Wrapping a board tile in an extra widget only while an effect runs rebuilds the board and cuts its own animations. Keep the wrapper there all the time and make it do nothing when idle.
+- Two branches added the same ARB keys (`resetRushRuleWipe`, `resetRushRuleWin`) with different text and placeholders. When parallel work adds copy, prefix new keys by feature or agree on names before starting.
+- Run the Functions formatter with the repo's config (Prettier `--print-width 120 --single-quote`); default Prettier rewraps untouched code.
+- An emulator deadline test must expect the Cloud Tasks queue to finalize first: wait for the outcome instead of racing it.
+- Riverpod: `progress ?? ref.watch(provider)` infers a nullable type for `watch`. Annotate the variable's type.
+- Arabic: the imperative of فاز is فُز, not "افز". Have a native speaker check new verbs.
