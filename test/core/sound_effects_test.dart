@@ -39,6 +39,64 @@ void main() {
     expect(context.android.audioFocus, AndroidAudioFocus.none, reason: "never pauses the player's music");
   });
 
+  test('Android plays effects as game audio on the media volume, beside the player\'s music', () {
+    // respectSilence meant the ringtone stream: ringer volume, silent on vibrate, the speaker even with headphones.
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final android = AudioplayersSoundPlayer.buildAudioContext().android;
+    expect(android.usageType, AndroidUsageType.game);
+    expect(android.contentType, AndroidContentType.sonification);
+    expect(android.audioFocus, AndroidAudioFocus.none, reason: "never pauses the player's music");
+    expect(android.isSpeakerphoneOn, isFalse);
+  });
+
+  test('the real player keeps a few native players per sound, reuses them, and frees them', () async {
+    final channels = _Channels();
+    final sounds = AudioplayersSoundPlayer(load: channels.load);
+    for (var i = 0; i < 20; i++) {
+      sounds.play(SoundEffect.place);
+    }
+    sounds.play(SoundEffect.win);
+    await pumpEventQueue();
+    expect(channels.loaded, {SoundEffect.place: SoundEffect.place.players, SoundEffect.win: 1});
+    expect(channels.replays, 21);
+
+    sounds.release();
+    await pumpEventQueue();
+    expect(channels.disposed, SoundEffect.place.players + 1);
+
+    sounds.play(SoundEffect.place);
+    await pumpEventQueue();
+    expect(channels.loaded[SoundEffect.place], 2 * SoundEffect.place.players, reason: 'sound on again loads afresh');
+    expect(channels.replays, 22);
+  });
+
+  test('a sound that fails frees every player and keeps the rest of the session quiet', () async {
+    final channels = _Channels()..failing = SoundEffect.tick;
+    final sounds = AudioplayersSoundPlayer(load: channels.load);
+    sounds.play(SoundEffect.place);
+    await pumpEventQueue();
+    sounds.play(SoundEffect.tick);
+    await pumpEventQueue();
+    expect(channels.disposed, SoundEffect.place.players);
+    sounds.play(SoundEffect.place);
+    await pumpEventQueue();
+    expect(channels.replays, 1);
+  });
+
+  test('turning Sound effects off frees the players at once', () async {
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs), soundPlayerProvider.overrideWithValue(player)],
+    );
+    addTearDown(container.dispose);
+    // As main.dart does, so the change is seen while no game is open.
+    container.listen(soundsProvider, (_, _) {});
+    expect(player.releases, 0);
+    container.read(appSettingsProvider.notifier).toggleSfx();
+    await container.pump();
+    expect(player.releases, 1);
+  });
+
   Widget app(Widget child) => ProviderScope(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs), soundPlayerProvider.overrideWithValue(player)],
     child: MaterialApp(
@@ -104,4 +162,30 @@ void main() {
     await tester.pumpWidget(app(const SpeedTimer(timer: 5)));
     expect(player.played, isEmpty);
   });
+}
+
+/// Stands in for the native players, counting what the real player asks of them.
+class _Channels {
+  final loaded = <SoundEffect, int>{};
+  int replays = 0;
+  int disposed = 0;
+  SoundEffect? failing;
+
+  Future<SoundChannel> load(SoundEffect effect) async {
+    if (effect == failing) throw StateError('no audio device');
+    loaded.update(effect, (n) => n + 1, ifAbsent: () => 1);
+    return _Channel(this);
+  }
+}
+
+class _Channel implements SoundChannel {
+  _Channel(this._channels);
+
+  final _Channels _channels;
+
+  @override
+  Future<void> replay() async => _channels.replays++;
+
+  @override
+  Future<void> dispose() async => _channels.disposed++;
 }

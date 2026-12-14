@@ -43,6 +43,10 @@ class _RoomMatchView extends HookConsumerWidget {
     final theirTurn = playing && !myTurn;
     final moves = movesPlayed(match.game);
     final showResult = useState(false);
+    // The jingle is for a match that ends while this screen watches it live. An old result reopened by Resume, a link
+    // or an app restart stays quiet; its jingle played when it ended.
+    final watchedItPlay = useRef(false);
+    if (!over && state.fresh) watchedItPlay.value = true;
     final announceMark = markChanged && playing && !hasMarks(match.game, me);
     // A room keeps only the last move, so a friend's free move is explained while it is theirs to make.
     final freeMove = !playing
@@ -170,6 +174,7 @@ class _RoomMatchView extends HookConsumerWidget {
                   room: room,
                   match: match,
                   outcome: outcome,
+                  jingle: watchedItPlay.value,
                   uid: uid,
                   mine: mine,
                   theirs: theirs,
