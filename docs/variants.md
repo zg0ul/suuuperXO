@@ -87,7 +87,17 @@ What we learned:
 
 ### Bot
 
-The MCTS bot plays Reset Rush through the same `Position` rules, so its moves are always legal and it sees wipes coming. Its playouts are random, which undervalues "capture now to wipe the opponent's nearly-won boards". Tune and measure before calling the bot balanced (see roadmap).
+The MCTS bot plays Reset Rush through the same `Position` rules, so its moves are always legal and it sees wipes coming.
+
+Measured 2026-12-14 (bot vs bot, alternating first move, on a heavily loaded desktop):
+
+| Pairing | Classic | Reset Rush |
+|---|---|---|
+| Hard vs Medium | 21–0, 3 draws (24 games) | 23–0, 1 draw (24 games) |
+| Impossible vs Hard | — | 9–3 (12 games) |
+| Medium vs Easy | — | 40–0 (40 games) |
+
+The difficulty ladder holds. A Reset Rush playout is about 2.5× longer (149 vs 59 moves) and ~3× slower, so Easy, Medium and Hard still finish their fixed iteration counts, while Impossible, which is limited by time, searches about a third as much as in Classic. If playtesters find Impossible soft in Reset Rush, the first lever is capture-aware playouts (see [ai-arena.md](ai-arena.md)), not a longer think time.
 
 ## Future variants (not built)
 
