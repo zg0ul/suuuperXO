@@ -62,8 +62,6 @@
   "prototypeVersion": "1.0.0",
   "classic": "Classic",
   "speed": "Speed",
-  "wild": "Wild",
-  "tournament": "Tournament",
   "ultimateStrategyTag": "ULTIMATE STRATEGY",
   "playVsBot": "Play vs Bot",
   "practiceYourStrategy": "Practice your strategy",
@@ -734,5 +732,13 @@
   "puzzlePrevious": "Earlier puzzle",
   "puzzleNext": "Later puzzle",
   "puzzleSolvedTag": "Solved",
-  "soundEffects": "Sound effects"
+  "soundEffects": "Sound effects",
+  "resetRush": "Reset Rush",
+  "classicTagline": "The original. Pure strategy.",
+  "resetRushTagline": "Capture a board, wipe the rest.",
+  "variantWithClock": "{variant} · {seconds}s",
+  "@variantWithClock": {"placeholders": {"variant": {"type": "String"}, "seconds": {"type": "int"}}},
+  "timeUntimed": "No timer",
+  "timePerTurn": "{seconds}s per turn",
+  "@timePerTurn": {"placeholders": {"seconds": {"type": "int"}}}
 }

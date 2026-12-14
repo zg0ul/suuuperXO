@@ -56,7 +56,10 @@ class MatchRecap {
   bool get isDraw => winner == null;
 }
 
-int movesPlayed(GameState g) => g.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length);
+/// Moves played so far. Reset Rush clears marks, so it keeps its own count; Classic's marks are its moves.
+int movesPlayed(GameState g) => g.variant == GameVariant.classic
+    ? g.boards.fold(0, (sum, b) => sum + b.cells.where((c) => c.owner != null).length)
+    : g.moveCount;
 
 /// Whether [player] has played at least once.
 bool hasMarks(GameState g, Player player) => g.boards.any((b) => b.cells.any((c) => c.owner == player));

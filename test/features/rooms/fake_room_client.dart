@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 
@@ -11,6 +12,7 @@ class FakeRoomClient implements RoomClient {
   final joinCommands = <String>[];
   List<String> joinFailures = [];
   int? previewSeconds;
+  GameVariant? previewVariant = GameVariant.classic;
   String? previewCharacter;
 
   /// The mascots sent with create and join, in order.
@@ -42,7 +44,7 @@ class FakeRoomClient implements RoomClient {
   @override
   Future<RoomPreview> previewRoom(String code) async {
     calls.add('preview $code');
-    return (turnSeconds: previewSeconds, hostCharacter: previewCharacter);
+    return (turnSeconds: previewSeconds, hostCharacter: previewCharacter, variant: previewVariant);
   }
 
   @override

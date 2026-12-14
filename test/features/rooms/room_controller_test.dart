@@ -177,11 +177,16 @@ void main() {
         ..emit(7, outcome: win)
         ..emit(8, outcome: win);
       await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(analytics.events, ['match_start classic online', 'match_end classic online win 0 resign']);
+      expect(analytics.events, [
+        'match_start classic untimed online private',
+        'match_end classic untimed online private win 0 resign boards=0-0',
+      ]);
     });
 
     test('reopening a room mid-match does not start the match again', () {
+      // As RoomMatch.fromWire builds it: two marks on the board, two moves played.
       final played = GameState.initial().copyWith(
+        moveCount: 2,
         boards: [
           for (var b = 0; b < 9; b++)
             BoardState.initial().copyWith(

@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -11,7 +12,7 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
 import 'package:suuuperxo/features/rooms/application/invite_sharing.dart';
@@ -36,7 +37,7 @@ void main() {
     WidgetTester tester,
     FakeRoomClient client, {
     String location = '/play-together',
-    GameMode mode = GameMode.classic,
+    TimeControl timeControl = const TimeControl.untimed(),
     List<String>? shared,
     AppAnalytics? analytics,
     bool offline = false,
@@ -53,7 +54,7 @@ void main() {
         GoRoute(path: '/home', builder: (_, _) => const Text('HOME')),
         GoRoute(
           path: '/play-together',
-          builder: (_, _) => PlayTogetherScreen(mode: mode),
+          builder: (_, _) => PlayTogetherScreen(params: PlayTogetherParams(timeControl: timeControl)),
         ),
         GoRoute(
           path: JoinRoomRoute.path,
@@ -190,7 +191,7 @@ void main() {
   group('creating', () {
     testWidgets('Speed on Home preselects a turn timer', (tester) async {
       final client = FakeRoomClient();
-      final router = await mount(tester, client, mode: GameMode.speed);
+      final router = await mount(tester, client, timeControl: TimeControl.speed);
       await tester.tap(find.text('Create Room'));
       await tester.pumpAndSettle();
       expect(client.calls, ['create 15']);
@@ -420,7 +421,7 @@ void main() {
       await tester.tap(find.text('Create Room'));
       await tester.pumpAndSettle();
       expect(hosting.characters, [ola]);
-      expect(analytics.events, ['room_joined', 'room_created classic']);
+      expect(analytics.events, ['room_joined', 'room_created classic untimed']);
     });
   });
 

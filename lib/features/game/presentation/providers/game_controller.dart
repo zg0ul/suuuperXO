@@ -6,6 +6,9 @@ import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/match_setup.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
@@ -21,6 +24,8 @@ const botPlayer = Player.playerTwo;
 class GameController extends _$GameController {
   final List<({int boardIdx, int cellIdx})> _moveHistory = [];
   BotDifficulty? _bot;
+  TimeControl _timeControl = const TimeControl.untimed();
+  DateTime _startedAt = DateTime.now();
   Duration _botPause = _botMinDelay;
   bool _botWaits = false;
   bool _countsInStats = true;
@@ -45,22 +50,34 @@ class GameController extends _$GameController {
   /// [letBotPlay], so the practice game can let the player read the coach first. A game that is not
   /// [countsInStats], like practice, is never recorded.
   void startGame({
-    GameMode mode = GameMode.classic,
+    GameVariant variant = GameVariant.classic,
+    TimeControl timeControl = const TimeControl.untimed(),
     BotDifficulty? bot,
     Duration botPause = _botMinDelay,
     bool botWaits = false,
     bool countsInStats = true,
   }) {
     _bot = bot;
+    _timeControl = timeControl;
     _botPause = botPause;
     _botWaits = botWaits;
     _countsInStats = countsInStats;
     _matchId = _newMatchId();
     _moveHistory.clear();
     _timedOut = false;
-    state = GameState.initial().copyWith(mode: mode);
+    _startedAt = DateTime.now();
+    state = GameState.initial(variant: variant);
     _logStart();
   }
+
+  /// The choices this match was started with.
+  MatchSetup get setup => MatchSetup(
+    variant: state.variant,
+    timeControl: _timeControl,
+    opponent: _bot == null ? OpponentKind.sameDevice : OpponentKind.bot,
+    matchType: _countsInStats ? MatchType.casual : MatchType.practice,
+    bot: _bot,
+  );
 
   bool get vsBot => _bot != null;
 
@@ -126,36 +143,53 @@ class GameController extends _$GameController {
     if (state.result != GameResult.inProgress) unawaited(_forgetResult());
     _moveHistory.removeRange(_moveHistory.length - steps, _moveHistory.length);
     final repo = ref.read(gameRepositoryProvider);
-    var g = GameState.initial().copyWith(mode: state.mode);
+    var g = GameState.initial(variant: state.variant);
     for (final m in _moveHistory) {
       g = repo.makeMove(g, m.boardIdx, m.cellIdx);
     }
     state = g;
   }
 
+  /// A new game with the same setup: Play again after a result, or Restart from the menu (which abandons a
+  /// game in progress).
   void resetGame() {
+    abandon();
     _matchId = _newMatchId();
     _moveHistory.clear();
     _timedOut = false;
-    state = GameState.initial().copyWith(mode: state.mode);
-    _logStart();
+    _startedAt = DateTime.now();
+    state = GameState.initial(variant: state.variant);
+    _logStart(rematch: true);
   }
 
-  String get _analyticsMode => _countsInStats ? state.mode.name : analyticsPracticeMode;
-  AnalyticsOpponent get _opponent => _bot == null ? AnalyticsOpponent.sameDevice : AnalyticsOpponent.bot;
+  /// Records that the player left this game unfinished (Quit or Restart). Does nothing for a finished game or
+  /// one with no moves yet.
+  void abandon() {
+    if (state.result != GameResult.inProgress || _moveHistory.isEmpty || _endLogged == _matchId) return;
+    _endLogged = _matchId;
+    ref.read(appAnalyticsProvider).matchAbandon(_analyticsMatch, moves: state.moveCount);
+  }
 
-  void _logStart() =>
-      ref.read(appAnalyticsProvider).matchStart(mode: _analyticsMode, opponent: _opponent, difficulty: _bot?.name);
+  AnalyticsMatch get _analyticsMatch => AnalyticsMatch(
+    variant: state.variant.wire,
+    timeControl: _timeControl.wire,
+    opponent: _bot == null ? AnalyticsOpponent.sameDevice : AnalyticsOpponent.bot,
+    matchType: setup.matchType.name,
+    difficulty: _bot?.name,
+  );
+
+  void _logStart({bool rematch = false}) =>
+      ref.read(appAnalyticsProvider).matchStart(_analyticsMatch, rematch: rematch);
 
   void _logEnd() {
     if (_endLogged == _matchId) return;
     _endLogged = _matchId;
     final result = state.result;
+    int boards(BoardStatus status) => state.boards.where((b) => b.status == status).length;
     ref
         .read(appAnalyticsProvider)
         .matchEnd(
-          mode: _analyticsMode,
-          opponent: _opponent,
+          _analyticsMatch,
           outcome: switch (result) {
             GameResult.tied => AnalyticsOutcome.draw,
             _ when _bot == null => result == GameResult.wonByPlayerOne ? AnalyticsOutcome.xWon : AnalyticsOutcome.oWon,
@@ -165,7 +199,17 @@ class GameController extends _$GameController {
           moves: _moveHistory.length,
           reason: _timedOut
               ? AnalyticsEndReason.timeout
-              : (result == GameResult.tied ? AnalyticsEndReason.draw : AnalyticsEndReason.boardWin),
+              : switch (state.reason) {
+                  ResultReason.majority => AnalyticsEndReason.majority,
+                  ResultReason.mostBoards => AnalyticsEndReason.mostBoards,
+                  _ when result == GameResult.tied => AnalyticsEndReason.draw,
+                  _ => AnalyticsEndReason.boardWin,
+                },
+          durationSeconds: DateTime.now().difference(_startedAt).inSeconds,
+          resets: state.variant == GameVariant.resetRush ? state.resets : null,
+          // From player one's side: the person against the bot, or X on a shared phone.
+          boardsWon: boards(BoardStatus.wonByPlayerOne),
+          boardsLost: boards(BoardStatus.wonByPlayerTwo),
         );
   }
 
@@ -181,7 +225,8 @@ class GameController extends _$GameController {
     final summary = MatchSummary(
       matchId: _matchId,
       completedAt: DateTime.now(),
-      mode: state.mode,
+      variant: state.variant,
+      timeControl: _timeControl,
       bot: _bot,
       outcome: outcome,
       moveCount: _moveHistory.length,

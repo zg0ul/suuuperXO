@@ -11,7 +11,7 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_link.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/backdrop_blob.dart';
@@ -31,7 +31,7 @@ class HomeScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final mode = useState<GameMode>(GameMode.classic);
+    final timeControl = useState(const TimeControl.untimed());
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,
@@ -71,15 +71,23 @@ class HomeScreen extends HookConsumerWidget {
                         spacing: AppSpacing.s8,
                         runSpacing: AppSpacing.s8,
                         children: [
-                          for (final m in [(GameMode.classic, l10n.classic), (GameMode.speed, l10n.speed)])
-                            TabChip(label: m.$2, selected: mode.value == m.$1, onTap: () => mode.value = m.$1),
+                          for (final m in [
+                            (const TimeControl.untimed(), l10n.classic),
+                            (TimeControl.speed, l10n.speed),
+                          ])
+                            TabChip(
+                              label: m.$2,
+                              selected: timeControl.value == m.$1,
+                              onTap: () => timeControl.value = m.$1,
+                            ),
                         ],
                       ),
                       const SizedBox(height: AppSpacing.s20),
                       StickerButton(
                         label: l10n.playVsBot,
-                        onPressed: () =>
-                            unawaited(context.push<void>('/setup', extra: SetupParams(mode: mode.value, vsBot: true))),
+                        onPressed: () => unawaited(
+                          context.push<void>('/setup', extra: SetupParams(timeControl: timeControl.value, vsBot: true)),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.s8),
                       Row(
@@ -89,7 +97,12 @@ class HomeScreen extends HookConsumerWidget {
                               icon: Icons.group_rounded,
                               label: l10n.withAFriend,
                               color: AppTheme.pink,
-                              onTap: () => unawaited(context.push<void>('/play-together', extra: mode.value)),
+                              onTap: () => unawaited(
+                                context.push<void>(
+                                  '/play-together',
+                                  extra: PlayTogetherParams(timeControl: timeControl.value),
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: AppSpacing.s14),
@@ -98,8 +111,9 @@ class HomeScreen extends HookConsumerWidget {
                               icon: Icons.phone_android_rounded,
                               label: l10n.passAndPlay,
                               color: AppTheme.periwinkle,
-                              onTap: () =>
-                                  unawaited(context.push<void>('/setup', extra: SetupParams(mode: mode.value))),
+                              onTap: () => unawaited(
+                                context.push<void>('/setup', extra: SetupParams(timeControl: timeControl.value)),
+                              ),
                             ),
                           ),
                         ],

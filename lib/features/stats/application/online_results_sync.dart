@@ -1,4 +1,4 @@
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/domain/online_results_source.dart';
@@ -17,7 +17,8 @@ Future<int> syncOnlineResults(OnlineResultsSource source, MatchHistoryStore stor
         MatchSummary(
           matchId: r.matchId,
           completedAt: r.completedAt,
-          mode: r.turnSeconds == null ? GameMode.classic : GameMode.speed,
+          variant: r.variant,
+          timeControl: TimeControl.fromTurnSeconds(r.turnSeconds),
           bot: null,
           outcome: r.outcome,
           moveCount: r.moveCount,

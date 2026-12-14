@@ -203,7 +203,7 @@ void main() {
     expect(find.text(l10n.coachHint), findsNothing, reason: 'the panel takes the place of the buttons');
     await tester.pump();
     expect(analytics.events.where((e) => e == 'practice_complete'), hasLength(1));
-    expect(analytics.events.first, 'match_start practice bot easy');
+    expect(analytics.events.first, 'match_start classic untimed bot practice easy');
 
     // Keep practicing: the coach goes quiet and Ola answers by herself.
     await tester.tap(find.text(l10n.coachKeepPracticing));

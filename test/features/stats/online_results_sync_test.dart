@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/rooms/data/firebase_results_source.dart';
 import 'package:suuuperxo/features/stats/application/online_results_sync.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
@@ -37,7 +37,7 @@ void main() {
     final list = await store.load();
     expect(list.map((m) => m.matchId), ['new', 'old']);
     expect(list.first.completedAt, newer);
-    expect(list.first.mode, GameMode.speed);
+    expect(list.first.timeControl, TimeControl.speed);
     expect(list.first.outcome, MatchOutcome.win);
     expect(list.last.outcome, MatchOutcome.loss);
     expect(list.every((m) => m.online && m.bot == null), isTrue);
@@ -48,7 +48,6 @@ void main() {
     final inApp = MatchSummary(
       matchId: 'a',
       completedAt: DateTime(2026, 12, 6),
-      mode: GameMode.classic,
       bot: null,
       outcome: MatchOutcome.win,
       moveCount: 30,
@@ -87,7 +86,6 @@ void main() {
     MatchSummary at(String id, int day) => MatchSummary(
       matchId: id,
       completedAt: DateTime(2026, 12, day),
-      mode: GameMode.classic,
       bot: null,
       outcome: MatchOutcome.win,
       moveCount: 1,

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
@@ -19,15 +20,16 @@ const _lines = [
 // Cell/board values: 0 empty or active, 1 player one, 2 player two, 3 tied board.
 const _tied = 3;
 
-/// Compact mutable position for fast search. Mirrors [GameRepository]'s rules;
-/// `bot_engine_test.dart` checks the two never disagree on legal moves.
+/// Compact mutable position for fast search. Mirrors [GameRepository]'s rules for every variant;
+/// `bot_engine_test.dart` checks the two never disagree on legal moves or results.
 class Position {
-  Position._(this.cells, this.boards, this.next, this.toMove, this.result);
+  Position._(this.cells, this.boards, this.next, this.toMove, this.result, {this.rush});
 
   /// The empty board, player one to move.
-  factory Position.empty() => Position._(Int8List(81), Int8List(9), -1, 1, 0);
+  factory Position.empty({GameVariant variant = GameVariant.classic, ResetRushRules rules = ResetRushRules.standard}) =>
+      Position._(Int8List(81), Int8List(9), -1, 1, 0, rush: variant == GameVariant.resetRush ? rules : null);
 
-  factory Position.fromState(GameState state) {
+  factory Position.fromState(GameState state, {ResetRushRules rules = ResetRushRules.standard}) {
     final cells = Int8List(81);
     final boards = Int8List(9);
     for (var b = 0; b < 9; b++) {
@@ -59,6 +61,7 @@ class Position {
       next != null && boards[next] == 0 ? next : -1,
       state.currentPlayer == Player.playerOne ? 1 : 2,
       state.status == GameStatus.playing ? result : _tied,
+      rush: state.variant == GameVariant.resetRush ? rules : null,
     );
   }
 
@@ -68,10 +71,13 @@ class Position {
   int toMove; // 1 or 2
   int result; // 0 in progress, 1/2 winner, 3 tied
 
+  /// Reset Rush settings; null for Classic.
+  final ResetRushRules? rush;
+
   /// The same position as a [GameState], for showing it. Inverse of [Position.fromState].
   GameState toState() {
     Player? owner(int v) => v == 1 ? Player.playerOne : (v == 2 ? Player.playerTwo : null);
-    return GameState.initial().copyWith(
+    return GameState.initial(variant: rush == null ? GameVariant.classic : GameVariant.resetRush).copyWith(
       boards: [
         for (var b = 0; b < 9; b++)
           BoardState(
@@ -95,7 +101,7 @@ class Position {
     );
   }
 
-  Position copy() => Position._(Int8List.fromList(cells), Int8List.fromList(boards), next, toMove, result);
+  Position copy() => Position._(Int8List.fromList(cells), Int8List.fromList(boards), next, toMove, result, rush: rush);
 
   /// Legal moves encoded as `board * 9 + cell`.
   List<int> moves() {
@@ -114,11 +120,27 @@ class Position {
     final b = move ~/ 9;
     final c = move % 9;
     cells[move] = toMove;
-    boards[b] = _boardStatus(b);
-    next = boards[c] == 0 ? c : -1;
+    final status = _boardStatus(b);
+    boards[b] = status;
     result = _gameResult();
+    final rules = rush;
+    // Reset Rush: a capture that does not win clears every board nobody owns, tied ones too.
+    final resets = rules != null && (status == 1 || status == 2) && (result == 0 || !_decidedOnBoards);
+    if (resets) {
+      for (var o = 0; o < 9; o++) {
+        if (boards[o] == 0 || boards[o] == _tied) {
+          boards[o] = 0;
+          cells.fillRange(o * 9, o * 9 + 9, 0);
+        }
+      }
+      result = _gameResult();
+    }
+    next = resets && rules.routing == ResetRouting.free ? -1 : (boards[c] == 0 ? c : -1);
     toMove = 3 - toMove;
   }
+
+  /// Set by [_gameResult]: the result came from a line or a majority, not from running out of open boards.
+  bool _decidedOnBoards = false;
 
   int _boardStatus(int b) {
     final base = b * 9;
@@ -133,11 +155,29 @@ class Position {
   }
 
   int _gameResult() {
+    _decidedOnBoards = true;
     for (final [x, y, z] in _lines) {
       final owner = boards[x];
       if ((owner == 1 || owner == 2) && owner == boards[y] && owner == boards[z]) return owner;
     }
-    return boards.contains(0) ? 0 : _tied;
+    var one = 0;
+    var two = 0;
+    var open = false;
+    for (final status in boards) {
+      if (status == 1) one++;
+      if (status == 2) two++;
+      if (status == 0) open = true;
+    }
+    final majority = rush?.majority;
+    if (majority != null) {
+      if (one >= majority) return 1;
+      if (two >= majority) return 2;
+    }
+    _decidedOnBoards = false;
+    if (open) return 0;
+    // No open board: Classic is a draw; Reset Rush goes to the player with more boards.
+    if (rush != null && one != two) return one > two ? 1 : 2;
+    return _tied;
   }
 }
 

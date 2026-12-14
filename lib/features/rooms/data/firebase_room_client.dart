@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/core/telemetry/firebase_bootstrap.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/firebase_options.dart';
@@ -237,12 +238,14 @@ class FirebaseRoomClient implements RoomClient {
   Future<RoomPreview> previewRoom(String code) async {
     final result = await _call('previewRoom', {'code': code});
     final hostCharacter = characterFromWire(result['hostCharacter']);
-    if (result['mode'] == 'classic') return (turnSeconds: null, hostCharacter: hostCharacter);
+    // Absent before variants existed, which means Classic; an unknown id stays null so the invitation asks to update.
+    final variant = GameVariant.fromWire(result['variant']);
+    if (result['mode'] == 'classic') return (turnSeconds: null, hostCharacter: hostCharacter, variant: variant);
     final turnSeconds = result['turnSeconds'];
     if (result['mode'] != 'speed' || turnSeconds is! int) {
       throw const FormatException('Invalid room preview response');
     }
-    return (turnSeconds: turnSeconds, hostCharacter: hostCharacter);
+    return (turnSeconds: turnSeconds, hostCharacter: hostCharacter, variant: variant);
   }
 
   @override

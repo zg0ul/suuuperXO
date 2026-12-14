@@ -6,7 +6,7 @@ import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
@@ -20,14 +20,14 @@ class ModeScreen extends StatelessWidget {
     final l10n = context.l10n;
     final modes = [
       (
-        mode: GameMode.classic,
+        timeControl: const TimeControl.untimed(),
         label: l10n.classic,
         icon: Icons.grid_view_rounded,
         desc: l10n.classicDescription,
         color: AppTheme.teal,
       ),
       (
-        mode: GameMode.speed,
+        timeControl: TimeControl.speed,
         label: l10n.speed,
         icon: Icons.bolt_rounded,
         desc: l10n.speedDescription,
@@ -52,7 +52,7 @@ class ModeScreen extends StatelessWidget {
                 description: m.desc,
                 icon: m.icon,
                 color: m.color,
-                onTap: () => unawaited(context.push<void>('/setup', extra: SetupParams(mode: m.mode))),
+                onTap: () => unawaited(context.push<void>('/setup', extra: SetupParams(timeControl: m.timeControl))),
               ),
               const SizedBox(height: AppSpacing.s12),
             ],

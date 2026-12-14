@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
@@ -11,7 +12,16 @@ GameRepository gameRepository(Ref ref) {
   return GameRepository();
 }
 
+/// The rules of every [GameVariant]. Pure: the same state and move always give the same result.
+///
+/// Mirrored by `functions/src/game_rules.ts` (the server decides online games) and by `Position` in the bot engine.
+/// `test/fixtures/game_rules.json` holds the cases all of them must agree on.
 class GameRepository {
+  GameRepository({this.resetRush = ResetRushRules.standard});
+
+  /// Reset Rush settings; the default is what players get. Tests and playtests may try others.
+  final ResetRushRules resetRush;
+
   static const List<List<int>> _winningPatterns = [
     [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
     [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
@@ -118,132 +128,76 @@ class GameRepository {
     return allCellsFilled ? BoardStatus.tied : BoardStatus.active;
   }
 
-  /// Determines the current result of the game by checking the meta-board.
+  /// The result of [state] judged from its boards, and how it was decided. Does not look at timeouts.
   ///
-  /// Checks all possible winning patterns (3 rows, 3 columns, 2 diagonals)
-  /// on the meta-board to determine if either player has won three boards in a row.
-  ///
-  /// A game is considered tied when all 9 boards are in a finished state
-  /// (wonByPlayerOne, wonByPlayerTwo, or tied) and no player has three in a row.
-  ///
-  /// Returns:
-  /// - [GameResult.wonByPlayerOne] if Player One has won three boards in a row
-  /// - [GameResult.wonByPlayerTwo] if Player Two has won three boards in a row
-  /// - [GameResult.tied] if all boards are finished with no three-in-a-row
-  /// - [GameResult.inProgress] if the game is still being played
-  ///
-  /// Note: This method checks the meta-board status, not individual cells.
-  /// A board must be fully won (via [checkBoardWinner]) to count toward
-  /// a meta-board win.
-  GameResult checkGameWinner(GameState state) {
-    // Check all 8 possible winning patterns on the meta-board
-    for (final pattern in _winningPatterns) {
-      final [a, b, c] = pattern;
-      final (statusA, statusB, statusC) = (state.boards[a].status, state.boards[b].status, state.boards[c].status);
-
-      // Check if all three boards have matching status AND it's a win status
-      if (statusA == statusB && statusB == statusC) {
-        if (statusA == BoardStatus.wonByPlayerOne) {
-          return GameResult.wonByPlayerOne;
-        }
-        if (statusA == BoardStatus.wonByPlayerTwo) {
-          return GameResult.wonByPlayerTwo;
-        }
-        // If all three are tied or active, continue checking other patterns
+  /// Three won boards in a line win in every variant. When no board is left to play, Classic is a draw and Reset
+  /// Rush goes to the player with more captured boards. Reset Rush also ends when one player holds
+  /// [ResetRushRules.majority] boards.
+  (GameResult, ResultReason?) judge(GameState state) {
+    for (final [a, b, c] in _winningPatterns) {
+      final status = state.boards[a].status;
+      if (status == state.boards[b].status && status == state.boards[c].status) {
+        if (status == BoardStatus.wonByPlayerOne) return (GameResult.wonByPlayerOne, ResultReason.line);
+        if (status == BoardStatus.wonByPlayerTwo) return (GameResult.wonByPlayerTwo, ResultReason.line);
       }
     }
-
-    // No three-in-a-row found - check if game is tied or still active
-    final allBoardsFinished = state.boards.every((board) => board.status != BoardStatus.active);
-
-    return allBoardsFinished ? GameResult.tied : GameResult.inProgress;
+    final one = state.boards.where((b) => b.status == BoardStatus.wonByPlayerOne).length;
+    final two = state.boards.where((b) => b.status == BoardStatus.wonByPlayerTwo).length;
+    final rush = state.variant == GameVariant.resetRush;
+    final majority = resetRush.majority;
+    if (rush && majority != null) {
+      if (one >= majority) return (GameResult.wonByPlayerOne, ResultReason.majority);
+      if (two >= majority) return (GameResult.wonByPlayerTwo, ResultReason.majority);
+    }
+    if (state.boards.any((board) => board.status == BoardStatus.active)) return (GameResult.inProgress, null);
+    if (rush && one != two) {
+      return (one > two ? GameResult.wonByPlayerOne : GameResult.wonByPlayerTwo, ResultReason.mostBoards);
+    }
+    return (GameResult.tied, ResultReason.boardsFull);
   }
 
-  /// Applies a move and returns a new game state.
+  /// The game's result from its boards: three won boards in a line, or every board finished. See [judge].
+  GameResult checkGameWinner(GameState state) => judge(state).$1;
+
+  /// Applies a legal move and returns the new state; [state] is not changed. Check [isValidMove] first: this
+  /// applies the move unconditionally.
   ///
-  /// This is a PURE function - it does not modify the input [state].
-  /// Instead, it creates and returns a completely new [GameState] object
-  /// with the move applied. The original state remains unchanged.
-  ///
-  /// **Prerequisites:**
-  /// - The move MUST be validated using [isValidMove] before calling this method
-  /// - This method assumes the move is legal and will apply it unconditionally
-  ///
-  /// **Operations Performed:**
-  /// 1. **Mark Cell**: Sets the target cell's owner to the current player
-  /// 2. **Check Board Status**: Determines if the board is won, tied, or active
-  /// 3. **Calculate Next Board**: Determines where opponent must play next
-  /// 4. **Check Game Status**: Determines if the game is won, tied, or continues
-  /// 5. **Switch Player**: Changes to the next player
-  /// 6. **Update Timestamp**: Records the move time
-  ///
-  /// **The "Next Board" Rule:**
-  /// The cell you play in determines which board your opponent plays on next:
-  /// - Play in cell 4 → opponent must play on board 4
-  /// - Play in cell 7 → opponent must play on board 7
-  /// - If that board is completed → opponent can choose any active board (null)
-  ///
-  /// Example:
-  /// ```dart
-  /// final oldState = GameState.initial();
-  /// final newState = repo.makeMove(oldState, boardIndex: 0, cellIndex: 4);
-  ///
-  /// // oldState is unchanged
-  /// // newState has the move applied
-  /// ```
-  ///
-  /// Parameters:
-  /// - [state]: Current game state (will NOT be modified)
-  /// - [boardIndex]: Board to play on (0-8)
-  /// - [cellIndex]: Cell within that board (0-8)
-  ///
-  /// Returns: New [GameState] with the move applied
+  /// The mark goes in, its small board may be won or tied, and the cell sends the other player to the matching
+  /// board (anywhere if that board is finished). In Reset Rush, winning a small board also clears every board that
+  /// nobody owns, tied ones included, and the other player may then play anywhere ([ResetRushRules.routing]).
   GameState makeMove(GameState state, int boardIndex, int cellIndex) {
-    // Create a mutable working copy of the boards list
-    final updatedBoards = List<BoardState>.from(state.boards);
+    final boards = List<BoardState>.from(state.boards);
+    final played = boards[boardIndex];
+    final cells = List<CellState>.from(played.cells);
+    cells[cellIndex] = CellState(owner: state.currentPlayer);
+    final status = checkBoardWinner(played.copyWith(cells: cells));
+    boards[boardIndex] = BoardState(cells: cells, status: status);
 
-    // Get the board that's being played on
-    final targetBoard = updatedBoards[boardIndex];
+    var (result, reason) = judge(state.copyWith(boards: boards));
+    final captured = status == BoardStatus.wonByPlayerOne || status == BoardStatus.wonByPlayerTwo;
+    // A capture that wins (a line or a majority) keeps the final position on screen and clears nothing. One that
+    // only left no open board reopens the tied ones, so the game goes on.
+    final resets =
+        state.variant == GameVariant.resetRush &&
+        captured &&
+        (result == GameResult.inProgress || reason == ResultReason.mostBoards || reason == ResultReason.boardsFull);
+    if (resets) {
+      for (var i = 0; i < boards.length; i++) {
+        final other = boards[i].status;
+        if (other == BoardStatus.active || other == BoardStatus.tied) boards[i] = BoardState.initial();
+      }
+      (result, reason) = judge(state.copyWith(boards: boards));
+    }
 
-    // Create a mutable copy of that board's cells
-    final updatedCells = List<CellState>.from(targetBoard.cells);
-
-    // Mark the played cell with current player's symbol
-    updatedCells[cellIndex] = updatedCells[cellIndex].copyWith(owner: state.currentPlayer);
-
-    // Create new BoardState with updated cells
-    final updatedBoard = targetBoard.copyWith(cells: updatedCells);
-
-    // Check if this board is now won, tied, or still active
-    final newBoardStatus = checkBoardWinner(updatedBoard);
-
-    // Update the board's status and put it back in the boards list
-    updatedBoards[boardIndex] = updatedBoard.copyWith(status: newBoardStatus);
-
-    // Determine where opponent must play next
-    // Rule: The cell index determines the next board index
-    final potentialNextBoard = cellIndex; // Cell 0→Board 0, Cell 4→Board 4, etc.
-
-    // Check if that board is actually playable
-    // If opponent is sent to a won/tied board, they can choose any active board
-    final targetBoardStatus = updatedBoards[potentialNextBoard].status;
-    final nextBoardIndex = targetBoardStatus == BoardStatus.active
-        ? potentialNextBoard // Opponent must play on this specific board
-        : null; // Opponent can choose any active board
-
-    // Check if the game is now won or tied
-    final intermediateState = state.copyWith(boards: updatedBoards);
-    final gameResult = checkGameWinner(intermediateState);
-
-    // Toggle to next player
-    final nextPlayer = state.currentPlayer == Player.playerOne ? Player.playerTwo : Player.playerOne;
-
-    // Return completely new GameState with all changes
+    final sendsTo = boards[cellIndex].status == BoardStatus.active ? cellIndex : null;
     return state.copyWith(
-      boards: updatedBoards,
-      currentPlayer: nextPlayer,
-      nextBoardIndex: nextBoardIndex,
-      result: gameResult,
+      boards: boards,
+      currentPlayer: state.currentPlayer == Player.playerOne ? Player.playerTwo : Player.playerOne,
+      nextBoardIndex: resets && resetRush.routing == ResetRouting.free ? null : sendsTo,
+      result: result,
+      reason: reason,
+      moveCount: state.moveCount + 1,
+      resets: state.resets + (resets ? 1 : 0),
       lastMoveAt: DateTime.now(),
     );
   }

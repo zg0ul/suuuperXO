@@ -14,8 +14,11 @@ _GameState _$GameStateFromJson(Map<String, dynamic> json) => _GameState(
   result: $enumDecode(_$GameResultEnumMap, json['result']),
   createdAt: DateTime.parse(json['createdAt'] as String),
   lastMoveAt: json['lastMoveAt'] == null ? null : DateTime.parse(json['lastMoveAt'] as String),
-  mode: $enumDecode(_$GameModeEnumMap, json['mode']),
+  variant: $enumDecodeNullable(_$GameVariantEnumMap, json['variant']) ?? GameVariant.classic,
   isOnline: json['isOnline'] as bool? ?? false,
+  moveCount: (json['moveCount'] as num?)?.toInt() ?? 0,
+  resets: (json['resets'] as num?)?.toInt() ?? 0,
+  reason: $enumDecodeNullable(_$ResultReasonEnumMap, json['reason']),
 );
 
 Map<String, dynamic> _$GameStateToJson(_GameState instance) => <String, dynamic>{
@@ -26,8 +29,11 @@ Map<String, dynamic> _$GameStateToJson(_GameState instance) => <String, dynamic>
   'result': _$GameResultEnumMap[instance.result]!,
   'createdAt': instance.createdAt.toIso8601String(),
   'lastMoveAt': instance.lastMoveAt?.toIso8601String(),
-  'mode': _$GameModeEnumMap[instance.mode]!,
+  'variant': _$GameVariantEnumMap[instance.variant]!,
   'isOnline': instance.isOnline,
+  'moveCount': instance.moveCount,
+  'resets': instance.resets,
+  'reason': _$ResultReasonEnumMap[instance.reason],
 };
 
 const _$PlayerEnumMap = {Player.playerOne: 'playerOne', Player.playerTwo: 'playerTwo'};
@@ -45,9 +51,11 @@ const _$GameResultEnumMap = {
   GameResult.tied: 'tied',
 };
 
-const _$GameModeEnumMap = {
-  GameMode.classic: 'classic',
-  GameMode.wild: 'wild',
-  GameMode.speed: 'speed',
-  GameMode.tournament: 'tournament',
+const _$GameVariantEnumMap = {GameVariant.classic: 'classic', GameVariant.resetRush: 'resetRush'};
+
+const _$ResultReasonEnumMap = {
+  ResultReason.line: 'line',
+  ResultReason.majority: 'majority',
+  ResultReason.mostBoards: 'mostBoards',
+  ResultReason.boardsFull: 'boardsFull',
 };

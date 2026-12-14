@@ -17,10 +17,21 @@ class MatchHistoryStore {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(key);
     if (raw == null) return [];
+    final List<Object?> entries;
     try {
-      return [for (final e in jsonDecode(raw) as List) MatchSummary.fromJson((e as Map).cast<String, Object?>())];
+      entries = jsonDecode(raw) as List<Object?>;
     } on Object {
       return []; // ponytail: a corrupt list is dropped rather than crashing Stats
+    }
+    // One entry this build cannot read (a newer app's variant, say) is skipped, not the whole history.
+    return [for (final e in entries) ?_read(e)];
+  }
+
+  static MatchSummary? _read(Object? entry) {
+    try {
+      return MatchSummary.fromJson((entry! as Map).cast<String, Object?>());
+    } on Object {
+      return null;
     }
   }
 

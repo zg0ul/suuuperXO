@@ -9,6 +9,17 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
+# Arcade, progression and retention update (2026-12-14, `feat/arcade`, local only)
+
+Owner brief: Reset Rush + an extensible rules system, Arcade mode selector, XP/levels/coins/achievements, cosmetics, post-match rewards, analytics, retention and AI Arena plans. Owner chose: commit each pending branch locally and combine them into `feat/arcade`; no push, merge to dev, deploy or store build without asking.
+
+- [x] Phase 0: committed `feat/analytics` (21a1525), `feat/sound` (5f13c13), `feat/puzzles` (a458f48), `feat/result-details` (13240b8); merged into `feat/arcade`. Reviewed each; fixes: puzzles 97643bb (hint persisted, UTC day count, SplitMix64 generator v2, "tomorrow" copy), sound 973a011 (Android player leak, Android audio usage, old jingle replay).
+- [x] Phase 1 foundation: `GameVariant`/`TimeControl`/`OpponentKind`/`MatchType`; Reset Rush rules in Dart, TS and the bot `Position`; termination rule from simulation ([docs/variants.md](../docs/variants.md)); match history and online results carry variant + clock (legacy `mode` still written and read); analytics carries all four axes plus duration, resets, boards won/lost, abandon, rematch votes. Tests: 16 new shared fixtures (TS 36/36, Dart parity 30/30), 400 random Reset Rush games (legal, terminate, invariants), bot parity on random games of both variants, history compatibility. `tool/check.sh` (SKIP_FUNCTIONS=1) passed after one fixture fix.
+- [ ] Online Reset Rush (server + rooms, old-client gate) — agent worktree
+- [ ] Reset Rush game feel + VariantPreview — agent worktree
+- [ ] Progression (XP, coins, achievements, ledger, coin cosmetics, rewards UI) — agent worktree
+- [ ] Arcade mode selector; bot strength in Reset Rush; post-match integration; docs; screenshots; final report
+
 # While the stores review: next work (2026-12-14)
 
 Owner: keep improving while production review runs. Chosen: housekeeping, analytics, sound, Stats gaps, puzzles. Remove-ads purchase postponed. Multiplayer verified by the owner on phones; invite links open the installed app.

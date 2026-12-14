@@ -238,7 +238,7 @@ void main() {
         await _shoot(t, '$dir/win', d.ratio);
       });
       testWidgets('$dir setup bot', (t) async {
-        await _pump(t, d, const SetupScreen(params: SetupParams(mode: GameMode.classic, vsBot: true)));
+        await _pump(t, d, const SetupScreen(params: SetupParams(vsBot: true)));
         await _shoot(t, '$dir/setup_bot', d.ratio);
       });
       testWidgets('$dir stats', (t) async {

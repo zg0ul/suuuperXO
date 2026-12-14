@@ -36,8 +36,6 @@
   "prototypeVersion": "1.0.0",
   "classic": "كلاسيكي",
   "speed": "سريع",
-  "wild": "جامح",
-  "tournament": "بطولة",
   "ultimateStrategyTag": "استراتيجية خارقة",
   "playVsBot": "العب ضد الروبوت",
   "practiceYourStrategy": "تدرّب على استراتيجيتك",
@@ -308,5 +306,11 @@
   "puzzlePrevious": "اللغز السابق",
   "puzzleNext": "اللغز التالي",
   "puzzleSolvedTag": "محلول",
-  "soundEffects": "المؤثرات الصوتية"
+  "soundEffects": "المؤثرات الصوتية",
+  "resetRush": "سباق التصفير",
+  "classicTagline": "اللعبة الأصلية. استراتيجية خالصة.",
+  "resetRushTagline": "اربح لوحة وامسح الباقي.",
+  "variantWithClock": "{variant} · {seconds} ث",
+  "timeUntimed": "بلا مؤقت",
+  "timePerTurn": "{seconds} ث لكل دور"
 }

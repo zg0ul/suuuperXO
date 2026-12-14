@@ -164,6 +164,12 @@ Home and Settings open **How to play** (`/how-to-play`, `HowToPlayScreen`): the 
 
 Undo in local matches is for a mis-tap: `useUndoWindow` in `game/presentation/undo_window.dart` keeps it open for 5 s after the player's own move (`GameController.playerMoves`), with a countdown on the button, and closes it after an undo until the next move. Against the bot, undoing inside the window still takes back the bot's reply too. The controller itself does not time undo. `coachNote` in `game/domain/coach.dart` turns the position and the last two moves into facts: what the move did, and where the next player may play and why. `game/presentation/coach_copy.dart` words them, and `BoardPointer` draws an arrow from the played cell to the edge of the board it sends the other side to; the arrow stops inside that board's border so it never points at one cell. Every local and online match uses the same note for its free-move line. Practice games stay out of Stats (`startGame(countsInStats: false)`): they teach, so a loss there is not a record. None of these routes shows the banner.
 
+## Game variants
+
+A match is four independent choices in `features/game/domain/match/`: the **variant** (`GameVariant`: Classic, Reset Rush), the **time control** (`TimeControl`: untimed or a per-turn clock), the **opponent** (`OpponentKind`) and the **match type** (`MatchType`). Only the variant reaches the rules: `GameRepository(resetRush: ResetRushRules)` and `applyMove` in `game_rules.ts` branch on `GameState.variant` / the board's `variant`, and the bot's `Position` mirrors them. Route parameters (`SetupParams`, `GameParams`, `PlayTogetherParams`) carry variant and time control, and every match analytics event carries all four ([analytics.md](analytics.md)).
+
+Variants travel by a permanent wire name. Absent means Classic, for data written before variants; an unknown name parses as `null` and is never played or counted as Classic (match history skips that entry; a room shows an update message). The Classic board wire is unchanged, so older clients keep working; Reset Rush boards add `variant`, `moves`, `resets` and `decidedBy`. Rules, the termination analysis and future variants: [variants.md](variants.md).
+
 ## Daily puzzles
 
 A new puzzle every day, made on the phone with no server: `generateDailyPuzzle(day)` in `puzzles/domain/daily_puzzle.dart` seeds a `Random` with `puzzleGeneratorVersion` and the date, plays sensible random openings (mostly captures), and keeps the first position where the side to move has exactly one winning move and the shortest forced win is exactly N of their moves: 2 from Monday to Thursday, 3 from Friday to Sunday. `PuzzleSolver` proves this with an exact AND-OR search that counts nodes, not time, so every phone builds the same puzzle for the same date. Colours are swapped if needed so the player is always X. Generation runs on a background isolate (`puzzleEngineProvider`); the slowest of 400 tested days took about a second on a desktop, so phones may take a few.
@@ -190,7 +196,7 @@ The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Setting
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
 | Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
-| Phone storage | Settings, cosmetics, last 100 matches, active room, days a puzzle was solved | That phone | On uninstall, unless restored from a device backup |
+| Phone storage | Settings, cosmetics, last 100 matches (with variant and turn clock), active room, days a puzzle was solved | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
@@ -230,6 +236,7 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-14 | Daily puzzles are generated on the phone from the date, not served | Owner wanted a new puzzle every day with no upkeep; a deterministic, exactly checked generator needs no server, no network and no content work | Players want shared leaderboards or hand-picked puzzles |
 | 2026-12-14 | Sound effects with `audioplayers` and Kenney CC0 files | One maintained plugin covers iOS and Android with low-latency pools; CC0 needs no credit or licence fee | Music is added, or latency is audible on low-end phones |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
+| 2026-12-14 | Variant, time control, opponent and match type are separate; unknown variants are never read as Classic | A new mode must not mean editing every screen, and an old client must never silently play a different game | A variant needs rules that depend on the clock or the opponent |
 
 Add a row when a choice would be expensive to reverse.
 

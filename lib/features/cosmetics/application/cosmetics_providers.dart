@@ -88,7 +88,7 @@ class LoadoutNotifier extends Notifier<Loadout> {
     if (!_equippable(def, category: category)) return false;
     state = {...state, def!.category: id};
     unawaited(_prefs.setString('$_prefix${def.category.name}', id));
-    if (def.category == CosmeticCategory.boardTheme) ref.read(appAnalyticsProvider).themeApplied(id);
+    ref.read(appAnalyticsProvider).cosmeticEquipped(category: def.category.name, item: id);
     return true;
   }
 }

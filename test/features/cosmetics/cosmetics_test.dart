@@ -13,7 +13,6 @@ import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
@@ -105,7 +104,6 @@ void main() {
     MatchSummary match(int i) => MatchSummary(
       matchId: 'm$i',
       completedAt: DateTime(2026, 1, 1).add(Duration(minutes: i)),
-      mode: GameMode.classic,
       bot: null,
       outcome: MatchOutcome.win,
       moveCount: 20,

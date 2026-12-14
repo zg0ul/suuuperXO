@@ -8,7 +8,6 @@ import 'package:suuuperxo/app/puzzle_route.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/app/splash_route.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
@@ -46,7 +45,8 @@ final appRouter = GoRouter(
     GoRoute(path: PuzzleRoute.path, builder: (_, _) => const PuzzleScreen()),
     GoRoute(
       path: '/play-together',
-      builder: (_, state) => PlayTogetherScreen(mode: state.extra as GameMode? ?? GameMode.classic),
+      builder: (_, state) =>
+          PlayTogetherScreen(params: state.extra as PlayTogetherParams? ?? const PlayTogetherParams()),
     ),
     GoRoute(
       path: RoomRoute.path,
@@ -66,7 +66,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/setup',
       builder: (_, state) {
-        final params = state.extra as SetupParams? ?? const SetupParams(mode: GameMode.classic);
+        final params = state.extra as SetupParams? ?? const SetupParams();
         return SetupScreen(params: params);
       },
     ),

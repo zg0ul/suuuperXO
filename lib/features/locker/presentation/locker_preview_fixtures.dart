@@ -58,7 +58,6 @@ final fullBoardFixture = GameState(
   result: GameResult.inProgress,
   createdAt: DateTime(2026),
   lastMoveAt: DateTime(2026),
-  mode: GameMode.classic,
 );
 
 /// The O placed last in [fullBoardFixture] (board 8, centre cell).

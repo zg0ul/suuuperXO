@@ -52,10 +52,11 @@ class GameScreen extends HookConsumerWidget {
     final controller = ref.read(gameControllerProvider.notifier);
     final showMenu = useState(false);
     final showWin = useState(false);
-    final timer = useState(15);
+    final turnSeconds = params.timeControl.turnSeconds;
+    final timer = useState(turnSeconds ?? 0);
 
     final boardTheme = ref.watch(equippedBoardThemeProvider);
-    final isSpeed = params.mode == GameMode.speed;
+    final isSpeed = turnSeconds != null;
 
     final moves = movesPlayed(gameState);
     final inProgress = gameState.result == GameResult.inProgress;
@@ -75,7 +76,7 @@ class GameScreen extends HookConsumerWidget {
 
     // Speed timer: only the mover's clock runs (not while the bot thinks); expiry loses the game.
     useEffect(() {
-      timer.value = 15;
+      timer.value = turnSeconds ?? 0;
       if (!showTimer) return null;
       final t = Timer.periodic(const Duration(seconds: 1), (_) {
         if (timer.value <= 1) {
