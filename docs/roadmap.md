@@ -11,7 +11,8 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - **Local play:** ✅ same device. 🟡 bot (Easy/Medium/Hard `bot_engine.dart`, uncommitted WIP on `main`).
 - **Online private rooms:** ✅ Playful design, create, share an invite link, join by link or code, server-authoritative moves, resign, rematch votes and Speed deadlines, deployed to `suuuperxo-dev`. Cross-platform play was verified on 2026-12-08 (iOS sim dev build ↔ Android emulator staging release build).
 - **UI:** ✅ dark neon identity, design tokens (`AppSpacing`/`AppTypography`), ARB l10n in English and Arabic (right to left, board unmirrored; Arabic awaits a native-speaker review). 🟡 Home still shows placeholder modes (Wild, Tournament) and a fake rating (1,240). Shop and stats are partly placeholder.
-- **Not started:** purchases, puzzles, ranked.
+- **Daily puzzles:** 🟡 generated on the phone each day, solve tracking and streak (uncommitted, `feat/puzzles`).
+- **Not started:** purchases, ranked.
 
 ## Branches
 
@@ -41,7 +42,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Bot opponents (Easy → Impossible, MCTS on a background isolate)
 - ✅ Game feel v1: placement spring, capture animation, state-driven haptics (local, bot, online), reduced motion
 - ✅ Game feel v2: winning-line animation on small and macro boards (local, bot, online), result held until the line is seen. ✅ Free-move explanation (names the finished board). ⬜ Sound
-- ✅ First launch asks "Know how to play?": learn the rules or go straight Home. ✅ How to play from Home and Settings: the rules with diagrams, and a coached practice game against the easy bot where a tip and an arrow explain every move and Hint suggests one. ⬜ Practice puzzles
+- ✅ First launch asks "Know how to play?": learn the rules or go straight Home. ✅ How to play from Home and Settings: the rules with diagrams, and a coached practice game against the easy bot where a tip and an arrow explain every move and Hint suggests one. 🟡 Daily puzzles: a new win-in-2 or win-in-3 every day, generated and checked on the phone, with hints and a streak
 
 ## Engineering foundation
 
@@ -60,14 +61,14 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 ## Phase 3+
 
-Ranked Elo and matchmaking, daily puzzles (verified with exact search), XP and achievements, async matches, Blitz, Chaos (Free Move and Redirect only at first), cosmetics, seasons and tournaments, richer Stats (win streak, average game length, recent-form chart, computed from match history). See the product brief. These stay ⬜ until playtest data justifies them.
+Ranked Elo and matchmaking, XP and achievements, async matches, Blitz, Chaos (Free Move and Redirect only at first), cosmetics, seasons and tournaments, richer Stats (win streak, average game length, recent-form chart, computed from match history). See the product brief. These stay ⬜ until playtest data justifies them.
 
 ## Decisions: the new brief vs. the 2026-12-05 launch spec (decided 2026-12-08)
 
 | Topic | Decision |
 |---|---|
 | Interstitial spacing | Launch-spec cap: at most one per 3 finished matches and ≥10 min apart; never mid-match |
-| Ranked, puzzles | First release is friends-only (local, bot, private rooms). Ranked/puzzles stay Phase 3 |
+| Ranked, puzzles | First release is friends-only (local, bot, private rooms). Ranked stays Phase 3; daily puzzles were brought forward on 2026-12-14 (no server needed) |
 | Turn timer | Keep Speed (15 s per turn). Blitz (bank + increment) is a separate Phase 3 mode |
 | Banners | None at launch |
 | Backend (2026-12-11) | Stay on Firebase; no custom VPS backend |

@@ -686,5 +686,52 @@
   "roomFriendResigned": "Your friend resigned.",
   "roomYouResigned": "You resigned.",
   "roomExpiredDetail": "Nobody moved for 24 hours.",
-  "roomAcceptRematch": "Accept Rematch"
+  "roomAcceptRematch": "Accept Rematch",
+  "puzzleTitle": "Daily puzzle",
+  "puzzleNumber": "Puzzle #{number}",
+  "@puzzleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "puzzleWinIn": "{count, plural, one{Win in 1 move} other{Win in {count} moves}}",
+  "@puzzleWinIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "puzzleYouPlayX": "You play X",
+  "puzzleMovesLeft": "{count, plural, one{1 move left} other{{count} moves left}}",
+  "@puzzleMovesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "puzzleYourMove": "Your move",
+  "puzzleChecking": "Checking your move…",
+  "puzzleReplying": "Your opponent answers…",
+  "puzzleSolved": "Solved!",
+  "puzzleSolvedBody": "A new puzzle comes tomorrow.",
+  "puzzleSolvedWithHint": "Solved with a hint, so it doesn't count toward your streak.",
+  "puzzleMissed": "Not quite: that move lets your opponent escape.",
+  "puzzleTryAgain": "Try again",
+  "puzzleLoading": "Setting up the puzzle…",
+  "puzzleUnavailable": "This puzzle could not be set up.",
+  "puzzleStreak": "{count, plural, =0{No streak yet} one{1-day streak} other{{count}-day streak}}",
+  "@puzzleStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "puzzlePrevious": "Earlier puzzle",
+  "puzzleNext": "Later puzzle",
+  "puzzleSolvedTag": "Solved"
 }
