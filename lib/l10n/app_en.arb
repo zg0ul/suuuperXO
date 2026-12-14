@@ -747,7 +747,18 @@
   "resetRushPersonality": "Chaotic",
   "classicRuleRouting": "Your move sends your opponent to a board.",
   "classicRuleWin": "Win three small boards in a line.",
-  "resetRushRuleWipe": "A capture wipes every open board.",
-  "resetRushRuleFree": "After a wipe, your opponent plays anywhere.",
-  "resetRushRuleWin": "Three in a line or five boards wins."
+  "freeMoveWipeYours": "Wipe! The open boards are cleared. Play in any open board.",
+  "freeMoveWipeTheirs": "The open boards were wiped, so {name} can play anywhere.",
+  "@freeMoveWipeTheirs": {"placeholders": {"name": {"type": "String"}}},
+  "freeMoveWipeTheyHad": "{name} played anywhere because the boards were wiped.",
+  "@freeMoveWipeTheyHad": {"placeholders": {"name": {"type": "String"}}},
+  "resetAnnouncement": "Board captured. Open boards reset. The next move can go anywhere.",
+  "rulesButton": "Rules",
+  "rulesGotIt": "Got it",
+  "resetRushRulesTitle": "How Reset Rush works",
+  "resetRushRuleWipe": "Win a small board and every open board is wiped.",
+  "resetRushRuleKeep": "Captured boards stay. Only open boards are cleared.",
+  "resetRushRuleAnywhere": "After a wipe, the next move may go in any open board.",
+  "resetRushRuleWin": "Win with 3 boards in a line, or any {count} boards.",
+  "@resetRushRuleWin": {"placeholders": {"count": {"type": "int"}}}
 }

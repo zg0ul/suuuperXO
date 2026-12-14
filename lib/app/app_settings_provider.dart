@@ -100,3 +100,22 @@ class OnboardingDoneNotifier extends Notifier<bool> {
     unawaited(ref.read(sharedPreferencesProvider).setBool(onboardingDoneKey, true));
   }
 }
+
+const resetRushRulesSeenKey = 'intro.resetRushRules';
+
+/// True once the player has seen the Reset Rush rules, which open by themselves on their first Reset Rush game.
+final resetRushRulesSeenProvider = NotifierProvider<ResetRushRulesSeenNotifier, bool>(ResetRushRulesSeenNotifier.new);
+
+class ResetRushRulesSeenNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final v = ref.read(sharedPreferencesProvider).get(resetRushRulesSeenKey);
+    return v is bool && v;
+  }
+
+  void markSeen() {
+    if (state) return;
+    state = true;
+    unawaited(ref.read(sharedPreferencesProvider).setBool(resetRushRulesSeenKey, true));
+  }
+}

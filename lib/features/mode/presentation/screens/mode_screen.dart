@@ -7,6 +7,7 @@ import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/presentation/variant_copy.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/variant_preview.dart';
 import 'package:suuuperxo/features/mode/presentation/widgets/play_actions.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';

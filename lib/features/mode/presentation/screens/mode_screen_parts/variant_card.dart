@@ -32,12 +32,8 @@ class _VariantCard extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(color: AppTheme.ink, borderRadius: BorderRadius.circular(AppSpacing.s16)),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.s8),
-                child: Icon(
-                  variant == GameVariant.classic ? Icons.grid_view_rounded : Icons.restart_alt_rounded,
-                  color: look.accent,
-                  size: AppSpacing.s40,
-                ),
+                padding: const EdgeInsets.all(AppSpacing.s6),
+                child: VariantPreview(variant: variant),
               ),
             ),
           ),

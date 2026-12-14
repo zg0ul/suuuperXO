@@ -26,6 +26,8 @@ class _FakeHaptics implements Haptics {
   void capture() => calls.add('capture');
   @override
   void select() => calls.add('select');
+  @override
+  void reset() => calls.add('reset');
 }
 
 late SharedPreferences _prefs;

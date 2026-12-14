@@ -12,7 +12,11 @@ part of '../mode_screen.dart';
       GameVariant.resetRush => (
         accent: AppTheme.pink,
         personality: l10n.resetRushPersonality,
-        rules: [l10n.resetRushRuleWipe, l10n.resetRushRuleFree, l10n.resetRushRuleWin],
+        rules: [
+          l10n.resetRushRuleWipe,
+          l10n.resetRushRuleAnywhere,
+          l10n.resetRushRuleWin(ResetRushRules.standard.majority!),
+        ],
         isNew: true,
       ),
     };

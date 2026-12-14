@@ -5,7 +5,10 @@ class _MenuModal extends StatelessWidget {
   final VoidCallback onRestart;
   final VoidCallback onQuit;
 
-  const _MenuModal({required this.onDismiss, required this.onRestart, required this.onQuit});
+  /// Opens the variant's rules. No button when null (Classic: How to play covers it).
+  final VoidCallback? onRules;
+
+  const _MenuModal({required this.onDismiss, required this.onRestart, required this.onQuit, this.onRules});
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +30,13 @@ class _MenuModal extends StatelessWidget {
                   spacing: AppSpacing.s8,
                   children: [
                     StickerButton(label: context.l10n.restart, onPressed: onRestart, variant: StickerVariant.secondary),
+                    if (onRules case final rules?)
+                      StickerButton(
+                        label: context.l10n.rulesButton,
+                        onPressed: rules,
+                        variant: StickerVariant.secondary,
+                        size: StickerSize.medium,
+                      ),
                     StickerButton(
                       label: context.l10n.quitToMenu,
                       onPressed: onQuit,

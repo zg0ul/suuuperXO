@@ -5,6 +5,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
@@ -27,6 +28,7 @@ import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.d
 import 'package:suuuperxo/features/game/presentation/widgets/match_surface.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/reset_rush_rules_card.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/speed_timer.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/win_line.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -34,6 +36,7 @@ import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
 part 'game_screen_parts/menu_modal.dart';
+part 'game_screen_parts/rules_modal.dart';
 
 String _playerName(BuildContext context, GameParams params, Player player) => switch (player) {
   Player.playerOne => params.p1Name ?? (params.vsBot ? context.l10n.you : context.l10n.playerNumber(1)),
@@ -52,6 +55,9 @@ class GameScreen extends HookConsumerWidget {
     final controller = ref.read(gameControllerProvider.notifier);
     final showMenu = useState(false);
     final showWin = useState(false);
+    final rush = params.variant == GameVariant.resetRush;
+    // A player's first Reset Rush game opens with its rules.
+    final showRules = useState(rush && !ref.read(resetRushRulesSeenProvider));
     final turnSeconds = params.timeControl.turnSeconds;
     final timer = useState(turnSeconds ?? 0);
 
@@ -60,7 +66,8 @@ class GameScreen extends HookConsumerWidget {
 
     final moves = movesPlayed(gameState);
     final inProgress = gameState.result == GameResult.inProgress;
-    final showTimer = isSpeed && inProgress && !controller.isBotTurn;
+    // The first move's clock waits while the rules are open; opened later from the menu, the clock keeps running.
+    final showTimer = isSpeed && inProgress && !controller.isBotTurn && !(showRules.value && moves == 0);
 
     // Player one wears the equipped mascot; the other side gets the fixed "other" one.
     final myCharacter = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
@@ -110,11 +117,21 @@ class GameScreen extends HookConsumerWidget {
       me: params.vsBot ? Player.playerOne : null,
     );
 
+    void closeRules() {
+      showRules.value = false;
+      ref.read(resetRushRulesSeenProvider.notifier).markSeen();
+    }
+
     // A back gesture must not throw away a running match: it opens the menu, where quitting is a choice.
     return PopScope(
       canPop: !inProgress,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) showMenu.value = !showMenu.value;
+        if (didPop) return;
+        if (showRules.value) {
+          closeRules();
+        } else {
+          showMenu.value = !showMenu.value;
+        }
       },
       child: Scaffold(
         backgroundColor: boardTheme.screen,
@@ -254,7 +271,15 @@ class GameScreen extends HookConsumerWidget {
                   showWin.value = false;
                 },
                 onQuit: () => context.go('/home'),
+                onRules: rush
+                    ? () {
+                        showMenu.value = false;
+                        showRules.value = true;
+                      }
+                    : null,
               ),
+
+            if (showRules.value && !(showWin.value && !inProgress)) _RulesModal(onDismiss: closeRules),
 
             // Result
             if (showWin.value && !inProgress)
