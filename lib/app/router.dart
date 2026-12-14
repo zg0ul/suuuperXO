@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/achievements_route.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/app/locker_route.dart';
@@ -16,6 +17,7 @@ import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/how_to_play_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/practice_game_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:suuuperxo/features/progression/presentation/screens/achievements_screen.dart';
 import 'package:suuuperxo/features/puzzles/presentation/screens/puzzle_screen.dart';
 import 'package:suuuperxo/features/rooms/domain/invite_link.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
@@ -43,6 +45,7 @@ final appRouter = GoRouter(
     GoRoute(path: HowToPlayRoute.path, builder: (_, _) => const HowToPlayScreen()),
     GoRoute(path: HowToPlayRoute.practice, builder: (_, _) => const PracticeGameScreen()),
     GoRoute(path: PuzzleRoute.path, builder: (_, _) => const PuzzleScreen()),
+    GoRoute(path: AchievementsRoute.path, builder: (_, _) => const AchievementsScreen()),
     GoRoute(
       path: '/play-together',
       builder: (_, state) =>

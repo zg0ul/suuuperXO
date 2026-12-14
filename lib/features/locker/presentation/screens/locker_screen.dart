@@ -18,6 +18,7 @@ import 'package:suuuperxo/features/locker/presentation/widgets/locker_item_art.d
 import 'package:suuuperxo/features/locker/presentation/widgets/locker_item_card.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/mini_board.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/unlock_progress_info.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -53,12 +54,20 @@ class LockerScreen extends HookConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  l10n.locker,
-                  style: AppTypography.style(AppTypography.headlineLarge, weight: FontWeight.w700, color: Colors.white),
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.locker,
+                      style: AppTypography.style(
+                        AppTypography.headlineLarge,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const CoinPill(),
+                ],
               ),
             ),
             Expanded(

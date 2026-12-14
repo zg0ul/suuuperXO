@@ -1,13 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
+import 'package:suuuperxo/features/game/domain/match/match_setup.dart';
 import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
+import 'package:suuuperxo/features/progression/domain/match_facts.dart';
+import 'package:suuuperxo/features/progression/domain/progression_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
@@ -128,6 +133,7 @@ class RoomController extends Notifier<RoomViewState> {
   void _receive(RoomUpdate update) {
     if (update.snapshot.revision < (_latest?.revision ?? 0)) return;
     _latest = update.snapshot;
+    _track(update.snapshot);
     final confirmed = _latest?.match;
     if (confirmed?.id != _optimistic?.id || (confirmed?.version ?? 0) > (_optimistic?.version ?? 0)) _optimistic = null;
     _fresh = !update.fromCache;
@@ -152,6 +158,37 @@ class RoomController extends Notifier<RoomViewState> {
       _ticker = null;
     }
     _emit();
+  }
+
+  /// Captures per match id, in the order the server's snapshots showed them (never this phone's unconfirmed move).
+  /// A room opened mid-match has no known order, and the comeback achievement is then skipped, not guessed.
+  final Map<String, CaptureTracker> _captures = {};
+
+  void _track(RoomSnapshot room) {
+    final match = room.match;
+    final uid = _client.uid;
+    if (match == null || (uid != match.xUid && uid != match.oUid)) return;
+    _captures.putIfAbsent(match.id, () => CaptureTracker(match.playerFor(uid))).observe(match.game);
+  }
+
+  /// XP, coins and achievements for a match the server finished, once per match id: re-emitted and cached snapshots,
+  /// reopening the room and the synced result doc pay nothing more, and a rematch has a new id. Never throws.
+  void _reward(RoomMatch match, stats.MatchOutcome outcome) {
+    try {
+      final facts = MatchFacts.fromPosition(
+        match.game,
+        me: match.playerFor(_client.uid),
+        opponent: OpponentKind.online,
+        outcome: outcome,
+        moveCount: match.game.moveCount,
+        captures: _captures[match.id]?.captures,
+      );
+      ref
+          .read(progressionProvider.notifier)
+          .recordMatch(matchId: match.id, facts: facts, trust: RewardTrust.verifiedOnline);
+    } on Object catch (e) {
+      debugPrint('Rewards for online match ${match.id} failed: $e');
+    }
   }
 
   /// A match counts as started when this player first sees it live with at most the opening move on the board,
@@ -188,6 +225,7 @@ class RoomController extends Notifier<RoomViewState> {
       final winner when winner == me => stats.MatchOutcome.win,
       _ => stats.MatchOutcome.loss,
     };
+    _reward(match, result);
     try {
       final isNew = await ref
           .read(matchHistoryStoreProvider)

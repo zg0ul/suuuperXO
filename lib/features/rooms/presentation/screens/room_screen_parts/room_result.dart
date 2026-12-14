@@ -97,6 +97,8 @@ class _RoomResult extends ConsumerWidget {
       left: mascot(mine, me),
       right: mascot(theirs, me == Player.playerOne ? Player.playerTwo : Player.playerOne),
       bubble: bubble,
+      // Paid only for a match the server finished; shows once this phone has seen that.
+      rewards: outcome.reason == MatchEndReason.expired ? null : RewardSummaryView(eventId: matchEventId(match.id)),
       playAgainLabel: state.canRetry
           ? l10n.roomRetry
           : friendVoted

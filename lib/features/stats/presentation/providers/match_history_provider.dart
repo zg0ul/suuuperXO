@@ -1,4 +1,5 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
 import 'package:suuuperxo/features/rooms/data/firebase_results_source.dart';
 import 'package:suuuperxo/features/stats/application/online_results_sync.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
@@ -16,8 +17,14 @@ final matchesCompletedProvider = Provider<int>((ref) => ref.watch(matchHistoryPr
 
 final onlineResultsSourceProvider = Provider<OnlineResultsSource>((ref) => FirebaseResultsSource());
 
-/// Pulls server-recorded online results into Stats, refreshing the list when any were new.
+/// Pulls server-recorded online results into Stats, refreshing the list when any were new. A result the room screen
+/// never saw finish (the app was closed) is paid here; one it did see is already in the reward ledger.
 final onlineResultsSyncProvider = FutureProvider.autoDispose<void>((ref) async {
-  final added = await syncOnlineResults(ref.watch(onlineResultsSourceProvider), ref.watch(matchHistoryStoreProvider));
+  final progression = ref.read(progressionProvider.notifier);
+  final added = await syncOnlineResults(
+    ref.watch(onlineResultsSourceProvider),
+    ref.watch(matchHistoryStoreProvider),
+    onNew: (result) => progression.recordOnlineResult(result),
+  );
   if (added > 0 && ref.mounted) ref.invalidate(matchHistoryProvider);
 });

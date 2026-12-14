@@ -128,7 +128,16 @@ void main() {
       expect((p.fraction, p.satisfied), (0.4, false));
       const done = UnlockProgress(current: 12, target: 10);
       expect((done.fraction, done.satisfied), (1.0, true));
-      expect(UnlockProgress.of(const Level(3), matches: 99), isNull);
+      final level = UnlockProgress.of(const Level(3), matches: 99, context: const UnlockContext(level: 2))!;
+      expect((level.current, level.target, level.satisfied), (2, 3, false));
+      final coins = UnlockProgress.of(const Coins(900), matches: 0, context: const UnlockContext(coins: 1200))!;
+      expect((coins.current, coins.target), (900, 900), reason: 'capped at the price');
+      final badge = UnlockProgress.of(
+        const Achievement('x'),
+        matches: 0,
+        context: const UnlockContext(achievements: {'x'}),
+      );
+      expect(badge!.satisfied, isTrue);
       expect(UnlockProgress.of(const Purchase('x'), matches: 99), isNull);
       expect(UnlockProgress.of(const Free(), matches: 0)!.satisfied, isTrue);
     });

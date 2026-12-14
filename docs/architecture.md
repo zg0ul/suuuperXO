@@ -178,6 +178,28 @@ A new puzzle every day, made on the phone with no server: `generateDailyPuzzle(d
 
 **Changing the generator changes every past puzzle.** Bump `puzzleGeneratorVersion` on purpose, and update the pinned days in `daily_puzzle_test.dart`, which fail on any accidental change.
 
+## Progression
+
+XP, levels, coins and achievements, in `features/progression/`, all on the phone. Numbers, trust model and how to add an achievement: [progression.md](progression.md).
+
+```mermaid
+flowchart LR
+  GC[GameController<br/>bot, same device] -- "moves + final position" --> F[MatchFacts]
+  RC[RoomController<br/>server snapshots] -- "finished RoomMatch + capture order" --> F
+  Sync[online results sync] -- "server result doc" --> F
+  F --> E[ProgressionEngine<br/>pure, idempotent]
+  PZ[PuzzleController] -- "puzzle:day" --> E
+  E --> S[(progression_v1<br/>on the phone)]
+  E --> R[RewardSummaryView]
+  S --> Ent[LocalEntitlements<br/>Level, Achievement, Coins]
+```
+
+- **Once per event.** `ProgressionEngine` refuses an event id it has seen (`match:<id>`, `puzzle:<day>`, `achievement:<id>`), so undo-and-finish, re-emitted or cached snapshots, reconnects and the synced result never pay twice; a rematch has a new match id.
+- **Online pays only for what the server decided:** the finished match in a server snapshot, or the synced result doc. The capture order is known only when the room watched the match from before the first capture.
+- **Never in the way.** Rewards are applied after Stats records the result, synchronously and off the move path; every entry point swallows and logs failures. The summary appears when the reward is known and never holds up Rematch, Play again or Home.
+- **Locker.** `entitlementsProvider` combines Stats' match count with progression's level, achievements and coin purchases. Items gated after release stay owned by anyone who had them equipped (`grandfatheredCosmeticsProvider`).
+- **Achievements screen** (`/achievements`, `AchievementsRoute`) opens from Stats and from the level badge on Home; the coin balance sits on Home and in the Locker.
+
 ## Sound
 
 `Sounds` in `core/feedback/sound_effects.dart` plays short effects: placing a mark, winning a small board, the last five seconds of a Speed turn, and one jingle when the result appears (win, loss or draw; same-device games play the win). Settings → Sound effects turns them off (`AppSettings.sfx`). `AudioplayersSoundPlayer` keeps a fixed set of native players per effect (2 or 3 for the quick ones), made on first use and restarted in turn, so quick moves overlap without a delay and a long game never makes more; turning Sound effects off frees them. It mixes with the player's music instead of pausing it. iOS stays quiet when the silent switch is on; Android plays the effects as game audio on the media volume. An online room plays the result jingle only for a match that ends while the room is open, not for an old result reopened later. If the plugin fails, it stops trying rather than breaking a match. Tests get `SilentSoundPlayer` from `soundPlayerProvider`; only `main.dart` installs the real player. The files in `assets/sounds/` are WAV (iOS cannot play OGG) from Kenney's CC0 packs; `LICENSE-kenney.txt` sits beside them.
@@ -196,7 +218,7 @@ The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Setting
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
 | Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
-| Phone storage | Settings, cosmetics, last 100 matches (with variant and turn clock), active room, days a puzzle was solved or hinted | That phone | On uninstall, unless restored from a device backup |
+| Phone storage | Settings, cosmetics, last 100 matches (with variant and turn clock), active room, days a puzzle was solved or hinted, progression (XP, coins, achievements, items bought with coins, items kept from before they were gated, and a reward ledger: match ids from the last 30 days, rewarded puzzle days) | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
@@ -236,6 +258,7 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-14 | Daily puzzles are generated on the phone from the date, not served | Owner wanted a new puzzle every day with no upkeep; a deterministic, exactly checked generator needs no server, no network and no content work | Players want shared leaderboards or hand-picked puzzles |
 | 2026-12-14 | Sound effects with `audioplayers` and Kenney CC0 files | One maintained plugin covers iOS and Android with low-latency players; CC0 needs no credit or licence fee | Music is added, or latency is audible on low-end phones |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
+| 2026-12-15 | Progression (XP, coins, achievements) is local, with an idempotent ledger and trust marks | Rewards need no backend and work offline; coins buy only cosmetics, so a forged balance harms no one else | Coins gain money value or can move between players: a server-side ledger first (see progression.md) |
 | 2026-12-14 | Variant, time control, opponent and match type are separate; unknown variants are never read as Classic | A new mode must not mean editing every screen, and an old client must never silently play a different game | A variant needs rules that depend on the clock or the opponent |
 
 Add a row when a choice would be expensive to reverse.

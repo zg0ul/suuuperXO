@@ -10,6 +10,7 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/achievements_link.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -57,6 +58,10 @@ class StatsScreen extends ConsumerWidget {
                   CharacterView(characterId: character, size: AppSpacing.s56),
                 ],
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s8),
+              child: AchievementsLink(),
             ),
             Expanded(
               child: matches.isEmpty

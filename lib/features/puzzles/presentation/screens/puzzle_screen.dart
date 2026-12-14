@@ -13,6 +13,7 @@ import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/board_pointer.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/reward_summary_view.dart';
 import 'package:suuuperxo/features/puzzles/application/puzzle_controller.dart';
 import 'package:suuuperxo/features/puzzles/application/puzzle_providers.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
@@ -97,6 +98,11 @@ class PuzzleScreen extends HookConsumerWidget {
               ),
             ),
             _PuzzleStatus(view: view, isToday: day.value == today),
+            if (view.phase == PuzzlePhase.solved)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.none),
+                child: RewardSummaryView(eventId: controller.rewardEventId),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s16),
               child: Row(

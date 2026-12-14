@@ -37,6 +37,7 @@ class MatchResultView extends HookConsumerWidget {
     this.playAgainLabel,
     this.menuLabel,
     this.jingle,
+    this.rewards,
   });
 
   static const background = AppTheme.canvas;
@@ -61,6 +62,10 @@ class MatchResultView extends HookConsumerWidget {
 
   /// [SoundEffect.win], [SoundEffect.lose] or [SoundEffect.draw], for whoever is holding the phone.
   final SoundEffect? jingle;
+
+  /// What the match paid (a `RewardSummaryView`), above the buttons. It grows in when the reward is known; the
+  /// mascots shrink to make room, so the buttons never move off screen or wait for it.
+  final Widget? rewards;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -138,6 +143,15 @@ class MatchResultView extends HookConsumerWidget {
                       ),
                     ),
                   ),
+                  if (rewards case final summary?)
+                    AnimatedSize(
+                      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
+                      curve: Curves.easeOut,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.s12),
+                        child: summary,
+                      ),
+                    ),
                   StickerButton(label: playAgainLabel ?? l10n.playAgain, onPressed: onPlayAgain),
                   const SizedBox(height: AppSpacing.s8),
                   StickerButton(
