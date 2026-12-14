@@ -172,6 +172,10 @@ A new puzzle every day, made on the phone with no server: `generateDailyPuzzle(d
 
 **Changing the generator changes every past puzzle.** Bump `puzzleGeneratorVersion` on purpose, and update the pinned days in `daily_puzzle_test.dart`, which fail on any accidental change.
 
+## Sound
+
+`Sounds` in `core/feedback/sound_effects.dart` plays short effects: placing a mark, winning a small board, the last five seconds of a Speed turn, and one jingle when the result appears (win, loss or draw; same-device games play the win). Settings → Sound effects turns them off (`AppSettings.sfx`). `AudioplayersSoundPlayer` keeps a small `AudioPool` per effect so quick moves overlap without a delay. It mixes with the player's music instead of pausing it, and stays quiet when the iPhone's silent switch is on. If the plugin fails, it stops trying rather than breaking a match. Tests get `SilentSoundPlayer` from `soundPlayerProvider`; only `main.dart` installs the real player. The files in `assets/sounds/` are WAV (iOS cannot play OGG) from Kenney's CC0 packs; `LICENSE-kenney.txt` sits beside them.
+
 ## Languages
 
 The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Settings → Language picks one, or Phone default; `appLanguageProvider` in `app/app_language.dart` stores the choice on the device and `main.dart` hands it to `MaterialApp.locale`. Phone default follows the phone, including its own per-app language setting: iOS lists the app because `Info.plist` has `CFBundleLocalizations`, Android 13+ because the manifest points at `res/xml/locales_config.xml`. `preferred-supported-locales: [en]` in `l10n.yaml` makes English the fallback for any other phone language. A new language edits all four places; `localization_test.dart` fails until they agree. Arabic lays the app out right to left, but the board and the `LogoWidget` wordmark keep their left-to-right layout: the coach and the rules name boards and cells by position, so "top left" must stay top left. `localization_test.dart` checks that both files have the same messages and placeholders, the fallback, and that the board is not mirrored. Arabic text uses the system font.
@@ -224,6 +228,7 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-13 | Arabic is the second language; the board never mirrors | Owner: many players find English hard. Positions are named in tips and rules | A third language is requested |
 | 2026-12-13 | Practice games stay out of Stats | They teach; the coach and Undo make them unlike a real match | Players ask to see them |
 | 2026-12-14 | Daily puzzles are generated on the phone from the date, not served | Owner wanted a new puzzle every day with no upkeep; a deterministic, exactly checked generator needs no server, no network and no content work | Players want shared leaderboards or hand-picked puzzles |
+| 2026-12-14 | Sound effects with `audioplayers` and Kenney CC0 files | One maintained plugin covers iOS and Android with low-latency pools; CC0 needs no credit or licence fee | Music is added, or latency is audible on low-end phones |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 
 Add a row when a choice would be expensive to reverse.

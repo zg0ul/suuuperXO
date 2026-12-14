@@ -59,7 +59,8 @@ class SettingsScreen extends ConsumerWidget {
               title: l10n.gameplay,
               children: [
                 _LinkRow(label: l10n.howToPlay, onTap: () => unawaited(context.push<void>(HowToPlayRoute.path))),
-                // ponytail: sound/music/hint toggles return when audio and hints exist.
+                // ponytail: music and hint toggles return when music and hints exist.
+                _ToggleRow(label: l10n.soundEffects, value: settings.sfx, onChanged: (_) => notifier.toggleSfx()),
                 _ToggleRow(label: l10n.haptics, value: settings.haptics, onChanged: (_) => notifier.toggleHaptics()),
                 _ToggleRow(
                   label: l10n.roundedBoardStyle,

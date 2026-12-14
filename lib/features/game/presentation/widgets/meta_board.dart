@@ -1,7 +1,9 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/sounds_provider.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
@@ -39,8 +41,9 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
     } else if (wasPlaying) {
       _winLine = macroWinLine(game);
     }
-    // Driven by the rendered state (not tap handlers) so online moves feel the same.
+    // Driven by the rendered state (not tap handlers) so online moves feel and sound the same.
     final haptics = ref.read(hapticsProvider);
+    final sounds = ref.read(soundsProvider);
     switch (moveFeedback(
       previous: oldWidget.game,
       next: widget.game,
@@ -49,8 +52,10 @@ class _MetaBoardWidgetState extends ConsumerState<MetaBoardWidget> {
     )) {
       case MoveFeedback.place:
         haptics.place();
+        sounds.play(SoundEffect.place);
       case MoveFeedback.capture:
         haptics.capture();
+        sounds.play(SoundEffect.capture);
       case MoveFeedback.none:
     }
   }

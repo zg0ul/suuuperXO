@@ -307,5 +307,6 @@
   "puzzleStreak": "{count, plural, zero{لا سلسلة بعد} one{سلسلة يوم واحد} two{سلسلة يومين} few{سلسلة {count} أيام} many{سلسلة {count} يومًا} other{سلسلة {count} يوم}}",
   "puzzlePrevious": "اللغز السابق",
   "puzzleNext": "اللغز التالي",
-  "puzzleSolvedTag": "محلول"
+  "puzzleSolvedTag": "محلول",
+  "soundEffects": "المؤثرات الصوتية"
 }

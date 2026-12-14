@@ -733,5 +733,6 @@
   },
   "puzzlePrevious": "Earlier puzzle",
   "puzzleNext": "Later puzzle",
-  "puzzleSolvedTag": "Solved"
+  "puzzleSolvedTag": "Solved",
+  "soundEffects": "Sound effects"
 }

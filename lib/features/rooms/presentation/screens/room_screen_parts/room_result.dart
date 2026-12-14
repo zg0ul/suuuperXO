@@ -83,6 +83,7 @@ class _RoomResult extends ConsumerWidget {
 
     return MatchResultView(
       celebrate: won,
+      jingle: winner == null ? SoundEffect.draw : (won ? SoundEffect.win : SoundEffect.lose),
       headline: copy.headline,
       subline: copy.subline,
       left: mascot(mine, me),
