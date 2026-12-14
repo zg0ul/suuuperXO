@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/room_route.dart';
+import 'package:suuuperxo/app/sounds_provider.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
@@ -24,6 +26,7 @@ import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 import '../../support/recording_analytics.dart';
+import '../../support/recording_sound_player.dart';
 import 'fake_room_client.dart';
 
 void main() {
@@ -43,6 +46,7 @@ void main() {
     bool offline = false,
     Size size = const Size(390, 844),
     double textScale = 1,
+    RecordingSoundPlayer? sounds,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -76,6 +80,7 @@ void main() {
           roomClientProvider.overrideWith(
             (ref) async => offline ? throw const RoomFailure('network-request-failed') : client,
           ),
+          if (sounds != null) soundPlayerProvider.overrideWithValue(sounds),
           if (shared != null) inviteSharerProvider.overrideWithValue((text, {origin}) async => shared.add(text)),
           if (analytics != null) appAnalyticsProvider.overrideWithValue(analytics),
         ],
@@ -279,6 +284,44 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Your friend resigned.'), findsNothing);
       expect(find.text('Thinking…'), findsOneWidget);
+    });
+
+    testWidgets('a match that ends while the room is open plays its jingle', (tester) async {
+      final client = FakeRoomClient();
+      final sounds = RecordingSoundPlayer();
+      await mount(tester, client, location: '/room/room', sounds: sounds);
+      client.emit(wireRoom(phase: 'playing', match: wireMatch()));
+      await tester.pumpAndSettle();
+      client.emit(
+        wireRoom(
+          revision: 2,
+          phase: 'finished',
+          match: wireMatch(outcome: {'reason': 'resign', 'winner': 'X'}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Your friend resigned.'), findsOneWidget);
+      expect(sounds.played, [SoundEffect.win]);
+    });
+
+    testWidgets('a result that was over before the room opened stays quiet', (tester) async {
+      // Resume, an invite link or an app restart reopens an old result; its jingle played back then.
+      final client = FakeRoomClient();
+      final sounds = RecordingSoundPlayer();
+      await mount(tester, client, location: '/room/room', sounds: sounds);
+      client.emit(
+        wireRoom(
+          phase: 'finished',
+          match: wireMatch(outcome: {'reason': 'resign', 'winner': 'X'}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Your friend resigned.'), findsOneWidget);
+      expect(sounds.played, isEmpty);
     });
 
     testWidgets('the result stays readable after the friend leaves', (tester) async {

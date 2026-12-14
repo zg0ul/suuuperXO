@@ -34,6 +34,8 @@ Future<void> main() async {
       soundPlayerProvider.overrideWithValue(AudioplayersSoundPlayer()),
     ],
   );
+  // Listened to for the app's lifetime, so turning Sound effects off frees the audio players straight away.
+  container.listen(soundsProvider, (_, _) {});
   // Not awaited: Firebase/Crashlytics setup must never delay the first frame or offline play.
   unawaited(initTelemetry());
   // Not awaited: consent + SDK init must never delay the first frame.
