@@ -101,7 +101,11 @@ class JoinRoomScreen extends HookConsumerWidget {
     }
 
     final preview = code == null ? null : ref.watch(roomPreviewProvider(code));
-    final blocked = code == null || failure.value != null || (preview!.hasError && !preview.isLoading);
+    final blocked =
+        code == null ||
+        failure.value != null ||
+        (preview!.hasError && !preview.isLoading) ||
+        (preview.hasValue && !preview.isLoading && preview.requireValue.variant == null);
 
     final Widget body;
     if (code == null) {
@@ -112,8 +116,13 @@ class JoinRoomScreen extends HookConsumerWidget {
       body = switch (preview!) {
         AsyncValue(isLoading: true) => RoomMessage(text: l10n.joinChecking),
         AsyncError(:final error) => failed(RoomError.from(error), onRetry: () => retryPreview(code)),
+        // The server already refuses rooms this build cannot play; this covers an answer that slipped through.
+        AsyncValue(:final value) when value!.variant == null => failed(
+          RoomError.unsupportedVariant,
+          onRetry: () => retryPreview(code),
+        ),
         AsyncValue(:final value) => _Invitation(
-          rules: l10n.roomRulesLabel(value!.turnSeconds),
+          rules: l10n.roomRulesLabel(value!.turnSeconds, variant: value.variant!),
           hostCharacter: value.hostCharacter,
           joining: joining.value,
           onJoin: () => unawaited(join(code)),

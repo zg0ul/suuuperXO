@@ -38,11 +38,12 @@ export const createRoom = onCall(async (request) =>
     inputField(request, 'commandId'),
     inputField(request, 'turnSeconds'),
     inputField(request, 'character'),
+    inputField(request, 'variant'),
   ),
 );
 
 export const previewRoom = onCall(async (request) =>
-  previewRoomCommand(authenticatedUid(request), inputField(request, 'code')),
+  previewRoomCommand(authenticatedUid(request), inputField(request, 'code'), inputField(request, 'supportedVariants')),
 );
 
 export const joinRoom = onCall(async (request) =>
@@ -51,6 +52,7 @@ export const joinRoom = onCall(async (request) =>
     inputField(request, 'commandId'),
     inputField(request, 'code'),
     inputField(request, 'character'),
+    inputField(request, 'supportedVariants'),
   ),
 );
 

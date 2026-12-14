@@ -27,6 +27,7 @@ import 'package:suuuperxo/features/game/domain/match_recap.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/coach_copy.dart';
 import 'package:suuuperxo/features/game/presentation/match_result_copy.dart';
+import 'package:suuuperxo/features/game/presentation/variant_copy.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/free_move_bubble.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_result_view.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/match_surface.dart';

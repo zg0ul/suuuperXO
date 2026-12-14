@@ -760,5 +760,12 @@
   "resetRushRuleKeep": "Captured boards stay. Only open boards are cleared.",
   "resetRushRuleAnywhere": "After a wipe, the next move may go in any open board.",
   "resetRushRuleWin": "Win with 3 boards in a line, or any {count} boards.",
-  "@resetRushRuleWin": {"placeholders": {"count": {"type": "int"}}}
+  "@resetRushRuleWin": {"placeholders": {"count": {"type": "int"}}},
+  "roomGameMode": "Game mode",
+  "roomRulesVariant": "{variant} · No turn limit",
+  "@roomRulesVariant": {"placeholders": {"variant": {"type": "String"}}},
+  "roomRulesVariantTimed": "{variant} · {seconds} seconds per turn",
+  "@roomRulesVariantTimed": {"placeholders": {"variant": {"type": "String"}, "seconds": {"type": "int"}}},
+  "roomUnsupportedVariant": "This room plays a game mode your app doesn’t have yet. Update suuuperXO to play it.",
+  "roomVariantUnavailable": "Online rooms can’t play that mode yet. Pick Classic, or try again later."
 }

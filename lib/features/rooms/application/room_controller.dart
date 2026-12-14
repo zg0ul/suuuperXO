@@ -23,6 +23,12 @@ enum RoomError {
   tooManyAttempts,
   outOfDate,
 
+  /// The room plays a variant this build does not have: the player needs to update the app.
+  unsupportedVariant,
+
+  /// The server cannot open a room of the chosen variant yet.
+  variantUnavailable,
+
   /// The room no longer exists: the server removes closed rooms after a day.
   closed,
   unexpected;
@@ -36,6 +42,8 @@ enum RoomError {
     RoomFailure(code: 'rate_limited') => tooManyAttempts,
     RoomFailure(code: 'stale_version' || 'deadline_passed') => outOfDate,
     RoomFailure(code: 'room_gone') => closed,
+    RoomFailure(code: 'unsupported_variant') => unsupportedVariant,
+    RoomFailure(code: 'unknown_variant') => variantUnavailable,
     _ => unexpected,
   };
 }

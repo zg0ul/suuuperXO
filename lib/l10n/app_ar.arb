@@ -329,5 +329,10 @@
   "resetRushRuleWipe": "اربح لوحة صغيرة فتُمسح كل اللوحات المفتوحة.",
   "resetRushRuleKeep": "اللوحات المربوحة تبقى. تُفرّغ اللوحات المفتوحة فقط.",
   "resetRushRuleAnywhere": "بعد المسح، تكون الحركة التالية في أي لوحة مفتوحة.",
-  "resetRushRuleWin": "الفوز بثلاث لوحات في خط، أو بأي {count} لوحات."
+  "resetRushRuleWin": "الفوز بثلاث لوحات في خط، أو بأي {count} لوحات.",
+  "roomGameMode": "نمط اللعب",
+  "roomRulesVariant": "{variant} · بلا مؤقّت",
+  "roomRulesVariantTimed": "{variant} · {seconds} ث لكل دور",
+  "roomUnsupportedVariant": "تستخدم هذه الغرفة نمط لعب غير متوفر في نسختك من التطبيق بعد. يلزم تحديث suuuperXO للعب فيها.",
+  "roomVariantUnavailable": "هذا النمط غير متاح في الغرف عبر الإنترنت بعد. يمكن اختيار الكلاسيكي أو المحاولة لاحقًا."
 }

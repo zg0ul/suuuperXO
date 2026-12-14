@@ -29,7 +29,9 @@ Only the **variant** changes rules. Time control, opponent and match type never 
 - Match history skips that one entry (`MatchHistoryStore`), never the list.
 - A room snapshot with an unknown variant shows an update message instead of a board.
 - `applyMove` on the server returns `null` (illegal) for an unknown variant.
-- The server refuses to show or join a room whose variant the client didn't declare in `supportedVariants` (absent means `['classic']`, i.e. every build before variants).
+- The server refuses to show or join a room whose variant the client didn't declare in `supportedVariants` (absent means `['classic']`, i.e. every build before variants), with `unsupported_variant`; the app asks the player to update. A guest already seated gets back in regardless.
+- Online results under `players/{uid}/results` carry `variant` only when it is not Classic; the Stats sync skips a result whose variant it doesn't know and keeps the rest.
+- `createRoom` refuses a name the server doesn't know (`unknown_variant`) and echoes the variant it applied. A server from before variants echoes nothing and would open a Classic room, so the app closes that room and reports the mode as unavailable instead.
 
 The Classic board wire is byte-for-byte what it was before variants, so older clients and existing rooms keep working. Reset Rush boards add `variant`, `moves`, `resets` and `decidedBy`.
 
