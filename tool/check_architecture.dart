@@ -18,8 +18,6 @@ const knownExceptions = {
   'presentation_no_data: features/stats/presentation/providers/match_history_provider.dart -> features/stats/data/match_history_store.dart',
   'application_no_presentation: features/cosmetics/application/cosmetics_providers.dart -> features/stats/presentation/providers/match_history_provider.dart',
   'application_no_presentation: features/rooms/application/room_controller.dart -> features/stats/presentation/providers/match_history_provider.dart',
-  // The rules in GameRepository are pure Dart and belong in `game/domain/`.
-  'presentation_no_data: features/onboarding/presentation/screens/tutorial_screen.dart -> features/game/data/repositories/game_repository.dart',
   // Cosmetic definitions carry colours and translated names.
   'domain_is_pure: features/cosmetics/domain/cosmetic_catalog.dart -> package:material_ui/material_ui.dart',
   'domain_is_pure: features/cosmetics/domain/cosmetic_definition.dart -> package:material_ui/material_ui.dart',

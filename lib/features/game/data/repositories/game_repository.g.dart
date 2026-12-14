@@ -12,8 +12,7 @@ part of 'game_repository.dart';
 @ProviderFor(gameRepository)
 final gameRepositoryProvider = GameRepositoryProvider._();
 
-final class GameRepositoryProvider
-    extends $FunctionalProvider<GameRepository, GameRepository, GameRepository>
+final class GameRepositoryProvider extends $FunctionalProvider<GameRepository, GameRepository, GameRepository>
     with $Provider<GameRepository> {
   GameRepositoryProvider._()
     : super(
@@ -31,8 +30,7 @@ final class GameRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<GameRepository> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<GameRepository> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   GameRepository create(Ref ref) {
@@ -41,10 +39,7 @@ final class GameRepositoryProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(GameRepository value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<GameRepository>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<GameRepository>(value));
   }
 }
 

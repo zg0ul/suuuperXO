@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -12,6 +13,7 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/backdrop_blob.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
 import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
@@ -19,8 +21,8 @@ import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 
 part 'home_screen_parts/action_tile.dart';
-part 'home_screen_parts/blob.dart';
 part 'home_screen_parts/hero.dart';
+part 'home_screen_parts/how_to_play_link.dart';
 
 class HomeScreen extends HookConsumerWidget {
   const HomeScreen({super.key});
@@ -34,8 +36,8 @@ class HomeScreen extends HookConsumerWidget {
       backgroundColor: AppTheme.canvas,
       body: Stack(
         children: [
-          const _Blob(alignment: Alignment(-1.5, -0.55), color: AppTheme.teal),
-          const _Blob(alignment: Alignment(1.6, -0.05), color: AppTheme.pink),
+          const BackdropBlob(alignment: Alignment(-1.5, -0.55), color: AppTheme.teal),
+          const BackdropBlob(alignment: Alignment(1.6, -0.05), color: AppTheme.pink),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
@@ -59,7 +61,8 @@ class HomeScreen extends HookConsumerWidget {
                           letterSpacing: AppTypography.wordmarkTracking,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.s32),
+                      const _HowToPlayLink(),
+                      const SizedBox(height: AppSpacing.s8),
                       const _Hero(),
                       const SizedBox(height: AppSpacing.s28),
                       Wrap(

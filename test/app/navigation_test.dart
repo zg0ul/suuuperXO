@@ -9,9 +9,13 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
+import 'package:suuuperxo/features/onboarding/presentation/screens/coached_game_screen.dart';
+import 'package:suuuperxo/features/onboarding/presentation/screens/how_to_play_screen.dart';
+import 'package:suuuperxo/features/onboarding/presentation/screens/practice_game_screen.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
+import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
@@ -60,6 +64,43 @@ void main() {
   }
 
   final back = find.byIcon(Icons.chevron_left_rounded);
+
+  testWidgets('Home opens How to play, which opens a practice game; each goes back to the one before', (tester) async {
+    await mount(tester, '/home');
+    await tester.ensureVisible(find.text('How to play'));
+    await tester.tap(find.text('How to play'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HowToPlayScreen), findsOneWidget);
+    for (final rule in [
+      'Win a small board',
+      'Your cell sends them',
+      'Finished board? Free move',
+      'Win the big board',
+    ]) {
+      await tester.scrollUntilVisible(find.text(rule), 100);
+      expect(find.text(rule), findsOneWidget);
+    }
+
+    await tester.tap(find.textContaining('Practice with'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PracticeGameScreen), findsOneWidget);
+    expect(find.byType(CoachedGameScreen), findsOneWidget);
+    expect(find.text('Practice game'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await expectSlidesBack(tester, from: PracticeGameScreen, to: HowToPlayScreen);
+    await tester.tap(back);
+    await expectSlidesBack(tester, from: HowToPlayScreen, to: HomeScreen);
+  });
+
+  testWidgets('Settings opens How to play, and back returns to Settings', (tester) async {
+    await mount(tester, '/settings');
+    await tester.tap(find.text('How to play'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HowToPlayScreen), findsOneWidget);
+    await tester.tap(back);
+    await expectSlidesBack(tester, from: HowToPlayScreen, to: SettingsScreen);
+  });
 
   testWidgets('back from setup returns to the tab that opened it', (tester) async {
     await mount(tester, '/modes');

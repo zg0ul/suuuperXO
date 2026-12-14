@@ -31,6 +31,9 @@ class AppTheme {
   static const Color muted = Color(0xFFB8BEE8);
   static const Color disabledFill = Color(0xFF3A4070);
   static const Color disabledInk = Color(0xFF8A90B0);
+  // The disabled pair on a light surface (a light match theme), where the navy pair reads as a live dark button.
+  static const Color disabledFillLight = Color(0xFFC5CCE0);
+  static const Color disabledInkLight = Color(0xFF5E6588);
   static const Color pink = oDefault;
   static const Color teal = xDefault;
 
