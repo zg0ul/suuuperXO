@@ -41,7 +41,7 @@ class PuzzleScreen extends HookConsumerWidget {
     final marks = ref.watch(markColorsProvider);
     final puzzle = view.puzzle;
     final game = view.game;
-    final number = day.value.difference(firstPuzzleDay).inDays + 1;
+    final number = puzzleNumberOf(day.value);
     final date = DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag()).format(day.value);
 
     void step(int days) {
@@ -96,7 +96,7 @@ class PuzzleScreen extends HookConsumerWidget {
                 ),
               ),
             ),
-            _PuzzleStatus(view: view),
+            _PuzzleStatus(view: view, isToday: day.value == today),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s16),
               child: Row(

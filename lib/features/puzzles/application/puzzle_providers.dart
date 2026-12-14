@@ -43,12 +43,20 @@ class PuzzleProgressNotifier extends Notifier<Set<DateTime>> {
   @override
   Set<DateTime> build() => ref.watch(puzzleProgressStoreProvider).solvedDays();
 
+  /// Ignored for a day with a hint, even one taken on an earlier visit.
   Future<void> markSolved(DateTime day) async {
     final d = DateTime(day.year, day.month, day.day);
-    if (state.contains(d)) return;
+    final store = ref.read(puzzleProgressStoreProvider);
+    if (state.contains(d) || store.hintedDays().contains(d)) return;
     state = {...state, d};
-    await ref.read(puzzleProgressStoreProvider).markSolved(d);
+    await store.markSolved(d);
   }
+
+  /// Kept on the phone, so leaving the day and coming back does not forget the hint.
+  Future<void> markHinted(DateTime day) => ref.read(puzzleProgressStoreProvider).markHinted(day);
+
+  bool wasHinted(DateTime day) =>
+      ref.read(puzzleProgressStoreProvider).hintedDays().contains(DateTime(day.year, day.month, day.day));
 }
 
 final puzzleControllerProvider = NotifierProvider.autoDispose.family<PuzzleController, PuzzleView, DateTime>(

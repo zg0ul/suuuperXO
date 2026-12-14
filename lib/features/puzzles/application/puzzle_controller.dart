@@ -41,7 +41,7 @@ typedef PuzzleView = ({
   PuzzleMove? hint,
   bool hinting,
 
-  /// A hint was shown at some point, so a win does not count toward the streak.
+  /// A hint was shown at some point, on this visit or an earlier one, so a win does not count toward the streak.
   bool hintUsed,
 });
 
@@ -63,6 +63,7 @@ class PuzzleController extends Notifier<PuzzleView> {
 
   @override
   PuzzleView build() {
+    _hintUsed = _hintUsed || ref.read(puzzleProgressProvider.notifier).wasHinted(day);
     final async = ref.watch(dailyPuzzleProvider(day));
     final puzzle = async.value;
     if (puzzle == null) {
@@ -123,6 +124,8 @@ class PuzzleController extends Notifier<PuzzleView> {
     if (state.phase != PuzzlePhase.yourMove || position == null || state.hinting || state.hint != null) return;
     final turn = _turn;
     _hintUsed = true;
+    // Not awaited: the phone's copy changes at once, and saving must not hold up the hint.
+    unawaited(ref.read(puzzleProgressProvider.notifier).markHinted(day));
     state = _view(phase: state.phase, lastMove: state.lastMove, hinting: true);
     final m = await ref.read(puzzleEngineProvider).solution(position, _movesLeft);
     if (!ref.mounted || turn != _turn) return;

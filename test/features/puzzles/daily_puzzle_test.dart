@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_play.dart';
+import 'package:suuuperxo/features/puzzles/domain/puzzle_random.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_solver.dart';
 
 /// Plays [puzzle] to the end the way a player who always finds a winning move would.
@@ -42,9 +43,34 @@ void main() {
     expect(generateDailyPuzzle(DateTime(2027, 1, 13)).number, 31);
   });
 
+  test('puzzle numbers count calendar days, also across daylight-saving changes', () {
+    // A 23-hour spring day made 2027-03-14 and 03-15 share #91 in New York (run with TZ=America/New_York).
+    expect(puzzleNumberOf(DateTime(2027, 3, 14)), 91);
+    expect(puzzleNumberOf(DateTime(2027, 3, 15)), 92);
+    expect(puzzleNumberOf(DateTime(2027, 3, 28)), 105);
+    expect(puzzleNumberOf(DateTime(2027, 3, 29)), 106);
+    expect(puzzleNumberOf(DateTime(2027, 11, 7)), 329);
+    expect(puzzleNumberOf(DateTime(2027, 11, 8)), 330);
+    expect(puzzleNumberOf(DateTime(2027, 3, 15, 23, 59)), 92, reason: 'the time of day does not matter');
+    // Every day for two years, in whatever zone the tests run in.
+    for (var i = 0; i < 730; i++) {
+      final day = DateTime(firstPuzzleDay.year, firstPuzzleDay.month, firstPuzzleDay.day + i);
+      expect(puzzleNumberOf(day), i + 1, reason: '$day');
+    }
+  });
+
+  test('the generator\'s random numbers are its own, so an SDK update cannot change them', () {
+    // SplitMix64's published first outputs for seed 0.
+    final zero = PuzzleRandom(0);
+    expect([zero.next(), zero.next(), zero.next()], [0xE220A8397B1DCDAF, 0x6E789E6AA1B965F4, 0x06C45D188009454F]);
+    final one = PuzzleRandom(1);
+    expect([for (var i = 0; i < 5; i++) one.nextInt(81)], [45, 60, 78, 35, 35]);
+    expect(one.nextDouble(), closeTo(0.762894391911761, 1e-15));
+  });
+
   test('every puzzle has one winning move, no faster win, and can be won in time', () {
     for (var d = 0; d < 21; d++) {
-      final puzzle = generateDailyPuzzle(monday.add(Duration(days: d)));
+      final puzzle = generateDailyPuzzle(DateTime(monday.year, monday.month, monday.day + d));
       final start = puzzle.start;
       final why = '${puzzle.day}';
       expect(start.result, 0, reason: why);
@@ -75,65 +101,90 @@ void main() {
   });
 }
 
+// Generator version 2.
 const _pinnedMonday = [
-  39,
-  33,
-  55,
-  17,
-  72,
-  6,
-  54,
-  4,
-  41,
-  49,
-  40,
+  59,
+  48,
+  27,
   2,
-  25,
-  64,
-  11,
-  19,
-  16,
-  65,
-  23,
-  46,
-  12,
-  29,
   26,
+  72,
+  1,
+  16,
+  68,
+  47,
+  19,
+  13,
+  36,
+  7,
+  69,
+  60,
+  62,
+  79,
+  71,
+  73,
+  14,
+  45,
+  5,
+  51,
+  56,
+  18,
+  6,
+  10,
+  65,
+  25,
+  77,
   76,
-  58,
-  52,
-  63,
+  44,
+  20,
+  23,
+  33,
+  40,
+  35,
   31,
+  34,
+  4,
+  0,
+  3,
 ];
 const _pinnedFriday = [
-  15,
+  31,
+  36,
+  1,
+  12,
+  32,
+  49,
+  39,
+  29,
+  21,
+  33,
+  58,
+  42,
   61,
   66,
   27,
-  1,
-  14,
-  49,
-  44,
-  76,
-  41,
-  48,
-  29,
-  22,
-  38,
-  23,
-  45,
-  4,
-  28,
-  10,
+  8,
+  73,
   9,
-  7,
-  68,
-  50,
-  25,
+  3,
+  34,
+  67,
+  40,
+  37,
+  15,
+  55,
+  24,
+  30,
+  44,
+  77,
+  52,
   63,
-  69,
-  54,
-  56,
-  21,
-  12,
+  7,
+  71,
+  78,
+  50,
+  46,
+  25,
+  6,
+  75,
 ];

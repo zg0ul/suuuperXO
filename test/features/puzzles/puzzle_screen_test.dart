@@ -142,6 +142,27 @@ void main() {
     expect(arrow(l10n.puzzleNext).onPressed, isNotNull);
   });
 
+  testWidgets('solving an earlier day does not promise a new puzzle tomorrow', (tester) async {
+    await mount(tester, now: DateTime(2026, 12, 15, 9));
+    await openPuzzle(tester);
+    await tester.tap(find.byTooltip(l10n.puzzlePrevious));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    var position = generateDailyPuzzle(DateTime(2026, 12, 14)).start;
+    for (var left = 2; left > 0; left--) {
+      final m = solutionMove(position, left)!;
+      final judged = judgeMove(position, m, left);
+      await tapMove(tester, m);
+      position = position.copy()..play(m);
+      if (judged.reply != null) position.play(judged.reply!);
+      if (judged.verdict == PuzzleVerdict.solved) break;
+    }
+    expect(find.text(l10n.puzzleSolved), findsOneWidget);
+    expect(find.textContaining(l10n.puzzleSolvedBody), findsNothing);
+    expect(find.text(l10n.puzzleStreak(1)), findsOneWidget);
+  });
+
   testWidgets('a weekend puzzle is a win in 3', (tester) async {
     await mount(tester, now: DateTime(2026, 12, 19, 20));
     expect(find.bySemanticsLabel('${l10n.puzzleTitle}, ${l10n.puzzleWinIn(3)}'), findsOneWidget);
