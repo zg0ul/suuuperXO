@@ -1,6 +1,5 @@
-import 'dart:math';
-
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
+import 'package:suuuperxo/features/puzzles/domain/puzzle_random.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_solver.dart';
 
 /// One day's puzzle: the moves that lead to the position, and how many of your moves the win takes.
@@ -18,7 +17,7 @@ class DailyPuzzle {
   final int winIn;
 
   /// 1 for [firstPuzzleDay], counting up a day at a time.
-  int get number => day.difference(firstPuzzleDay).inDays + 1;
+  int get number => puzzleNumberOf(day);
 
   /// The position to solve, turned so that the player is always player one (X): the rules do not care who began,
   /// and "you" then wear your own colour, as in every other local game.
@@ -48,9 +47,20 @@ class DailyPuzzle {
 /// Puzzle number 1. Earlier days have no puzzle.
 final firstPuzzleDay = DateTime(2026, 12, 14);
 
+/// [day]'s puzzle number: 1 for [firstPuzzleDay]. Reads only the calendar date, and counts in UTC, where every day
+/// is 24 hours: between local midnights a daylight-saving day is 23 or 25, and `inDays` would repeat or skip one.
+int puzzleNumberOf(DateTime day) =>
+    DateTime.utc(
+      day.year,
+      day.month,
+      day.day,
+    ).difference(DateTime.utc(firstPuzzleDay.year, firstPuzzleDay.month, firstPuzzleDay.day)).inDays +
+    1;
+
 /// Bumped only when the generator must change. Changing it, or anything the generator does, changes every
 /// day's puzzle, so phones on different versions would disagree; `daily_puzzle_test.dart` pins a few days.
-const puzzleGeneratorVersion = 1;
+/// 2: [PuzzleRandom] instead of `dart:math`'s `Random`, which may change between SDKs.
+const puzzleGeneratorVersion = 2;
 
 /// Shorter wins early in the week, longer ones at the weekend.
 int winInFor(DateTime day) => day.weekday >= DateTime.friday ? 3 : 2;
@@ -63,7 +73,7 @@ int winInFor(DateTime day) => day.weekday >= DateTime.friday ? 3 : 2;
 DailyPuzzle generateDailyPuzzle(DateTime day) {
   final date = DateTime(day.year, day.month, day.day);
   final winIn = winInFor(date);
-  final rng = Random(puzzleGeneratorVersion * 100000000 + date.year * 10000 + date.month * 100 + date.day);
+  final rng = PuzzleRandom(puzzleGeneratorVersion * 100000000 + date.year * 10000 + date.month * 100 + date.day);
   for (var game = 0; game < _maxGames; game++) {
     final p = Position.empty();
     final line = <int>[];
@@ -93,7 +103,7 @@ bool _isPuzzle(Position p, int winIn) {
 }
 
 /// Wins the game when it can, usually takes a small board when it can, otherwise plays anywhere.
-int _sensibleMove(Position p, Random rng) {
+int _sensibleMove(Position p, PuzzleRandom rng) {
   final moves = p.moves();
   final me = p.toMove;
   final captures = <int>[];

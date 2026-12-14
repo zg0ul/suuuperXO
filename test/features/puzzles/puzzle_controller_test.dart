@@ -21,6 +21,7 @@ void main() {
   final tuesday = DateTime(2026, 12, 15);
   late ProviderContainer container;
   late SharedPreferences prefs;
+  late ProviderSubscription<PuzzleView> screen;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -34,7 +35,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    container.listen(puzzleControllerProvider(tuesday), (_, _) {});
+    screen = container.listen(puzzleControllerProvider(tuesday), (_, _) {});
     await container.read(dailyPuzzleProvider(tuesday).future);
   });
 
@@ -98,6 +99,46 @@ void main() {
     }
     expect(view().phase, PuzzlePhase.solved);
     expect(container.read(puzzleProgressProvider), isEmpty);
+  });
+
+  Future<void> playWinningLine() async {
+    var position = view().puzzle!.start;
+    for (var left = view().puzzle!.winIn; left > 0 && view().phase == PuzzlePhase.yourMove; left--) {
+      final m = solutionMove(position, left)!;
+      final judged = judgeMove(position, m, left);
+      await controller().move(m ~/ 9, m % 9);
+      position = position.copy()..play(m);
+      if (judged.reply != null) position.play(judged.reply!);
+    }
+  }
+
+  test('a hint stays taken after leaving the day and coming back', () async {
+    await controller().showHint();
+    expect(view().hintUsed, isTrue);
+
+    // Stepping to another day, or going Home, drops the controller.
+    screen.close();
+    await container.pump();
+    screen = container.listen(puzzleControllerProvider(tuesday), (_, _) {});
+    expect(view().hint, isNull, reason: 'a fresh controller');
+    expect(view().hintUsed, isTrue, reason: 'the hint was remembered');
+
+    await playWinningLine();
+    expect(view().phase, PuzzlePhase.solved);
+    expect(container.read(puzzleProgressProvider), isEmpty);
+    expect(PuzzleProgressStore(prefs).solvedDays(), isEmpty);
+  });
+
+  test('the store never marks a hinted day solved, and a day solved before a hint stays solved', () async {
+    final store = PuzzleProgressStore(prefs);
+    await store.markHinted(DateTime(2026, 12, 14, 18));
+    await store.markSolved(DateTime(2026, 12, 14));
+    expect(store.hintedDays(), {DateTime(2026, 12, 14)});
+    expect(store.solvedDays(), isEmpty);
+
+    await store.markSolved(tuesday);
+    await store.markHinted(tuesday);
+    expect(store.solvedDays(), {tuesday});
   });
 
   test('an illegal tap does nothing', () async {
