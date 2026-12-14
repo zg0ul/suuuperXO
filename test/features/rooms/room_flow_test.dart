@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/room_route.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
@@ -21,6 +22,7 @@ import 'package:suuuperxo/features/rooms/presentation/screens/play_together_scre
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
+import '../../support/recording_analytics.dart';
 import 'fake_room_client.dart';
 
 void main() {
@@ -36,6 +38,7 @@ void main() {
     String location = '/play-together',
     GameMode mode = GameMode.classic,
     List<String>? shared,
+    AppAnalytics? analytics,
     bool offline = false,
     Size size = const Size(390, 844),
     double textScale = 1,
@@ -73,6 +76,7 @@ void main() {
             (ref) async => offline ? throw const RoomFailure('network-request-failed') : client,
           ),
           if (shared != null) inviteSharerProvider.overrideWithValue((text, {origin}) async => shared.add(text)),
+          if (analytics != null) appAnalyticsProvider.overrideWithValue(analytics),
         ],
         child: MaterialApp.router(
           theme: AppTheme.theme,
@@ -195,12 +199,14 @@ void main() {
 
     testWidgets('the host shares a message with the link and the code', (tester) async {
       final shared = <String>[];
+      final analytics = RecordingAnalytics();
       final client = FakeRoomClient();
-      await mount(tester, client, location: '/room/room', shared: shared);
+      await mount(tester, client, location: '/room/room', shared: shared, analytics: analytics);
       client.emit(wireRoom(guest: null));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Invite Friend'));
       await tester.pumpAndSettle();
+      expect(analytics.events, ['invite_shared']);
       expect(shared.single, contains('https://suuuperxo.zg0ul.com/join/ABCD1234'));
       expect(shared.single, contains('in the app: ABCD1234'));
     });
@@ -394,7 +400,8 @@ void main() {
     testWidgets('creating and joining send my mascot, and the invitation shows the host\'s', (tester) async {
       await prefs.setString('loadout.character', ola);
       final client = FakeRoomClient()..previewCharacter = bloo;
-      await mount(tester, client, location: '/join/ABCD1234');
+      final analytics = RecordingAnalytics();
+      await mount(tester, client, location: '/join/ABCD1234', analytics: analytics);
       expect(
         [
           for (final c in tester.widgetList<CharacterView>(find.byType(CharacterView)))
@@ -405,13 +412,15 @@ void main() {
       await tester.tap(find.text('Join Game'));
       await tester.pumpAndSettle();
       expect(client.characters, [ola]);
+      expect(analytics.events, ['room_joined']);
 
       final hosting = FakeRoomClient();
       await tester.pumpWidget(const SizedBox());
-      await mount(tester, hosting);
+      await mount(tester, hosting, analytics: analytics);
       await tester.tap(find.text('Create Room'));
       await tester.pumpAndSettle();
       expect(hosting.characters, [ola]);
+      expect(analytics.events, ['room_joined', 'room_created classic']);
     });
   });
 

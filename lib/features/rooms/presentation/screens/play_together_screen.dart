@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/leave_screen.dart';
 import 'package:suuuperxo/app/room_route.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -79,6 +80,7 @@ class PlayTogetherScreen extends HookConsumerWidget {
         character: ref.read(loadoutProvider)[CosmeticCategory.character]!,
       );
       attempt.value = null;
+      ref.read(appAnalyticsProvider).roomCreated(mode: (seconds == null ? GameMode.classic : GameMode.speed).name);
       if (context.mounted) await openRoom(context, client, receipt.roomId);
     }
 

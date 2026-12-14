@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
@@ -26,6 +27,9 @@ class GameController extends _$GameController {
   int _playerMoves = 0;
   String _matchId = _newMatchId();
   bool _timedOut = false;
+
+  /// The match whose end analytics has seen, so an undo and a second finish never count twice.
+  String? _endLogged;
 
   static String _newMatchId() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -55,6 +59,7 @@ class GameController extends _$GameController {
     _moveHistory.clear();
     _timedOut = false;
     state = GameState.initial().copyWith(mode: mode);
+    _logStart();
   }
 
   bool get vsBot => _bot != null;
@@ -68,7 +73,10 @@ class GameController extends _$GameController {
     if (!isBotTurn) _playerMoves++;
     _moveHistory.add((boardIdx: boardIndex, cellIdx: cellIndex));
     state = repo.makeMove(state, boardIndex, cellIndex);
-    if (state.result != GameResult.inProgress) unawaited(_recordResult());
+    if (state.result != GameResult.inProgress) {
+      _logEnd();
+      unawaited(_recordResult());
+    }
     if (isBotTurn && !_botWaits) unawaited(_playBotTurn());
   }
 
@@ -106,6 +114,7 @@ class GameController extends _$GameController {
     _timedOut = true;
     final winner = state.currentPlayer == Player.playerOne ? GameResult.wonByPlayerTwo : GameResult.wonByPlayerOne;
     state = state.copyWith(result: winner);
+    _logEnd();
     unawaited(_recordResult());
   }
 
@@ -129,6 +138,35 @@ class GameController extends _$GameController {
     _moveHistory.clear();
     _timedOut = false;
     state = GameState.initial().copyWith(mode: state.mode);
+    _logStart();
+  }
+
+  String get _analyticsMode => _countsInStats ? state.mode.name : analyticsPracticeMode;
+  AnalyticsOpponent get _opponent => _bot == null ? AnalyticsOpponent.sameDevice : AnalyticsOpponent.bot;
+
+  void _logStart() =>
+      ref.read(appAnalyticsProvider).matchStart(mode: _analyticsMode, opponent: _opponent, difficulty: _bot?.name);
+
+  void _logEnd() {
+    if (_endLogged == _matchId) return;
+    _endLogged = _matchId;
+    final result = state.result;
+    ref
+        .read(appAnalyticsProvider)
+        .matchEnd(
+          mode: _analyticsMode,
+          opponent: _opponent,
+          outcome: switch (result) {
+            GameResult.tied => AnalyticsOutcome.draw,
+            _ when _bot == null => result == GameResult.wonByPlayerOne ? AnalyticsOutcome.xWon : AnalyticsOutcome.oWon,
+            GameResult.wonByPlayerOne => AnalyticsOutcome.win,
+            _ => AnalyticsOutcome.loss,
+          },
+          moves: _moveHistory.length,
+          reason: _timedOut
+              ? AnalyticsEndReason.timeout
+              : (result == GameResult.tied ? AnalyticsEndReason.draw : AnalyticsEndReason.boardWin),
+        );
   }
 
   Future<void> _recordResult() async {

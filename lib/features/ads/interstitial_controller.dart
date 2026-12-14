@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/ad_config.dart';
 import 'package:suuuperxo/features/ads/ad_gateway.dart';
 import 'package:suuuperxo/features/ads/interstitial_policy.dart';
@@ -35,6 +36,7 @@ final interstitialControllerProvider = Provider<InterstitialController>(
     config: ref.watch(adConfigProvider),
     adsRemoved: () => ref.read(adsRemovedProvider),
     now: ref.watch(adClockProvider),
+    onShown: ref.watch(appAnalyticsProvider).adShown,
   ),
 );
 
@@ -47,6 +49,7 @@ class InterstitialController {
     required this.config,
     required this.adsRemoved,
     required this.now,
+    this.onShown,
     this.policy = const InterstitialPolicy(),
   });
 
@@ -54,6 +57,9 @@ class InterstitialController {
   final AdConfig? config;
   final bool Function() adsRemoved;
   final DateTime Function() now;
+
+  /// Called after an interstitial was shown.
+  final void Function()? onShown;
   final InterstitialPolicy policy;
 
   int _matchesSinceLastAd = 0;
@@ -136,6 +142,7 @@ class InterstitialController {
     _ready = null;
     try {
       await ad.show();
+      onShown?.call();
     } catch (e) {
       debugPrint('Ads: show failed: $e');
     } finally {

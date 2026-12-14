@@ -16,19 +16,52 @@ enum AnalyticsOpponent {
   final String wire;
 }
 
+/// A match's end from the player's side. A same-device game has no single player, so it names the winning mark.
+enum AnalyticsOutcome {
+  win('win'),
+  loss('loss'),
+  draw('draw'),
+  xWon('x_won'),
+  oWon('o_won');
+
+  const AnalyticsOutcome(this.wire);
+  final String wire;
+}
+
+enum AnalyticsEndReason {
+  boardWin('board_win'),
+  draw('draw'),
+  timeout('timeout'),
+  resign('resign');
+
+  const AnalyticsEndReason(this.wire);
+  final String wire;
+}
+
+/// The `mode` of a coached practice game; real matches send their `GameMode` name.
+const analyticsPracticeMode = 'practice';
+
 /// Core funnel events. Fire-and-forget: never throws, never blocks gameplay.
+///
+/// `mode` is classic, speed or practice. The full list is in docs/environments.md.
 abstract interface class AppAnalytics {
   void matchStart({required String mode, required AnalyticsOpponent opponent, String? difficulty});
   void matchEnd({
     required String mode,
     required AnalyticsOpponent opponent,
-    required String outcome,
+    required AnalyticsOutcome outcome,
     required int moves,
-    String? reason,
+    AnalyticsEndReason? reason,
   });
   void adShown();
   void themeApplied(String theme);
   void onboardingComplete();
+
+  /// The coached practice game reached its "You've got it!" panel.
+  void practiceComplete();
+  void roomCreated({required String mode});
+  void roomJoined();
+  void inviteShared();
 }
 
 /// Used in unknown flavors and tests.
@@ -40,9 +73,9 @@ class NoopAnalytics implements AppAnalytics {
   void matchEnd({
     required String mode,
     required AnalyticsOpponent opponent,
-    required String outcome,
+    required AnalyticsOutcome outcome,
     required int moves,
-    String? reason,
+    AnalyticsEndReason? reason,
   }) {}
   @override
   void adShown() {}
@@ -50,6 +83,14 @@ class NoopAnalytics implements AppAnalytics {
   void themeApplied(String theme) {}
   @override
   void onboardingComplete() {}
+  @override
+  void practiceComplete() {}
+  @override
+  void roomCreated({required String mode}) {}
+  @override
+  void roomJoined() {}
+  @override
+  void inviteShared() {}
 }
 
 class FirebaseAppAnalytics implements AppAnalytics {
@@ -77,15 +118,15 @@ class FirebaseAppAnalytics implements AppAnalytics {
   void matchEnd({
     required String mode,
     required AnalyticsOpponent opponent,
-    required String outcome,
+    required AnalyticsOutcome outcome,
     required int moves,
-    String? reason,
+    AnalyticsEndReason? reason,
   }) => _log('match_end', {
     'mode': mode,
     'opponent': opponent.wire,
-    'outcome': outcome,
+    'outcome': outcome.wire,
     'moves': moves,
-    'reason': reason,
+    'reason': reason?.wire,
   });
 
   @override
@@ -96,6 +137,18 @@ class FirebaseAppAnalytics implements AppAnalytics {
 
   @override
   void onboardingComplete() => _log('onboarding_complete', {});
+
+  @override
+  void practiceComplete() => _log('practice_complete', {});
+
+  @override
+  void roomCreated({required String mode}) => _log('room_created', {'mode': mode});
+
+  @override
+  void roomJoined() => _log('room_joined', {});
+
+  @override
+  void inviteShared() => _log('invite_shared', {});
 }
 
 AppAnalytics analyticsForFlavor(String? flavor) =>

@@ -33,7 +33,16 @@ Dev and staging share project `suuuperxo-dev` for now, but use separate apps so 
 - **Production config:** `android/app/src/prod/google-services.json` and `ios/config/prod/GoogleService-Info.plist` are the generated configs for the production apps above.
 - **Startup:** `initTelemetry()` (`lib/core/telemetry/crash_reporting.dart`) runs unawaited from `main`, for known flavors, so offline play and the first frame never wait on the network. Online play shares the same init through `ensureFirebaseInitialized`.
 - **Crashlytics:** `FlutterError.onError` and `PlatformDispatcher.onError` report to Crashlytics. Collection is on for known flavor release builds. Debug builds are off unless you pass `--dart-define=FORCE_CRASHLYTICS=true`. Unknown flavors are always off (`crashCollectionEnabled`). Not collected when `FIREBASE_EMULATOR_HOST` is set.
-- **Analytics:** `appAnalyticsProvider` returns an `AppAnalytics` (no-op for unknown flavors and tests). Events: `match_start {mode, opponent, difficulty?}`, `match_end {mode, opponent, outcome, moves, reason?}`, `ad_shown`, `theme_applied {theme}`, `onboarding_complete`; `opponent` is `same_device|bot|online`. Events fired before Firebase finishes initializing are dropped. The API is not wired into screens yet.
+- **Analytics:** `appAnalyticsProvider` returns an `AppAnalytics` (no-op for unknown flavors and tests). Events fired before Firebase finishes initializing are dropped. Reports need Google Analytics linked to the Firebase project (Project settings → Integrations); as of 2026-12-14 the config files show no measurement ID for any flavor.
+
+  | Event | Parameters | Sent by |
+  |---|---|---|
+  | `match_start` | `mode` (classic, speed, practice), `opponent` (same_device, bot, online), `difficulty` (bot only) | `GameController` on start and Play again; `RoomController` once per match, when first seen live with at most one mark (reopening a room mid-match sends nothing) |
+  | `match_end` | `mode`, `opponent`, `outcome` (win, loss, draw; same device: x_won, o_won, draw), `moves`, `reason` (board_win, draw, timeout, resign) | Once per match: an undo and a second finish never repeat it; online, once per seat (expired matches are not sent) |
+  | `practice_complete` | | The practice game's "You've got it!" panel |
+  | `room_created` | `mode` | Create Room succeeded |
+  | `room_joined`, `invite_shared` | | Join succeeded; the share sheet returned |
+  | `ad_shown`, `theme_applied {theme}`, `onboarding_complete` | | Interstitial shown; board theme equipped; first-launch choice made |
 - **See a tester's crash:** install a dev or staging release build, crash it (or throw in a debug-only menu with `FORCE_CRASHLYTICS=true`), reopen the app, and look in Firebase console, project `suuuperxo-dev`, Crashlytics, then pick the dev or staging app. The report arrives on the next launch. Analytics DebugView needs `adb shell setprop debug.firebase.analytics.app <package>` (Android) or `-FIRDebugEnabled` (iOS).
 - **Production verification:** authenticated API calls exercised guest play, a Speed deadline and a participant Firestore read. A signed Android release APK and iOS simulator SDK build compile with the correct production configs. Device launch, iOS distribution signing and end-to-end telemetry still need verification. Server cleanup, deletion and guest verification remain release blockers (see [architecture](architecture.md#what-is-stored)).
 

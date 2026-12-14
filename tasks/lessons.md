@@ -42,3 +42,6 @@
 ## Build-in-public storytelling (2026-12-13)
 - For a series starting at the beginning, match each post to the actual visual stage of the build. Save polished footage for later reveals and distinguish retrospective milestones from live updates.
 - Name established games up front. For suuuperXO, credit Ultimate Tic-Tac-Toe as the game and focus the story on the developer’s own design and implementation.
+
+## Platform plugins (2026-12-14)
+- The first staging build with sound was silent on the owner's iPhone. `audioplayers` builds the iOS audio session only when the platform is iOS, and iOS refuses `mixWithOthers` with the `ambient` category; the catch-all that keeps a match safe then turned sound off for the session, so nothing showed. Widget tests run as Android and use a silent player, so they never built it. Test platform-specific plugin setup under `debugDefaultTargetPlatformOverride` for each platform (`sound_effects_test.dart` does now), and try anything audible on a real phone before calling it done.

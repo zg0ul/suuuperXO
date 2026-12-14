@@ -4,6 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -75,6 +76,7 @@ class CoachedGameScreen extends HookConsumerWidget {
     // Rules seen happening in this practice, and whether the player chose to play on without the coach.
     final lessons = useMemoized(() => <CoachLesson>{});
     final quiet = useState(false);
+    final doneLogged = useRef(false);
 
     final myCharacter = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
     final rivalCharacter = opponentCharacterFor(myCharacter);
@@ -99,6 +101,13 @@ class CoachedGameScreen extends HookConsumerWidget {
     final yourMoves = (moves + 1) ~/ 2;
     final learned = lessons.length == CoachLesson.values.length || yourMoves >= practiceMoves;
     final showDone = inProgress && !quiet.value && !botTurn && learned;
+    useEffect(() {
+      if (showDone && !doneLogged.value) {
+        doneLogged.value = true;
+        ref.read(appAnalyticsProvider).practiceComplete();
+      }
+      return null;
+    }, [showDone]);
 
     void keepPracticing() {
       ref.read(hapticsProvider).select();

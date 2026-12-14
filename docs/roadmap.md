@@ -53,7 +53,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 
 - 🟨 AdMob: interstitials at breaks and one bottom banner (build 5), test units outside prod release builds, real ids in prod, consent messages and the iOS ATT explainer published, Settings → Ad privacy choices. Waiting on AdMob account and app approval, see docs/environments.md.
 - ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
-- 🟨 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Event calls not yet wired into screens; prod stays off until a prod Firebase project exists.
+- 🟡 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Match, practice, room, invite and ad events wired (2026-12-14). ⬜ Owner: link Google Analytics in the Firebase console (`suuuperxo-dev` and `suuuperxo`); the config files carry no measurement ID, so events may not be processed until then.
 - 🟡 HTTPS invite links: app, website and tests are in (2026-12-11). ⬜ Verified on phones with the deployed website
 - ✅ Production Firebase project `suuuperxo` (2026-12-11)
 - ✅ **Privacy promises kept (2026-12-11).** Closed rooms, invites and receipts are purged a day after closing. Settings → Delete online data deletes the player's identity, results and counters at once and removes their ID from opponents' results. ⬜ Deploy to production and verify there.

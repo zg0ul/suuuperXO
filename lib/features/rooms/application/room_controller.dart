@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart' show GameMode;
@@ -75,6 +76,9 @@ class RoomController extends Notifier<RoomViewState> {
   bool _fresh = false;
   bool _sending = false;
 
+  /// Matches whose start analytics has seen on this screen.
+  final Set<String> _startsLogged = {};
+
   RoomViewState get view => state;
 
   @override
@@ -124,6 +128,7 @@ class RoomController extends Notifier<RoomViewState> {
     final confirmed = _latest?.match;
     if (confirmed?.id != _optimistic?.id || (confirmed?.version ?? 0) > (_optimistic?.version ?? 0)) _optimistic = null;
     _fresh = !update.fromCache;
+    _logStart(update.snapshot);
     unawaited(_recordFinishedMatch(update.snapshot));
     if (_fresh && update.snapshot.phase == RoomPhase.closed && _client.activeRoomId == _roomId) {
       unawaited(_clearActiveRoom());
@@ -146,6 +151,22 @@ class RoomController extends Notifier<RoomViewState> {
     _emit();
   }
 
+  /// A match counts as started when this player first sees it live with at most the opening move on the board,
+  /// so reopening a room mid-match does not start it again.
+  void _logStart(RoomSnapshot room) {
+    final match = room.match;
+    if (!_fresh || room.phase != RoomPhase.playing || match == null || _startsLogged.contains(match.id)) return;
+    _startsLogged.add(match.id);
+    if (_marks(match) > 1 || (_client.uid != match.xUid && _client.uid != match.oUid)) return;
+    ref.read(appAnalyticsProvider).matchStart(mode: _mode(room).name, opponent: AnalyticsOpponent.online);
+  }
+
+  static int _marks(RoomMatch match) =>
+      match.game.boards.fold(0, (n, b) => n + b.cells.where((c) => c.owner != null).length);
+
+  // The wire match always decodes as Classic; the room's turn clock is the real mode.
+  static GameMode _mode(RoomSnapshot room) => room.turnSeconds == null ? GameMode.classic : GameMode.speed;
+
   /// Records this seat's result in Stats. recordOnce is idempotent per match id, so stream re-emits,
   /// cached snapshots and reopening the room never duplicate or re-date it; a rematch has a new id.
   Future<void> _recordFinishedMatch(RoomSnapshot room) async {
@@ -166,18 +187,37 @@ class RoomController extends Notifier<RoomViewState> {
             stats.MatchSummary(
               matchId: match.id,
               completedAt: DateTime.now(),
-              // The wire match always decodes as Classic; the room's turn clock is the real mode.
-              mode: room.turnSeconds == null ? GameMode.classic : GameMode.speed,
+              mode: _mode(room),
               bot: null,
               outcome: result,
-              moveCount: match.game.boards.fold(0, (n, b) => n + b.cells.where((c) => c.owner != null).length),
+              moveCount: _marks(match),
               online: true,
             ),
           );
       if (!ref.mounted) return;
       ref.invalidate(matchHistoryProvider);
-      // Counted once per match (recordOnce dedups re-emitted snapshots) toward the interstitial cap.
-      if (isNew) ref.read(interstitialControllerProvider).onMatchFinished();
+      // Counted once per match (recordOnce dedups re-emitted snapshots) toward the interstitial cap and analytics.
+      if (!isNew) return;
+      ref.read(interstitialControllerProvider).onMatchFinished();
+      ref
+          .read(appAnalyticsProvider)
+          .matchEnd(
+            mode: _mode(room).name,
+            opponent: AnalyticsOpponent.online,
+            outcome: switch (result) {
+              stats.MatchOutcome.win => AnalyticsOutcome.win,
+              stats.MatchOutcome.loss => AnalyticsOutcome.loss,
+              stats.MatchOutcome.draw => AnalyticsOutcome.draw,
+            },
+            moves: _marks(match),
+            reason: switch (outcome.reason) {
+              MatchEndReason.boardWin => AnalyticsEndReason.boardWin,
+              MatchEndReason.draw => AnalyticsEndReason.draw,
+              MatchEndReason.timeout => AnalyticsEndReason.timeout,
+              MatchEndReason.resign => AnalyticsEndReason.resign,
+              MatchEndReason.expired => null, // never reached: expired matches return above
+            },
+          );
     } on Exception {
       // Stats are best-effort and must never disturb the live room.
     }

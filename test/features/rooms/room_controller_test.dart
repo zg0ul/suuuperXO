@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
@@ -12,15 +14,24 @@ import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
 
+import '../../support/recording_analytics.dart';
+
 void main() {
   late _RoomClient client;
   late ProviderContainer container;
   late RoomController controller;
+  late RecordingAnalytics analytics;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     client = _RoomClient();
-    container = ProviderContainer(overrides: [roomClientProvider.overrideWith((ref) async => client)]);
+    analytics = RecordingAnalytics();
+    container = ProviderContainer(
+      overrides: [
+        roomClientProvider.overrideWith((ref) async => client),
+        appAnalyticsProvider.overrideWithValue(analytics),
+      ],
+    );
     await container.read(roomClientProvider.future);
     // Keep the auto-dispose family alive for the whole test, as a mounted screen would.
     container.listen(onlineRoomProvider('room'), (_, _) {});
@@ -152,6 +163,45 @@ void main() {
       expect((await history()).map((m) => m.matchId), ['match2', 'match']);
     });
   });
+
+  group('analytics', () {
+    test('a match starts once when first seen live, and ends once with this seat\'s result', () async {
+      client.seat = 'guest';
+      client.emit(4, fromCache: true);
+      expect(analytics.events, isEmpty, reason: 'a cached snapshot may be stale');
+      client
+        ..emit(5)
+        ..emit(6);
+      const win = MatchOutcome(reason: MatchEndReason.resign, winner: Player.playerTwo);
+      client
+        ..emit(7, outcome: win)
+        ..emit(8, outcome: win);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(analytics.events, ['match_start classic online', 'match_end classic online win 0 resign']);
+    });
+
+    test('reopening a room mid-match does not start the match again', () {
+      final played = GameState.initial().copyWith(
+        boards: [
+          for (var b = 0; b < 9; b++)
+            BoardState.initial().copyWith(
+              cells: [
+                for (var c = 0; c < 9; c++)
+                  BoardState.initial().cells[c].copyWith(owner: b < 2 && c == 0 ? Player.playerOne : null),
+              ],
+            ),
+        ],
+      );
+      client.emit(5, game: played);
+      expect(analytics.events, isEmpty);
+    });
+
+    test('an expired match is not reported as ended', () async {
+      client.emit(5, outcome: const MatchOutcome(reason: MatchEndReason.expired, winner: null));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(analytics.events.where((e) => e.startsWith('match_end')), isEmpty);
+    });
+  });
 }
 
 class _RoomClient implements RoomClient {
@@ -183,7 +233,14 @@ class _RoomClient implements RoomClient {
     return const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2);
   }
 
-  void emit(int revision, {bool fromCache = false, MatchOutcome? outcome, String matchId = 'match', int version = 1}) {
+  void emit(
+    int revision, {
+    bool fromCache = false,
+    MatchOutcome? outcome,
+    String matchId = 'match',
+    int version = 1,
+    GameState? game,
+  }) {
     rooms.add(
       RoomUpdate(
         fromCache: fromCache,
@@ -204,7 +261,7 @@ class _RoomClient implements RoomClient {
             oUid: 'guest',
             deadlineMs: null,
             outcome: outcome,
-            game: GameState.initial(),
+            game: game ?? GameState.initial(),
             lastMove: null,
           ),
         ),

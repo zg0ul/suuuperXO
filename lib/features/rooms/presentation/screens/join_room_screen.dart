@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/leave_screen.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -56,6 +57,7 @@ class JoinRoomScreen extends HookConsumerWidget {
             code: code,
             character: ref.read(loadoutProvider)[CosmeticCategory.character]!,
           );
+          ref.read(appAnalyticsProvider).roomJoined();
           if (context.mounted) await openRoom(context, client, receipt.roomId);
         } on RoomFailure {
           if (context.mounted) ownRoomId.value = client.activeRoomId;

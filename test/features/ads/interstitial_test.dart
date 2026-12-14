@@ -132,18 +132,28 @@ void main() {
 
   group('InterstitialController', () {
     var clock = t0;
+    var reported = 0;
     InterstitialController make(
       _Gateway g, {
       AdConfig? cfg = const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
       bool removed = false,
-    }) => InterstitialController(gateway: g, config: cfg, adsRemoved: () => removed, now: () => clock);
+    }) => InterstitialController(
+      gateway: g,
+      config: cfg,
+      adsRemoved: () => removed,
+      now: () => clock,
+      onShown: () => reported++,
+    );
     void matches(InterstitialController c, int n) {
       for (var i = 0; i < n; i++) {
         c.onMatchFinished();
       }
     }
 
-    setUp(() => clock = t0);
+    setUp(() {
+      clock = t0;
+      reported = 0;
+    });
 
     test('shows after 3 matches, reloads, then waits for cap and gap', () async {
       final g = _Gateway();
@@ -152,9 +162,11 @@ void main() {
       matches(c, 2);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 0);
+      expect(reported, 0);
       matches(c, 1);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 1);
+      expect(reported, 1); // analytics hears of each ad actually shown
       await Future<void>.delayed(Duration.zero);
       expect(g.loads, 2); // reloaded after dismiss
       matches(c, 3);
