@@ -48,6 +48,7 @@ function storedReceipt(snapshot: FirebaseFirestore.DocumentSnapshot, fingerprint
   if (snapshot.get('fingerprint') !== fingerprint) throw new HttpsError('already-exists', 'command_id_reused');
   return snapshot.get('receipt') as CommandReceipt;
 }
+/** A finished match as each player's Stats reads it, kept apart from the room, which moves on or is purged. */
 function resultData(room: RoomRecord, nowMs: number) {
   const match = room.match!;
   return {
@@ -57,6 +58,8 @@ function resultData(room: RoomRecord, nowMs: number) {
     xUid: match.xUid,
     oUid: match.oUid,
     completedAtMs: nowMs,
+    turnSeconds: room.turnSeconds,
+    moveCount: match.board.cells.filter((cell) => cell !== null).length,
   };
 }
 

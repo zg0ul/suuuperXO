@@ -173,7 +173,7 @@ The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Setting
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
 | `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | 24 h after closing |
-| `players/{uid}/results/{matchId}` | Finished match summary | That player | When that player deletes their data; the opponent's copy loses their ID |
+| `players/{uid}/results/{matchId}` | Finished match summary: outcome, both players' IDs, turn clock, move count, end time | That player | When that player deletes their data; the opponent's copy loses their ID |
 | `invites/{code}` | Room code lookup, host's mascot | Server only | With its room (stops working after 24 h) |
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |

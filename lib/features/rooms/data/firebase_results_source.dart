@@ -30,7 +30,7 @@ class FirebaseResultsSource implements OnlineResultsSource {
       final winner = outcome['winner'];
       final mark = user.uid == data['xUid'] ? 'X' : (user.uid == data['oUid'] ? 'O' : null);
       if (mark == null) continue;
-      final (turnSeconds, moveCount) = await _roomDetails(firestore, roomId, doc.id);
+      final (turnSeconds, moveCount) = storedDetails(data) ?? await _roomDetails(firestore, roomId, doc.id);
       results.add(
         OnlineResult(
           matchId: doc.id,
@@ -46,8 +46,8 @@ class FirebaseResultsSource implements OnlineResultsSource {
     return results;
   }
 
-  /// The result document carries no mode or board, so read the room (participants may). If the room has
-  /// moved on to a rematch or is gone, fall back to classic with an unknown (0) move count.
+  /// Results written before 2026-12-14 carry no mode or move count, so read the room (participants may). If the
+  /// room has moved on to a rematch or is gone, fall back to classic with an unknown (0) move count.
   Future<(int?, int)> _roomDetails(FirebaseFirestore firestore, String roomId, String matchId) async {
     try {
       final data = (await firestore.collection('rooms').doc(roomId).get()).data();
@@ -62,4 +62,13 @@ class FirebaseResultsSource implements OnlineResultsSource {
       return (null, 0);
     }
   }
+}
+
+/// The turn clock (null for Classic) and move count the server stores with each result since 2026-12-14, or null
+/// for an older result without them.
+(int?, int)? storedDetails(Map<String, Object?> data) {
+  final moves = data['moveCount'];
+  final seconds = data['turnSeconds'];
+  if (moves is! int || !data.containsKey('turnSeconds') || (seconds != null && seconds is! int)) return null;
+  return (seconds as int?, moves);
 }
