@@ -312,5 +312,16 @@
   "resetRushTagline": "اربح لوحة وامسح الباقي.",
   "variantWithClock": "{variant} · {seconds} ث",
   "timeUntimed": "بلا مؤقت",
-  "timePerTurn": "{seconds} ث لكل دور"
+  "timePerTurn": "{seconds} ث لكل دور",
+  "freeMoveWipeYours": "مسح! فُرّغت اللوحات المفتوحة. العب في أي لوحة مفتوحة.",
+  "freeMoveWipeTheirs": "مُسحت اللوحات المفتوحة. دور {name} في أي لوحة مفتوحة.",
+  "freeMoveWipeTheyHad": "كانت حركة {name} حرة لأن اللوحات مُسحت.",
+  "resetAnnouncement": "رُبحت لوحة. مُسحت اللوحات المفتوحة. الحركة التالية في أي مكان.",
+  "rulesButton": "القواعد",
+  "rulesGotIt": "فهمت",
+  "resetRushRulesTitle": "كيف يعمل سباق التصفير",
+  "resetRushRuleWipe": "اربح لوحة صغيرة فتُمسح كل اللوحات المفتوحة.",
+  "resetRushRuleKeep": "اللوحات المربوحة تبقى. تُفرّغ اللوحات المفتوحة فقط.",
+  "resetRushRuleAnywhere": "بعد المسح، تكون الحركة التالية في أي لوحة مفتوحة.",
+  "resetRushRuleWin": "الفوز بثلاث لوحات في خط، أو بأي {count} لوحات."
 }

@@ -52,6 +52,17 @@ Details that matter:
 - `GameState.moveCount` counts moves and `resets` counts wipes. Never count marks in Reset Rush: they get wiped.
 - `ResetRushRules` has two options, kept for tuning and future events: `routing` (`free` default, or `forced` to the cell's board) and `majority` (5, or `null` for none).
 
+### How a wipe looks
+
+About 0.9 s, and never in the way: the board already shows the wiped state and takes the next move while the effect plays.
+
+1. The small board's line draws and its big mark lands, as in Classic.
+2. A shockwave in the capturer's colour leaves the captured board as the mark lands, with a heavy haptic and the `reset` sound.
+3. Wiped marks dissolve (shrink, fade, blown outward) as the wave reaches them; captured boards stay.
+4. Cleared boards dip and settle back; the free-move line says the boards were wiped and the next move may go anywhere.
+
+Timing lives in `ResetTiming` (`game/presentation/feedback/reset_effect.dart`). Reduced motion shows the wiped board at once and keeps the haptic, the sound and a screen reader announcement. Tune by feel on a phone; `SCREENS=1 flutter test test/screens/reset_rush_screens_test.dart` writes frames of the effect to `build/screens/`.
+
 ### Why these rules (termination analysis, 2026-12)
 
 Simulated with a greedy policy (take a capture, block one, else random) and a random policy, 20,000 games each, in Python against the same rules.

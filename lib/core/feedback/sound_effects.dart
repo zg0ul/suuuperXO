@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
-/// The app's sounds. Files are in `assets/sounds/`, CC0 from Kenney (see LICENSE-kenney.txt there).
+/// The app's sounds. Files are in `assets/sounds/`, CC0: Kenney's (see LICENSE-kenney.txt there) and our own
+/// placeholder `reset.wav` (see README.md there).
 enum SoundEffect {
   /// A mark lands on the board.
   place(players: 3),
 
   /// A small board is won.
   capture(players: 2),
+
+  /// Reset Rush: a capture wipes the open boards. Our own placeholder sweep (CC0), not from Kenney.
+  reset,
   win,
   lose,
   draw,

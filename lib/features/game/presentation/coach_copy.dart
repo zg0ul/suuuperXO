@@ -18,6 +18,7 @@ String? freeMoveLine(
   Player? me,
 }) {
   final yours = me == null || toMove == me;
+  if (note.wiped) return yours ? l10n.freeMoveWipeYours : l10n.freeMoveWipeTheirs(nameOf(toMove));
   if (note.freeFrom case final finished?) {
     return yours ? l10n.freeMoveYours(_at(l10n, finished)) : l10n.freeMoveTheirs(nameOf(toMove), _at(l10n, finished));
   }
@@ -26,6 +27,9 @@ String? freeMoveLine(
   final mover = note.lastMover;
   if (note.lastFreeFrom case final finished? when note.sentTo != null && mover != null && mover != me) {
     return l10n.freeMoveTheyHad(nameOf(mover), _at(l10n, finished));
+  }
+  if (note.lastAfterWipe && note.sentTo != null && mover != null && mover != me) {
+    return l10n.freeMoveWipeTheyHad(nameOf(mover));
   }
   return null;
 }
