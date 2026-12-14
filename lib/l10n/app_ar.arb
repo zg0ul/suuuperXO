@@ -312,5 +312,10 @@
   "resetRushTagline": "اربح لوحة وامسح الباقي.",
   "variantWithClock": "{variant} · {seconds} ث",
   "timeUntimed": "بلا مؤقت",
-  "timePerTurn": "{seconds} ث لكل دور"
+  "timePerTurn": "{seconds} ث لكل دور",
+  "roomGameMode": "نمط اللعب",
+  "roomRulesVariant": "{variant} · بلا مؤقّت",
+  "roomRulesVariantTimed": "{variant} · {seconds} ث لكل دور",
+  "roomUnsupportedVariant": "تستخدم هذه الغرفة نمط لعب غير متوفر في نسختك من التطبيق بعد. يلزم تحديث suuuperXO للعب فيها.",
+  "roomVariantUnavailable": "هذا النمط غير متاح في الغرف عبر الإنترنت بعد. يمكن اختيار الكلاسيكي أو المحاولة لاحقًا."
 }

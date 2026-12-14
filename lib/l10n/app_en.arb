@@ -740,5 +740,12 @@
   "@variantWithClock": {"placeholders": {"variant": {"type": "String"}, "seconds": {"type": "int"}}},
   "timeUntimed": "No timer",
   "timePerTurn": "{seconds}s per turn",
-  "@timePerTurn": {"placeholders": {"seconds": {"type": "int"}}}
+  "@timePerTurn": {"placeholders": {"seconds": {"type": "int"}}},
+  "roomGameMode": "Game mode",
+  "roomRulesVariant": "{variant} · No turn limit",
+  "@roomRulesVariant": {"placeholders": {"variant": {"type": "String"}}},
+  "roomRulesVariantTimed": "{variant} · {seconds} seconds per turn",
+  "@roomRulesVariantTimed": {"placeholders": {"variant": {"type": "String"}, "seconds": {"type": "int"}}},
+  "roomUnsupportedVariant": "This room plays a game mode your app doesn’t have yet. Update suuuperXO to play it.",
+  "roomVariantUnavailable": "Online rooms can’t play that mode yet. Pick Classic, or try again later."
 }

@@ -14,6 +14,7 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/player_indicator.dart';
@@ -41,6 +42,7 @@ void main() {
     FakeRoomClient client, {
     String location = '/play-together',
     TimeControl timeControl = const TimeControl.untimed(),
+    GameVariant variant = GameVariant.classic,
     List<String>? shared,
     AppAnalytics? analytics,
     bool offline = false,
@@ -58,7 +60,9 @@ void main() {
         GoRoute(path: '/home', builder: (_, _) => const Text('HOME')),
         GoRoute(
           path: '/play-together',
-          builder: (_, _) => PlayTogetherScreen(params: PlayTogetherParams(timeControl: timeControl)),
+          builder: (_, _) => PlayTogetherScreen(
+            params: PlayTogetherParams(variant: variant, timeControl: timeControl),
+          ),
         ),
         GoRoute(
           path: JoinRoomRoute.path,
@@ -123,6 +127,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Play! https://suuuperxo.zg0ul.com/join/abcd1234');
       await tester.pump();
       await tester.ensureVisible(find.text('Join Room'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Join Room'));
       await tester.pumpAndSettle();
       expect(location(router), '/join/ABCD1234');
@@ -134,6 +139,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'nope');
       await tester.pump();
       await tester.ensureVisible(find.text('Join Room'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Join Room'));
       await tester.pumpAndSettle();
       expect(find.text('Check the room code and try again.'), findsOneWidget);
@@ -239,6 +245,148 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Private rooms are unavailable right now. Try again.'), findsOneWidget);
     expect(find.text('Create Room'), findsOneWidget);
+  });
+
+  group('Reset Rush', () {
+    testWidgets('the host picks Reset Rush, and the lobby says so', (tester) async {
+      final analytics = RecordingAnalytics();
+      final client = FakeRoomClient();
+      final router = await mount(tester, client, timeControl: TimeControl.speed, analytics: analytics);
+      expect(find.text('The original. Pure strategy.'), findsOneWidget);
+      await tester.tap(find.text('Reset Rush'));
+      await tester.pumpAndSettle();
+      expect(find.text('Capture a board, wipe the rest.'), findsOneWidget);
+      await tester.tap(find.text('Create Room'));
+      await tester.pumpAndSettle();
+      expect(client.createdVariants, [GameVariant.resetRush]);
+      expect(client.calls, ['create 15']);
+      expect(analytics.events, ['room_created reset_rush turn_15']);
+      expect(location(router), '/room/room');
+
+      client.emit(wireRoom(guest: null, turnSeconds: 15, variant: 'reset_rush'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset Rush · 15 seconds per turn'), findsOneWidget);
+    });
+
+    testWidgets('Home\'s Reset Rush is preselected', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, variant: GameVariant.resetRush);
+      await tester.tap(find.text('Create Room'));
+      await tester.pumpAndSettle();
+      expect(client.createdVariants, [GameVariant.resetRush]);
+    });
+
+    testWidgets('a server that cannot open Reset Rush yet says so instead of opening Classic', (tester) async {
+      final client = FakeRoomClient()..createFailure = 'unknown_variant';
+      final router = await mount(tester, client);
+      await tester.tap(find.text('Reset Rush'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Create Room'));
+      await tester.pumpAndSettle();
+      expect(find.text('Online rooms can’t play that mode yet. Pick Classic, or try again later.'), findsOneWidget);
+      expect(location(router), '/play-together');
+    });
+
+    testWidgets('an invitation names the variant', (tester) async {
+      final client = FakeRoomClient()
+        ..previewSeconds = 30
+        ..previewVariant = GameVariant.resetRush;
+      await mount(tester, client, location: '/join/ABCD1234');
+      expect(find.text('Reset Rush · 30 seconds per turn'), findsOneWidget);
+      expect(find.text('Join Game'), findsOneWidget);
+    });
+
+    const update = 'This room plays a game mode your app doesn’t have yet. Update suuuperXO to play it.';
+
+    testWidgets('a room this app cannot play asks for an update instead of joining', (tester) async {
+      for (final client in [
+        FakeRoomClient()..previewFailure = 'unsupported_variant',
+        FakeRoomClient()..previewVariant = null,
+      ]) {
+        await mount(tester, client, location: '/join/ABCD1234');
+        expect(find.text(update), findsOneWidget);
+        expect(find.text('Join Game'), findsNothing);
+        expect(find.text('Can’t join'), findsOneWidget);
+        expect(find.text('Retry'), findsNothing);
+      }
+    });
+
+    testWidgets('the server refusing the seat for the variant asks for an update', (tester) async {
+      final client = FakeRoomClient()..joinFailures = ['unsupported_variant'];
+      await mount(tester, client, location: '/join/ABCD1234');
+      await tester.tap(find.text('Join Game'));
+      await tester.pumpAndSettle();
+      expect(find.text(update), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+    });
+
+    testWidgets('a room in a variant this app does not know is never shown as a board', (tester) async {
+      final client = FakeRoomClient();
+      final router = await mount(tester, client, location: '/room/room');
+      // A newer app's board may not even have a shape this build reads.
+      client.emit(wireRoom(phase: 'playing', variant: 'gravity', match: {'id': 'm1', 'board': 'whatever'}));
+      await tester.pumpAndSettle();
+      expect(find.text(update), findsOneWidget);
+      expect(find.byType(MetaBoardWidget), findsNothing);
+      expect(find.text('Leave Room'), findsNothing, reason: 'a match in progress cannot be left, only resigned');
+      expect(tester.takeException(), isNull);
+
+      client.emit(wireRoom(revision: 2, phase: 'finished', variant: 'gravity', match: {'id': 'm1'}));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave Room'));
+      await tester.pumpAndSettle();
+      expect(client.calls, ['leave']);
+      await tester.tap(find.text('Back to Home'));
+      await tester.pumpAndSettle();
+      expect(location(router), '/home');
+    });
+
+    testWidgets('the match names Reset Rush, and a rematch keeps it', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, location: '/room/room');
+      client.emit(
+        wireRoom(
+          phase: 'playing',
+          variant: 'reset_rush',
+          match: wireMatch(moves: 'X', turn: 'O', resetRush: (moves: 23, resets: 2, decidedBy: null)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reset Rush'), findsOneWidget);
+      expect(find.text('Turn 24'), findsOneWidget, reason: 'cleared marks still count as moves');
+
+      final over = wireMatch(
+        boards: ['X', 'X', 'O', 'O', 'open', 'X', 'X', 'X', 'open'],
+        winner: 'X',
+        outcome: {'reason': 'majority', 'winner': 'X'},
+        resetRush: (moves: 41, resets: 6, decidedBy: 'majority'),
+      );
+      client.emit(wireRoom(revision: 2, phase: 'finished', variant: 'reset_rush', match: over));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      client.emit(
+        wireRoom(
+          revision: 6,
+          phase: 'playing',
+          variant: 'reset_rush',
+          match: wireMatch(id: 'm2', x: 'guest', o: 'host', resetRush: (moves: 0, resets: 0, decidedBy: null)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Reset Rush'), findsOneWidget);
+      expect(find.text('Turn 1'), findsOneWidget);
+    });
+
+    testWidgets('a Classic match shows no variant name', (tester) async {
+      final client = FakeRoomClient();
+      await mount(tester, client, location: '/room/room');
+      client.emit(wireRoom(phase: 'playing', match: wireMatch()));
+      await tester.pumpAndSettle();
+      expect(find.text('Classic'), findsNothing);
+    });
   });
 
   group('in the room', () {
@@ -474,6 +622,13 @@ void main() {
       'lobby': wireRoom(guest: null),
       'ready': wireRoom(),
       'match': wireRoom(phase: 'playing', match: wireMatch()),
+      'reset rush match': wireRoom(
+        phase: 'playing',
+        variant: 'reset_rush',
+        turnSeconds: 30,
+        match: wireMatch(resetRush: (moves: 4, resets: 1, decidedBy: null)),
+      ),
+      'unknown variant': wireRoom(phase: 'finished', variant: 'gravity', match: {'id': 'm1'}),
       'result': wireRoom(phase: 'finished', match: over, votes: ['guest']),
     };
     for (final MapEntry(key: name, value: room) in rooms.entries) {

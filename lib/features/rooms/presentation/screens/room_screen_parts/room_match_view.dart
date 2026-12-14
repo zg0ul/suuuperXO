@@ -5,6 +5,7 @@ class _RoomMatchView extends HookConsumerWidget {
   const _RoomMatchView({
     super.key,
     required this.room,
+    required this.variant,
     required this.match,
     required this.uid,
     required this.mine,
@@ -16,6 +17,9 @@ class _RoomMatchView extends HookConsumerWidget {
   });
 
   final RoomSnapshot room;
+
+  /// The room's rules, known to this build.
+  final GameVariant variant;
   final RoomMatch match;
   final String uid;
 
@@ -122,6 +126,17 @@ class _RoomMatchView extends HookConsumerWidget {
                       ),
                     ),
                   ),
+                  // The friend picked the rules, so they stay named. Classic needs no name: it is what a room has
+                  // always been.
+                  if (variant != GameVariant.classic)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s4),
+                      child: Text(
+                        variantName(l10n, variant),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.style(AppTypography.label, weight: FontWeight.w700, color: screenMuted),
+                      ),
+                    ),
                   _ConnectionStrip(
                     state: state,
                     controller: controller,

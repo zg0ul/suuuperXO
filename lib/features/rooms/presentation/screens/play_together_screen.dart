@@ -15,7 +15,9 @@ import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/game/domain/match/time_control.dart';
+import 'package:suuuperxo/features/game/presentation/variant_copy.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/invite_link.dart';
@@ -31,7 +33,7 @@ import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 part 'play_together_screen_parts/create_room_card.dart';
 part 'play_together_screen_parts/enter_code_card.dart';
 
-/// Create a room or enter an invite. [params] is what Home had selected: a timed match preselects its turn timer.
+/// Create a room or enter an invite. [params] is what Home had selected: it preselects the variant and turn timer.
 class PlayTogetherScreen extends HookConsumerWidget {
   const PlayTogetherScreen({super.key, this.params = const PlayTogetherParams()});
 
@@ -40,11 +42,12 @@ class PlayTogetherScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final variant = useState(params.variant);
     final turnSeconds = useState<int?>(params.timeControl.turnSeconds);
     final busy = useState(false);
     final failure = useState<String?>(null);
     // Kept after a lost reply, so trying again returns the same room instead of creating a second one.
-    final attempt = useRef<({int? seconds, String id})?>(null);
+    final attempt = useRef<({GameVariant variant, int? seconds, String id})?>(null);
 
     Future<void> perform(Future<void> Function(RoomClient client) action) async {
       if (busy.value) return;
@@ -72,18 +75,22 @@ class PlayTogetherScreen extends HookConsumerWidget {
 
     Future<void> create(RoomClient client) async {
       final seconds = turnSeconds.value;
+      final rules = variant.value;
       final existing = attempt.value;
-      final id = existing != null && existing.seconds == seconds ? existing.id : newRoomCommandId();
-      attempt.value = (seconds: seconds, id: id);
+      final id = existing != null && existing.seconds == seconds && existing.variant == rules
+          ? existing.id
+          : newRoomCommandId();
+      attempt.value = (variant: rules, seconds: seconds, id: id);
       final receipt = await client.createRoom(
         commandId: id,
         turnSeconds: seconds,
         character: ref.read(loadoutProvider)[CosmeticCategory.character]!,
+        variant: rules,
       );
       attempt.value = null;
       ref
           .read(appAnalyticsProvider)
-          .roomCreated(variant: params.variant.wire, timeControl: TimeControl.fromTurnSeconds(seconds).wire);
+          .roomCreated(variant: rules.wire, timeControl: TimeControl.fromTurnSeconds(seconds).wire);
       if (context.mounted) await openRoom(context, client, receipt.roomId);
     }
 
@@ -114,6 +121,8 @@ class PlayTogetherScreen extends HookConsumerWidget {
                     padding: const EdgeInsets.all(AppSpacing.s16),
                     children: [
                       _CreateRoomCard(
+                        variant: variant.value,
+                        onVariantChange: busy.value ? null : (choice) => variant.value = choice,
                         turnSeconds: turnSeconds.value,
                         onTurnSecondsChange: busy.value ? null : (seconds) => turnSeconds.value = seconds,
                         onCreate: busy.value ? null : () => unawaited(perform(create)),

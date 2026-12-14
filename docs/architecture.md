@@ -94,6 +94,8 @@ stateDiagram-v2
   closed --> [*]: purged 24 h later
 ```
 
+A room plays one variant for its whole life, chosen by the host in `createRoom` and stored as `variant` on the room and its invite (absent on older rooms, which are Classic). `startMatch` and every rematch build the board with `initialBoard(variant)`, and `submitMove` reports a Reset Rush win by majority or by most boards as outcome `majority` or `most_boards`. Because an app from before variants would read a Reset Rush board as Classic, `previewRoom` and `joinRoom` take the caller's `supportedVariants` and refuse any other variant with `unsupported_variant`; apps that send no list are treated as Classic-only. Only a new seat is checked, so a seated guest always gets back in. The Functions must be deployed before an app that offers Reset Rush ships: an older server ignores `variant`, so the app checks that `createRoom` echoed it and otherwise closes the Classic room it got and says the mode is unavailable online.
+
 Speed turns (15, 30 or 60 s) have three guards: `submitMove` rejects late moves, a Cloud Task ends the match at the deadline, and a one-minute sweep catches anything missed.
 
 `dueAtMs` is the next time the server must act on a room, and that sweep reads it. Closing a room sets it to 24 hours later (`closedRoomRetentionMs`); when it passes, `purgeRoom` deletes the room, its invite (if the code still points at it) and every receipt for it. The delay keeps receipts for retries and the result readable. A phone watching a purged room gets `permission-denied`, because the rules check members; the app shows the room as closed and drops it from Resume.
@@ -131,9 +133,9 @@ sequenceDiagram
   H->>G: shares https://suuuperxo.zg0ul.com/join/CODE
   alt app installed
     G->>G: the system opens the app on the join screen, above Home
-    G->>F: previewRoom(code)
-    F-->>G: mode and timer
-    G->>F: joinRoom(code), after a tap on Join
+    G->>F: previewRoom(code, supportedVariants)
+    F-->>G: timer and variant, or unsupported_variant
+    G->>F: joinRoom(code, supportedVariants), after a tap on Join
   else not installed
     G->>W: opens the same link as a page
     W-->>G: shows the code and how to get the game
@@ -190,9 +192,9 @@ The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Setting
 
 | Where | Contents | Who can read | Deleted today |
 |---|---|---|---|
-| `rooms/{id}` | Players, their mascots, board, phase, deadlines | Its two players | 24 h after closing |
-| `players/{uid}/results/{matchId}` | Finished match summary: outcome, both players' IDs, turn clock, move count, end time | That player | When that player deletes their data; the opponent's copy loses their ID |
-| `invites/{code}` | Room code lookup, host's mascot | Server only | With its room (stops working after 24 h) |
+| `rooms/{id}` | Players, their mascots, variant, board, phase, deadlines | Its two players | 24 h after closing |
+| `players/{uid}/results/{matchId}` | Finished match summary: outcome, both players' IDs, turn clock, variant (when not Classic), move count, end time | That player | When that player deletes their data; the opponent's copy loses their ID |
+| `invites/{code}` | Room code lookup, host's mascot, variant and turn clock | Server only | With its room (stops working after 24 h) |
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
 | Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
@@ -237,6 +239,7 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-14 | Sound effects with `audioplayers` and Kenney CC0 files | One maintained plugin covers iOS and Android with low-latency players; CC0 needs no credit or licence fee | Music is added, or latency is audible on low-end phones |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 | 2026-12-14 | Variant, time control, opponent and match type are separate; unknown variants are never read as Classic | A new mode must not mean editing every screen, and an old client must never silently play a different game | A variant needs rules that depend on the clock or the opponent |
+| 2026-12-15 | Apps declare `supportedVariants`; the server refuses them rooms of any other variant | Installed apps cannot be updated from the server, and an old one would play Reset Rush under Classic rules without noticing | Forced app updates exist, or variants become data the app can load |
 
 Add a row when a choice would be expensive to reverse.
 

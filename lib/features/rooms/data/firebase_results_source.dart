@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/data/firebase_room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
@@ -27,6 +28,9 @@ class FirebaseResultsSource implements OnlineResultsSource {
       final roomId = data['roomId'];
       if (outcome is! Map || completedAtMs is! int || roomId is! String || (skip?.call(doc.id) ?? false)) continue;
       if (outcome['reason'] == 'expired') continue;
+      // A variant this build does not know is left out, not counted as Classic; the rest still sync.
+      final variant = storedVariant(data);
+      if (variant == null) continue;
       final winner = outcome['winner'];
       final mark = user.uid == data['xUid'] ? 'X' : (user.uid == data['oUid'] ? 'O' : null);
       if (mark == null) continue;
@@ -40,6 +44,7 @@ class FirebaseResultsSource implements OnlineResultsSource {
               : (winner == mark ? stats.MatchOutcome.win : stats.MatchOutcome.loss),
           turnSeconds: turnSeconds,
           moveCount: moveCount,
+          variant: variant,
         ),
       );
     }
@@ -54,15 +59,17 @@ class FirebaseResultsSource implements OnlineResultsSource {
       if (data == null) return (null, 0);
       final room = RoomSnapshot.fromWire(data);
       final match = room.match;
-      final moves = match != null && match.id == matchId
-          ? match.game.boards.fold(0, (n, b) => n + b.cells.where((c) => c.owner != null).length)
-          : 0;
+      final moves = match != null && match.id == matchId ? match.game.moveCount : 0;
       return (room.turnSeconds, moves);
     } on Object {
       return (null, 0);
     }
   }
 }
+
+/// The rules a result was played under: Classic when it carries none (the server writes one only for other
+/// variants), null for a variant this build does not know.
+GameVariant? storedVariant(Map<String, Object?> data) => GameVariant.fromWire(data['variant']);
 
 /// The turn clock (null for Classic) and move count the server stores with each result since 2026-12-14, or null
 /// for an older result without them.

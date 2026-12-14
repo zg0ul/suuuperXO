@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/data/firebase_room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 
@@ -23,6 +24,19 @@ void main() {
   test('unknown and unflavored builds refuse to connect instead of falling back to dev', () {
     expect(() => FirebaseRoomClient.cloudOptionsFor(null), throwsStateError);
     expect(() => FirebaseRoomClient.cloudOptionsFor('other'), throwsStateError);
+  });
+
+  test('the app tells the server every variant it can play', () {
+    expect(FirebaseRoomClient.supportedVariants, ['classic', 'reset_rush']);
+  });
+
+  test('a server that ignored the variant is caught instead of opening a Classic room in its place', () {
+    const receipt = {'roomId': 'r', 'revision': 1, 'matchId': null, 'version': null};
+    // A server from before variants echoes nothing: fine for Classic, wrong for anything else.
+    expect(FirebaseRoomClient.appliedVariant(receipt, GameVariant.classic), isTrue);
+    expect(FirebaseRoomClient.appliedVariant(receipt, GameVariant.resetRush), isFalse);
+    expect(FirebaseRoomClient.appliedVariant({...receipt, 'variant': 'reset_rush'}, GameVariant.resetRush), isTrue);
+    expect(FirebaseRoomClient.appliedVariant({...receipt, 'variant': 'classic'}, GameVariant.resetRush), isFalse);
   });
 
   test('a watched room the rules no longer let you read is reported as gone', () {

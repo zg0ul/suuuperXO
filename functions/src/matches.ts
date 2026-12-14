@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { applyMove, type Move } from './game_rules.js';
+import { applyMove, initialBoard, type Move, type WireBoard } from './game_rules.js';
 import { commandFingerprint, db, type CommandReceipt, type RoomRecord } from './rooms.js';
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -9,14 +9,6 @@ const dayMs = 24 * 60 * 60 * 1000;
  * retries and a last look at the result; the privacy page promises removal within seven days of closing.
  */
 export const closedRoomRetentionMs = dayMs;
-const initialBoard = (): NonNullable<RoomRecord['match']>['board'] => ({
-  cells: Array.from({ length: 81 }, () => null),
-  boards: Array.from({ length: 9 }, () => 'open'),
-  turn: 'X' as const,
-  nextBoard: null,
-  winner: null,
-  lastMove: null,
-});
 function commandRef(uid: string, commandId: unknown) {
   if (typeof commandId !== 'string' || commandId.length < 1 || commandId.length > 128) {
     throw new HttpsError('invalid-argument', 'invalid_command_id');
@@ -59,8 +51,20 @@ function resultData(room: RoomRecord, nowMs: number) {
     oUid: match.oUid,
     completedAtMs: nowMs,
     turnSeconds: room.turnSeconds,
-    moveCount: match.board.cells.filter((cell) => cell !== null).length,
+    // Reset Rush wipes marks, so its board counts moves itself; a Classic board's marks are its moves.
+    moveCount: match.board.moves ?? match.board.cells.filter((cell) => cell !== null).length,
+    // Only non-Classic results carry it: a result without one is Classic, as every result before variants was.
+    ...(room.variant !== undefined && room.variant !== 'classic' ? { variant: room.variant } : {}),
   };
+}
+
+/** Why a finished board ended the match, as the room's outcome reports it. */
+export function boardOutcome(board: WireBoard): { reason: string; winner: 'X' | 'O' | null } | null {
+  if (board.winner === null) return null;
+  if (board.winner === 'draw') return { reason: 'draw', winner: null };
+  const reason =
+    board.decidedBy === 'majority' ? 'majority' : board.decidedBy === 'most_boards' ? 'most_boards' : 'board_win';
+  return { reason, winner: board.winner };
 }
 
 export async function submitMove(
@@ -95,13 +99,7 @@ export async function submitMove(
     const nextBoard = applyMove(match.board, move);
     if (!nextBoard) throw new HttpsError('failed-precondition', 'illegal_move');
     const version = match.version + 1;
-    const outcome =
-      nextBoard.winner === null
-        ? null
-        : {
-            reason: nextBoard.winner === 'draw' ? 'draw' : 'board_win',
-            winner: nextBoard.winner === 'draw' ? null : nextBoard.winner,
-          };
+    const outcome = boardOutcome(nextBoard);
     const updatedMatch = {
       ...match,
       version,
@@ -240,7 +238,8 @@ export async function voteRematch(
         version: 1,
         xUid: previous.oUid,
         oUid: previous.xUid,
-        board: initialBoard(),
+        // A rematch plays the room's rules again.
+        board: initialBoard(room.variant ?? 'classic'),
         deadlineMs: room.turnSeconds === null ? null : Date.now() + room.turnSeconds * 1000,
         outcome: null,
       };

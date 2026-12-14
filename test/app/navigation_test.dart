@@ -155,6 +155,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ABCD1234');
     await tester.pump();
     await tester.ensureVisible(find.text('Join Room'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Join Room'));
     await tester.pumpAndSettle();
     expect(find.byType(JoinRoomScreen), findsOneWidget);
