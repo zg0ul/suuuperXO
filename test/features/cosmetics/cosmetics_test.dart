@@ -15,6 +15,7 @@ import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
+import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
@@ -58,15 +59,31 @@ void main() {
       }
     });
 
-    // The legal-move signal is the active border, which must reach 3:1 against the board on its own (WCAG 1.4.11);
-    // the active tint is redundant reinforcement and must still be visible (>=1.15:1) but cannot be strong, because a
-    // stronger tint would push marks under 3:1. The marks themselves are checked per pairing in match_colors_test.
-    test('every board theme keeps its active border and legal tint readable', () {
+    // The legal-move signal is the outline in the mover's colour, which reaches 3:1 on the board because the marks do
+    // (match_colors_test). The tint is reinforcement: visible (>=1.15:1), never strong, or marks would drop under 3:1.
+    test('every board theme shows the legal tint of either player', () {
       for (final t in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
-        final bg = t.preview;
-        final active = Color.alphaBlend(t.activeFill, bg);
-        expect(_contrast(Color.alphaBlend(t.activeBorder, bg), bg), greaterThanOrEqualTo(3), reason: '${t.id} border');
-        expect(_contrast(active, bg), greaterThanOrEqualTo(1.15), reason: '${t.id} active tint');
+        for (final mover in [t.you, t.them]) {
+          expect(
+            _contrast(activeTileFill(t.preview, mover, t.legalTint), t.preview),
+            greaterThanOrEqualTo(1.15),
+            reason: '${t.id} tint of $mover',
+          );
+        }
+      }
+    });
+
+    // The theme owns the match screen: its text reads on it, and the board still stands apart from it.
+    test('every board theme keeps its match screen readable', () {
+      for (final t in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
+        for (final (name, text) in [
+          ('text', t.screenText),
+          ('muted', t.screenMuted),
+          ('highlight', t.screenHighlight),
+        ]) {
+          expect(_contrast(text, t.screen), greaterThanOrEqualTo(4.5), reason: '${t.id} $name');
+        }
+        expect(_contrast(t.preview, t.screen), greaterThanOrEqualTo(1.1), reason: '${t.id} board vs screen');
       }
     });
   });

@@ -1,7 +1,7 @@
 part of '../room_screen.dart';
 
 /// The same match layout as a local game: players on top, the board as the hero, one control row below.
-class _RoomMatchView extends HookWidget {
+class _RoomMatchView extends HookConsumerWidget {
   const _RoomMatchView({
     super.key,
     required this.room,
@@ -30,8 +30,9 @@ class _RoomMatchView extends HookWidget {
   final VoidCallback onLeave;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final screenMuted = ref.watch(equippedBoardThemeProvider.select((t) => t.screenMuted));
     final me = match.playerFor(uid);
     final them = me == Player.playerOne ? Player.playerTwo : Player.playerOne;
     final outcome = match.outcome;
@@ -43,6 +44,17 @@ class _RoomMatchView extends HookWidget {
     final moves = movesPlayed(match.game);
     final showResult = useState(false);
     final announceMark = markChanged && playing && !hasMarks(match.game, me);
+    // A room keeps only the last move, so a friend's free move is explained while it is theirs to make.
+    final freeMove = !playing
+        ? null
+        : freeMoveLine(
+            l10n,
+            coachNote(match.game, last: match.lastMove),
+            toMove: match.game.currentPlayer,
+            nameOf: (side) => side == me ? l10n.you : l10n.friend,
+            free: isFreeMove(match.game),
+            me: me,
+          );
 
     // The winning line draws and is read before the result covers it.
     useEffect(() {
@@ -54,95 +66,97 @@ class _RoomMatchView extends HookWidget {
 
     return Stack(
       children: [
-        SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.none),
-                child: Semantics(
-                  container: true,
-                  explicitChildNodes: true,
-                  liveRegion: true,
-                  label: !playing ? null : (myTurn ? l10n.roomTurnYou : l10n.roomTurnOpponent),
-                  child: Row(
-                    spacing: AppSpacing.s8,
-                    children: [
-                      // You stay on the left even after a rematch swaps the marks.
-                      Expanded(
-                        child: PlayerIndicator(
-                          name: l10n.you,
-                          characterId: mine,
-                          characterState: CharacterState.idle,
-                          side: me,
-                          active: myTurn,
-                          status: myTurn ? l10n.turnYours : l10n.turnUpNext,
-                        ),
-                      ),
-                      if (state.remainingSeconds case final seconds? when playing)
-                        SpeedTimer(timer: seconds)
-                      else
-                        Text(
-                          l10n.matchTurn(playing ? moves + 1 : moves),
-                          style: AppTypography.style(
-                            AppTypography.label,
-                            weight: FontWeight.w600,
-                            color: AppTheme.muted,
+        Positioned.fill(
+          child: MatchSurface(
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.none),
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      liveRegion: true,
+                      label: !playing ? null : (myTurn ? l10n.roomTurnYou : l10n.roomTurnOpponent),
+                      child: Row(
+                        spacing: AppSpacing.s8,
+                        children: [
+                          // You stay on the left even after a rematch swaps the marks.
+                          Expanded(
+                            child: PlayerIndicator(
+                              name: l10n.you,
+                              characterId: mine,
+                              characterState: CharacterState.idle,
+                              side: me,
+                              active: myTurn,
+                              status: myTurn ? l10n.turnYours : l10n.turnUpNext,
+                            ),
                           ),
-                        ),
-                      Expanded(
-                        child: PlayerIndicator(
-                          name: l10n.friend,
-                          characterId: theirs,
-                          characterState: theirTurn ? CharacterState.thinking : CharacterState.idle,
-                          side: them,
-                          active: theirTurn,
-                          status: theirTurn ? l10n.turnThinking : l10n.turnUpNext,
-                          trailing: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              _ConnectionStrip(
-                state: state,
-                controller: controller,
-                idle: announceMark
-                    ? Semantics(
-                        liveRegion: true,
-                        child: SpeechBubble(
-                          text: l10n.roomMarkChanged(me == Player.playerOne ? l10n.sideX : l10n.sideO),
-                        ),
-                      )
-                    : myTurn && isFreeMove(match.game)
-                    ? SpeechBubble(text: l10n.freeMoveHint)
-                    : null,
-              ),
-              Expanded(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppSpacing.s8),
-                      child: MetaBoardWidget(
-                        game: match.game,
-                        lastMove: match.lastMove,
-                        onMove: state.canMove ? (board, cell) => unawaited(controller.move(board, cell)) : null,
+                          if (state.remainingSeconds case final seconds? when playing)
+                            SpeedTimer(timer: seconds)
+                          else
+                            Text(
+                              l10n.matchTurn(playing ? moves + 1 : moves),
+                              style: AppTypography.style(
+                                AppTypography.label,
+                                weight: FontWeight.w600,
+                                color: screenMuted,
+                              ),
+                            ),
+                          Expanded(
+                            child: PlayerIndicator(
+                              name: l10n.friend,
+                              characterId: theirs,
+                              characterState: theirTurn ? CharacterState.thinking : CharacterState.idle,
+                              side: them,
+                              active: theirTurn,
+                              status: theirTurn ? l10n.turnThinking : l10n.turnUpNext,
+                              trailing: true,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
+                  _ConnectionStrip(
+                    state: state,
+                    controller: controller,
+                    idle: announceMark
+                        ? Semantics(
+                            liveRegion: true,
+                            child: SpeechBubble(
+                              text: l10n.roomMarkChanged(me == Player.playerOne ? l10n.sideX : l10n.sideO),
+                            ),
+                          )
+                        : switch (freeMove) {
+                            final line? => FreeMoveBubble(text: line),
+                            null => null,
+                          },
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12),
+                        child: MetaBoardWidget(
+                          game: match.game,
+                          lastMove: match.lastMove,
+                          onMove: state.canMove ? (board, cell) => unawaited(controller.move(board, cell)) : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
+                    child: StickerButton(
+                      label: l10n.menu,
+                      onPressed: over ? null : () => unawaited(_openMenu(context)),
+                      variant: StickerVariant.accent,
+                      size: StickerSize.medium,
+                    ),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.s8),
-                child: StickerButton(
-                  label: l10n.menu,
-                  onPressed: over ? null : () => unawaited(_openMenu(context)),
-                  variant: StickerVariant.accent,
-                  size: StickerSize.medium,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         if (over && showResult.value)

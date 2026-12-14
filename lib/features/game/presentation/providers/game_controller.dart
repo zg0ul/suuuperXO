@@ -20,6 +20,10 @@ const botPlayer = Player.playerTwo;
 class GameController extends _$GameController {
   final List<({int boardIdx, int cellIdx})> _moveHistory = [];
   BotDifficulty? _bot;
+  Duration _botPause = _botMinDelay;
+  bool _botWaits = false;
+  bool _countsInStats = true;
+  int _playerMoves = 0;
   String _matchId = _newMatchId();
   bool _timedOut = false;
 
@@ -33,8 +37,20 @@ class GameController extends _$GameController {
     return GameState.initial();
   }
 
-  void startGame({GameMode mode = GameMode.classic, BotDifficulty? bot}) {
+  /// [botPause] is the least time the bot takes to answer. With [botWaits] the bot does not answer until
+  /// [letBotPlay], so the practice game can let the player read the coach first. A game that is not
+  /// [countsInStats], like practice, is never recorded.
+  void startGame({
+    GameMode mode = GameMode.classic,
+    BotDifficulty? bot,
+    Duration botPause = _botMinDelay,
+    bool botWaits = false,
+    bool countsInStats = true,
+  }) {
     _bot = bot;
+    _botPause = botPause;
+    _botWaits = botWaits;
+    _countsInStats = countsInStats;
     _matchId = _newMatchId();
     _moveHistory.clear();
     _timedOut = false;
@@ -49,9 +65,25 @@ class GameController extends _$GameController {
   void makeMove(int boardIndex, int cellIndex) {
     final repo = ref.read(gameRepositoryProvider);
     if (!repo.isValidMove(state, boardIndex, cellIndex)) return;
+    if (!isBotTurn) _playerMoves++;
     _moveHistory.add((boardIdx: boardIndex, cellIdx: cellIndex));
     state = repo.makeMove(state, boardIndex, cellIndex);
     if (state.result != GameResult.inProgress) unawaited(_recordResult());
+    if (isBotTurn && !_botWaits) unawaited(_playBotTurn());
+  }
+
+  /// Counts moves made by a person (not the bot), across games. It never goes back, not even on undo, so a
+  /// screen can key the undo window to it.
+  int get playerMoves => _playerMoves;
+
+  /// Stops the bot waiting for [letBotPlay] for the rest of this game, and answers now if it is its turn.
+  void stopWaiting() {
+    _botWaits = false;
+    if (isBotTurn) unawaited(_playBotTurn());
+  }
+
+  /// Lets a waiting bot answer (see `botWaits` on [startGame]). Does nothing when it is not the bot's turn.
+  void letBotPlay() {
     if (isBotTurn) unawaited(_playBotTurn());
   }
 
@@ -59,7 +91,7 @@ class GameController extends _$GameController {
     final bot = _bot;
     if (bot == null) return;
     final before = state;
-    final (move, _) = await (chooseBotMoveAsync(before, bot), Future<void>.delayed(_botMinDelay)).wait;
+    final (move, _) = await (chooseBotMoveAsync(before, bot), Future<void>.delayed(_botPause)).wait;
     // Undo, restart or a new game during the search makes this answer stale.
     if (!ref.mounted || !identical(state, before) || move == null) return;
     makeMove(move.boardIdx, move.cellIdx);
@@ -100,8 +132,9 @@ class GameController extends _$GameController {
   }
 
   Future<void> _recordResult() async {
-    // Stats are the player's record vs the bot; a same-device game has no single "you" to credit.
-    if (_bot == null) return;
+    // Stats are the player's record vs the bot; a same-device game has no single "you" to credit, and
+    // practice is not a real match.
+    if (_bot == null || !_countsInStats) return;
     final outcome = switch (state.result) {
       GameResult.wonByPlayerOne => MatchOutcome.win,
       GameResult.wonByPlayerTwo => MatchOutcome.loss,
@@ -130,4 +163,8 @@ class GameController extends _$GameController {
   bool get canUndo => _moveHistory.isNotEmpty && !_timedOut;
 
   ({int boardIdx, int cellIdx})? get lastMove => canUndo ? _moveHistory.last : null;
+
+  /// The move before [lastMove], so the coach can tell whether [lastMove] was a free move.
+  ({int boardIdx, int cellIdx})? get previousMove =>
+      canUndo && _moveHistory.length >= 2 ? _moveHistory[_moveHistory.length - 2] : null;
 }

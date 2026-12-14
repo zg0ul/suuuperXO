@@ -4,7 +4,6 @@ import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
-import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 
@@ -31,35 +30,18 @@ class MiniBoard extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.s6),
           child: LayoutBuilder(
-            // SmallBoardWidget only takes taps while "active", and active also tints the board amber. A lone
-            // practice board has no legal-move rule to signal, so the tint is switched off for this scope.
-            builder: (context, constraints) => ProviderScope(
-              overrides: [equippedBoardThemeProvider.overrideWithValue(_untinted(theme))],
-              child: SmallBoardWidget(
-                board: board,
-                boardIndex: 0,
-                isActive: onMove != null && board.status == BoardStatus.active,
-                boardSize: constraints.biggest.shortestSide,
-                lastMove: lastMove,
-                onMove: onMove,
-              ),
+            // No tint: a lone practice board has no legal-move rule to signal.
+            builder: (context, constraints) => SmallBoardWidget(
+              board: board,
+              boardIndex: 0,
+              isActive: onMove != null && board.status == BoardStatus.active,
+              boardSize: constraints.biggest.shortestSide,
+              lastMove: lastMove,
+              onMove: onMove,
             ),
           ),
         ),
       ),
     );
   }
-
-  static BoardThemeDefinition _untinted(BoardThemeDefinition t) => BoardThemeDefinition(
-    id: t.id,
-    preview: t.preview,
-    you: t.you,
-    them: t.them,
-    charactersKeepColors: t.charactersKeepColors,
-    ink: t.ink,
-    activeFill: Colors.transparent,
-    activeBorder: t.activeBorder,
-    chromeYou: t.chromeYou,
-    chromeThem: t.chromeThem,
-  );
 }

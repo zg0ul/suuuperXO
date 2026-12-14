@@ -24,21 +24,29 @@ class LogoWidget extends ConsumerWidget {
 
     final baseStyle = AppTypography.style(title, weight: FontWeight.w700, letterSpacing: -0.02 * title);
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(context.l10n.logoWordmark, style: baseStyle.copyWith(color: AppTheme.textPrimary)),
-        Text(
-          'X',
-          style: baseStyle.copyWith(fontSize: mark, color: theme.accentYou),
-        ),
-        Text(
-          'O',
-          style: baseStyle.copyWith(fontSize: mark, color: theme.accentThem),
-        ),
-      ],
+    // The wordmark is a brand mark, not a sentence: it reads left to right in
+    // every language, so the X and O stay after "suuuper" in Arabic too.
+    // One name for screen readers, which would otherwise read the three pieces in the page's direction.
+    return Semantics(
+      label: context.l10n.appTitle,
+      excludeSemantics: true,
+      child: Row(
+        textDirection: TextDirection.ltr,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(context.l10n.logoWordmark, style: baseStyle.copyWith(color: AppTheme.textPrimary)),
+          Text(
+            'X',
+            style: baseStyle.copyWith(fontSize: mark, color: theme.accentYou),
+          ),
+          Text(
+            'O',
+            style: baseStyle.copyWith(fontSize: mark, color: theme.accentThem),
+          ),
+        ],
+      ),
     );
   }
 }

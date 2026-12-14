@@ -90,20 +90,24 @@ void main() {
     });
   });
 
-  // A mark reaches 3:1 on every layer it can sit on, for every theme and every two mascots that can meet.
-  test('both players stay readable on every layer of every board and on the app around it', () {
+  // A mark reaches 3:1 on every layer it can sit on, for every theme and every two mascots that can meet. A legal
+  // board is tinted in the mover's colour, so marks are checked on both players' tints.
+  test('both players stay readable on every layer of every board and on the screens around it', () {
     for (final t in _themes) {
-      final active = Color.alphaBlend(t.activeFill, t.preview);
       for (final mine in _characters) {
         for (final theirs in _characters) {
           final pair = '${t.id}: ${mine.id} vs ${theirs.id}';
           final (:marks, :accents) = matchColors(t, mine: mine.id, theirs: theirs.id);
+          final tints = {
+            for (final mover in [marks.x, marks.o]) 'tint of $mover': activeTileFill(t.preview, mover, t.legalTint),
+          };
           for (final mark in [marks.x, marks.o]) {
             final layers = {
               'board': t.preview,
-              'active': active,
+              ...tints,
               'last on board': Color.alphaBlend(mark.withValues(alpha: 0.15), t.preview),
-              'last on active': Color.alphaBlend(mark.withValues(alpha: 0.15), active),
+              for (final MapEntry(:key, :value) in tints.entries)
+                'last on $key': Color.alphaBlend(mark.withValues(alpha: 0.15), value),
               'won fill': wonTileFill(t.preview, mark),
             };
             layers.forEach((name, layer) {
@@ -114,6 +118,10 @@ void main() {
             for (final surface in [AppTheme.bg, AppTheme.canvas, AppTheme.card, AppTheme.cardRaised]) {
               expect(_contrast(accent, surface), greaterThanOrEqualTo(3), reason: '$pair, $accent on $surface');
             }
+          }
+          // Around the board, mascots wear the accents, or the marks on a light screen (MatchSurface).
+          for (final worn in t.screenIsLight ? [marks.x, marks.o] : [accents.x, accents.o]) {
+            expect(_contrast(worn, t.screen), greaterThanOrEqualTo(3), reason: '$pair, $worn on the match screen');
           }
         }
       }

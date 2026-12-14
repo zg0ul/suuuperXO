@@ -82,6 +82,16 @@ void main() {
       expect(ctrl.canUndo, isFalse);
     });
 
+    test('a game started outside Stats, like practice, is not recorded', () async {
+      final store = _FakeStore();
+      final c = _container(store);
+      c.read(gameControllerProvider.notifier)
+        ..startGame(bot: BotDifficulty.easy, countsInStats: false)
+        ..timeOut();
+      await Future<void>.delayed(Duration.zero);
+      expect(store.recorded, isEmpty);
+    });
+
     test('is a no-op once the game is finished', () {
       final c = _container(_FakeStore());
       final ctrl = c.read(gameControllerProvider.notifier)..startGame(mode: GameMode.speed);

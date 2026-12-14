@@ -1,7 +1,8 @@
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/side_mark.dart';
@@ -9,8 +10,8 @@ import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 /// One side of the match header: mascot, mark and name, and a status line. The waiting side's mascot shrinks: its
-/// colour says who it is, so it must never fade.
-class PlayerIndicator extends StatelessWidget {
+/// colour says who it is, so it must never fade. Text takes the equipped theme's screen colours.
+class PlayerIndicator extends ConsumerWidget {
   final String name;
   final String characterId;
   final CharacterState characterState;
@@ -33,14 +34,15 @@ class PlayerIndicator extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final theme = ref.watch(equippedBoardThemeProvider);
     final label = Flexible(
       child: Text(
         name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w700, color: Colors.white),
+        style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w700, color: theme.screenText),
       ),
     );
     final mark = SideMark(side);
@@ -56,7 +58,7 @@ class PlayerIndicator extends StatelessWidget {
           style: AppTypography.style(
             AppTypography.label,
             weight: FontWeight.w600,
-            color: active ? AppTheme.yellow : AppTheme.muted,
+            color: active ? theme.screenHighlight : theme.screenMuted,
           ),
         ),
       ],

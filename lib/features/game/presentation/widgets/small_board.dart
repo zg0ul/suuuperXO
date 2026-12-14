@@ -21,6 +21,10 @@ class SmallBoardWidget extends ConsumerStatefulWidget {
   final void Function(int boardIndex, int cellIndex)? onMove;
   final double boardSize;
 
+  /// Colour of the player to move. A legal board is tinted with it, so the board itself says whose turn it is.
+  /// Null leaves a legal board untinted (a lone practice board has no legal-move rule to signal).
+  final Color? tint;
+
   const SmallBoardWidget({
     super.key,
     required this.board,
@@ -30,6 +34,7 @@ class SmallBoardWidget extends ConsumerStatefulWidget {
     this.roundedStyle = true,
     this.lastMove,
     this.onMove,
+    this.tint,
   });
 
   @override
@@ -39,6 +44,11 @@ class SmallBoardWidget extends ConsumerStatefulWidget {
 /// The solid tile that covers a won board: the side's colour at 28% over the board [surface], fully opaque.
 /// Marks drawn on it must keep 3:1 contrast (checked per theme in the cosmetics tests).
 Color wonTileFill(Color surface, Color mark) => Color.alphaBlend(mark.withValues(alpha: 0.28), surface);
+
+/// A board the mover may play in: their colour at the theme's [strength] over the board [surface]. Marks keep 3:1
+/// on it for either mover (checked per theme in the cosmetics tests).
+Color activeTileFill(Color surface, Color mover, double strength) =>
+    Color.alphaBlend(mover.withValues(alpha: strength), surface);
 
 const _winnerLineDuration = Duration(milliseconds: 250);
 
@@ -72,8 +82,14 @@ class _SmallBoardWidgetState extends ConsumerState<SmallBoardWidget> {
       borderRadius: BorderRadius.circular(radius),
       child: Stack(
         children: [
-          // Background
-          Container(color: isActive ? theme.activeFill : Colors.transparent),
+          // The board owns its surface, tinted in the mover's colour while it is legal.
+          Positioned.fill(
+            child: ColoredBox(
+              color: isActive && widget.tint != null
+                  ? activeTileFill(theme.preview, widget.tint!, theme.legalTint)
+                  : theme.preview,
+            ),
+          ),
 
           // Inner grid lines
           CustomPaint(size: Size(boardSize, boardSize), painter: _InnerGridPainter(theme.ink)),

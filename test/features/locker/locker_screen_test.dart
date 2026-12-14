@@ -183,8 +183,9 @@ void main() {
     expect(find.byType(LockerScreen), findsOneWidget);
   });
 
-  testWidgets('remove ads is a status line with no action', (tester) async {
+  testWidgets('the locker does not advertise an ad-removal purchase that does not exist yet', (tester) async {
     await _pumpLocker(tester);
-    expect(find.text('Remove ads — coming soon'), findsOneWidget);
+    // App Review rejects placeholder features (guideline 2.1). The card returns with the real purchase.
+    expect(find.textContaining(RegExp('remove ads|coming soon', caseSensitive: false)), findsNothing);
   });
 }

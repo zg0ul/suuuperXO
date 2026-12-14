@@ -2,12 +2,80 @@
 
 This is the latest release status. The detailed sections below retain the evidence and earlier checkpoints.
 
-- **Stores:** Play's closed track (Alpha) has 1.0.0 (3) live to testers in 178 regions. TestFlight's group **Friends** has build 3 waiting for review. Nothing has been submitted for production or App Store review.
+- **Stores:** Play's closed track (Alpha) has 1.0.0 (3) live; 1.0.0 (5) plus the Ads, Data safety, Advertising ID and "Work" tester-list changes are in review (sent 2026-12-12, owner-approved). TestFlight: build 5 is in group **Friends**, status Testing. Apple App Privacy is published with AdMob's data types and tracking (Device ID, Product Interaction, Advertising Data). Nothing has been submitted for production or App Store review.
 - **Play gate:** the lists hold 7 distinct email addresses; Play needs 12 testers opted in for 14 consecutive days.
 - **Firebase:** all 14 Functions, including room cleanup and `deleteMyData`, are deployed to `suuuperxo-dev` and `suuuperxo` and smoke-tested live on both.
 - **Website:** redeployed from `main` on 2026-12-12 (in-app deletion pages, Play signing keys in `assetlinks.json`), checked live.
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
-- **Next:** build 5 replaces build 4 on Play Alpha (staged, not sent for review) and goes to TestFlight; then Apple App Privacy with tracking; then send Play's staged changes for review.
+- **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
+
+# Onboarding: a coached first game (2026-12-12 to 13, `feat/board-turn-and-theme`, committed 2026-12-13 at the owner's request)
+
+Owner's designer friend: did not understand how the game works, was confused why the bot can play anywhere; "the test game should be better than onboarding, look at chess". Owner approved: coached first game and free-move explanations in every game; practice puzzles later. "Don't commit until I test it."
+
+- [x] `game/domain/coach.dart`: `coachNote(game, last, previous)` gives what the last move did (board won or tied, was it a free move and why) and where the next player may play (sent to a board, or free because a board is finished). Tests first.
+- [x] Every match (local, bot, online): the free-move bubble names the cause ("Free move! The center board is finished…", "Bot was sent to the finished left board…", "Bot played anywhere because…"). Online rooms only keep the last move, so a friend's free move is explained while it is theirs.
+- [x] First launch: the scripted `TutorialScreen` is replaced by `CoachedGameScreen`, a real game against the easy bot (Ola, or Exo for an Ola player). Tip card above the board, goal line, arrow from the played cell to the board it sends the other side to, Hint (hard bot search, rings a cell), Undo, Skip. Ola waits 1.6 s per move so tips can be read. Finishing or skipping marks onboarding done (analytics once).
+- [x] Removed the tutorial script, its strings and its `knownExceptions` entry.
+- [x] Verified: domain, copy, splash and match-screen tests; a splash test caught `onFinished` writing a provider during build (now deferred). Overflow walk at 320×568 with 1.3× text. Renders in `build/screens/coach_*.png` and `free_move_*.png` looked at.
+- [x] Run on the iPhone 17 Pro simulator (dev, fresh install, 2026-12-13): coach, arrow, Ola's pause and Hint work. It found two problems, both fixed with a failing test first:
+  - The app-wide banner showed over the first launch (old bug, since `e831c7f`). go_router announces the first route mid-build, so the banner frame saw an empty location and treated it as a menu. An empty location now means no banner.
+  - With a hint showing, the arrow turned the hint's colour and crossed the ring. A hint now replaces the arrow, and the ring pulses inside its cell.
+- [x] How to play (owner, 2026-12-13: friend still found it unclear; wants to open the coach again). `/how-to-play` from a Home link and a Settings row: four rules, each on a still board (three in a row, the send arrow, a free move into a won board, three boards in a row), and "Practice with Ola", which opens the coached game at `/how-to-play/practice`. Skip or Home goes back. No banner on either. Verified: navigation tests (Home → rules → practice → back, Settings → rules → back), banner test, no overflow at 320×568 with 1.3× text, renders `build/screens/how_to_play*.png` looked at.
+- [x] Playtest batch 2 (owner, 2026-12-13). Verified by tests and on the iPhone 17 Pro simulator unless noted:
+  - The coach arrow stops just inside the edge of the board it sends to, so it no longer points at that board's middle cell (`arrowEnds`, tested for all 72 cell/board pairs; seen on device).
+  - Ola no longer answers on a timer in the practice game (owner: 3 s was still too fast). After your move she shows Waiting and the middle button becomes Next; she plays only when tapped. Undo takes your move back while she waits. Tests: still waiting after 30 s with the tip up, Next makes her think and answer, Undo while waiting; render `build/screens/coach_you_sent.png` looked at.
+  - First launch no longer forces the coached game: the splash (redrawn in the current look: logo, Exo and Ola) leads to "Know how to play?" with Learn (rules) or "I know how to play" (Home). Either sets the onboarding flag. The coached game is practice only. Tests: splash and welcome flows; seen on device in Arabic.
+  - Arabic (`app_ar.arb`, written by a delegated agent, not reviewed by a native speaker). English stays the fallback (`preferred-supported-locales`), iOS lists both languages, RTL layout with the board and logo kept left to right. Tests: same keys and placeholders, German phone gets English, board and logo not mirrored. Seen on device: welcome, rules, practice. Not checked on device: Home, Locker, Settings, rooms, results in Arabic; Android.
+  - Locker preview: no more clipped corners (the board rounds itself; outer clips removed everywhere), the page fits above the banner by sizing the board to the space, and the tap hint is plain text beside Reset. Seen on device: Arctic White mini and full board, Forest.
+  - The bottom banner strip takes the theme's screen colour in matches, and light themes get dark status bar icons. Test for the status bar; both seen on device on Arctic White.
+  - Fix (owner reached turn 27 with no end, and Ola stuck on "Thinking…"): no board had finished, so the free-move lesson never came. Practice now also ends after eight of your moves, shown on your turn. "Thinking", the hint and its spinner are tied to the position they started in; clearing them from an effect during build was dropped by Flutter. Tests: Ola not thinking after she answers (failed before the fix), the eight-move end with every board still open.
+  - Practice ends after the lessons (owner chose this, 2026-12-13): once a send, a move where you were sent, a finished board and a free move have all happened, a "You've got it!" panel replaces the buttons: Play for real (Home) or Keep practicing (coach off, Ola answers by herself). Tests: each lesson from real positions; the panel appears only after the tenth move of a game that shows them all; Keep practicing hides the coach and Ola stops waiting; Play for real goes Home; no overflow at 320×568 with 1.3× text. Render looked at. Not checked on the simulator (needs a long hand-played game).
+  - Undo only for 5 s after your own move, in bot matches, Pass & play and practice (owner, 2026-12-13: undo felt unfair). The button counts down "Undo (5)"…, then locks until your next move, also after an undo. Tests: the countdown, a new move restarting it, closing after an undo, a bot match locking after 5 s with the bot's reply in between, practice locking.
+  - Per-app language (owner, 2026-12-13): Settings → Language with Phone default, English and العربية, stored on the device. Android 13+ also lists the app under the system's App languages (`locales_config.xml`); iOS already did (Settings → Apps → suuuperXO → Language, seen on the simulator). Tests: picking Arabic turns Settings Arabic and RTL and is stored; a picked language beats the phone and Phone default hands back; unknown stored values follow the phone; the picker, iOS and Android list the same languages as the ARB files.
+  - Not done: AdMob's consent dialog stays in English (Google's form).
+- [x] Playtest batch 3 (owner, 2026-12-13):
+  - Arabic reviewed by Codex: Ola is female, so her own lines are feminine ("أنا جاهزة، وأنت؟"), and every `{name}` line is worded so it fits Ola, Exo or a friend of either gender (no ICU gender select needed). 58 strings changed, also for meaning and consistent terms. Codex also flattened seven plural messages into "عدد الأدوار: 15"-style labels; those were put back to the proper Arabic plural forms. Still wants a native speaker.
+  - Practice games stay out of Stats (`startGame(countsInStats: false)`). Tests: the controller does not record such a game; a practice game that ends records nothing (both failed first).
+  - On a light theme a disabled button is a pale pill, not dark navy (`LightSurface`, set by `MatchSurface`). Test: pale on Arctic White, unchanged on the dark theme (failed first).
+  - Fix: `android:localeConfig` had also been pasted onto a launcher-icon `<activity-alias>`; removed.
+  - Android emulator (Pixel 8 Pro, API 36, dev debug, fresh data): welcome screen, Home, Settings → Language → العربية turns the app Arabic; the system's App languages page lists English and العربية. No consent form: UMP reported `gdprApplies: 0` there.
+  - Consent form question (owner: "other apps just depend on the native popup"): Android has no system ad-consent popup. Google's form appears only where its EU consent policy applies (EEA, UK, Switzerland); Google requires a certified consent platform there, so it stays. On iOS, the screen before Apple's tracking prompt is AdMob's published IDFA explainer, which the owner can unpublish in AdMob if Apple's prompt alone is wanted (then the app must ask for tracking itself).
+  - Fix (seen on the Android emulator in Arabic): Home's speech bubble stayed on the right while Arabic moved Ola to the left, so her feminine line seemed to come from Exo. The bubble is now placed by direction. Test: the bubble sits nearest Ola in English and Arabic (failed in Arabic first).
+- Not verified: on an Android phone; a full game to the end on a device; Arabic strings after the review on a device.
+- [x] Build 7 (1.0.0+7, owner asked 2026-12-13): prod AAB and IPA in `work/release/`. `flutter build appbundle` hit the JDK 17 lint crash, so the AAB and release APK were built with Gradle on JDK 21+. AAB signed with the upload key (70:D3…), versionCode 7. Release APK launched on the emulator: Home, How to play, a practice move with Next and Ola's answer, no crash; real ads "Account not approved yet".
+  - Play: Codex created Alpha release `1.0.0 (7) — How to play, practice, Arabic` with release notes and sent it for review alone (status "Changes in review", no warnings).
+  - [x] TestFlight: uploaded 2026-12-13 with `xcodebuild -exportArchive` (destination upload, build number left at 7) after the owner signed in to Xcode again; "Uploaded prod, EXPORT SUCCEEDED". Warnings only: no dSYMs for the prebuilt Firebase, AdMob and gRPC frameworks. Not yet checked: processing in App Store Connect, or adding build 7 to Friends.
+- [x] App Store header (2026-12-13, owner asked): `work/store-screenshots/src/header.html`, `render.sh header` → `out/appstore-header/universal.png` (5244×2950, 16:9, opaque) and `wide.png` (3840×1646, unused). Codex attached universal.png as the 1.0.0 Header with "Use header asset in search results" on; survived a reload. ASC Preview: board and mascots intact on iPhone, iPhone Duo and iPad, never under the name or Get button. Not submitted.
+- [ ] Owner: Add for Review was blocked by China mainland compliance rows (Security Assessment, AI content). Suggested: remove China mainland in Pricing and Availability (no game licence or ICP number), or answer No to both.
+
+# Board: whose turn, clean joins, theme owns the screen (2026-12-12, `feat/board-turn-and-theme`)
+
+Owner (tester feedback): "sometimes he doesn't know it's his turn", suggestion: board in the player's colour. Owner: the grid joins look cheap (lines poke through between rounded boards and past the edge), and a light theme on the navy screen looks wrong: the theme should define the entire space.
+
+- [x] Turn: the legal board(s) take the mover's colour (border + light tint) instead of the theme's fixed amber, and a frame round the whole board in the mover's colour while the game runs. Works for bot, pass & play and online (colours come from `markColorsProvider`).
+- [x] Joins: drop the line painter. The nine boards become rounded tiles with an even gap on a slightly darker groove, so nothing crosses at the joins or overhangs the edge.
+- [x] Theme owns the match screen: `BoardThemeDefinition` gets `screen` plus text, muted and highlight colours. Game and room match screens use them; on a light screen the mascots and side marks use the board marks (the chrome colours are for dark surfaces).
+- [x] Contrast contract moves with it: marks 3:1 on the tint of either mover, legal tint visible, screen text 4.5:1, mascot colours 3:1 on the theme's screen.
+- [x] Tests first: mover-coloured legal board and frame, screen background per theme. Then renders of every theme to look at.
+- [x] Verified: new widget tests failed first (no mover colour, no `screen`), now pass; tint strength is per theme (`legalTint`: 16%, Arctic 12%) because no single alpha keeps Neon's magenta visible and Arctic's marks at 3:1. `tool/check.sh` passes. Looked at renders of the dark and Arctic match screens.
+- Not verified: on a phone; the room (online) screen only through tests.
+
+# App Store submission prep (2026-12-12, `feat/hide-remove-ads`)
+
+Owner: Apple has no tester gate, so prepare App Store review. Remove the "coming soon" ad-removal card (payments come next), and make professional store screenshots.
+
+- [x] Locker no longer shows "Remove ads — coming soon" (App Review 2.1 rejects placeholder features). Test written first and seen failing. The card comes back with the real purchase.
+- [x] `test/screens/store_screens_test.dart` (`SCREENS=1`) renders real screens at iPhone 6.9" (1290×2796) and iPad 13" (2064×2752), plus the board and mascots on transparent backgrounds, into `build/store/`.
+- [x] Compositions in `work/store-screenshots/src/{phone,tablet}.html`, rendered by `work/store-screenshots/render.sh phone|tablet` to `out/iphone` and `out/ipad`: 6 each, opaque PNG, exact sizes checked with `sips`. Copy checked against the app: only Bloo and Pixel unlock, online uses anonymous sign-in, stats are local.
+- [x] Play set added: `render.sh android` → `out/play` at 1290×2293 (Play allows at most 2:1) with an Android frame.
+- [x] Codex: App Store Connect 1.0.0 now has the 6 iPhone images in the 6.9" ("Dynamic Island, large display") slot, old 6.1"/6.3" set removed, and 6 iPad 13" images; version still Prepare for Submission. Play main listing has the 6 phone images ("Don't label assets"), sent for review as "Change Phone screenshots". Play's earlier batch (build 5 on Alpha, Ads, Data safety, Advertising ID, testers) had been published by then.
+- [x] Build 6 (1.0.0+6): IPA uploaded with `xcodebuild -exportArchive` (destination upload, Xcode's account); TestFlight showed it Processing. AAB built, versionCode 6 checked in the merged manifest. Both copied to `work/release/`. AAB not uploaded to Play.
+- [x] `flutter pub get` did not refresh `flutter.versionCode`; Gradle now fails when it disagrees with `pubspec.yaml`.
+- [x] AdMob (Codex, read-only): account approved, ad serving enabled, payment profile complete, no policy issues. Both apps "Requires review · Limited ad serving · Add store to lift limit": app review needs a public store listing. app-ads.txt: no ad requests yet. Privacy & messaging page did not load, so consent message status is unverified.
+- [ ] Owner: tracking prompt looks bad. The IDFA explainer is AdMob's message (styled in the AdMob console); Apple's alert is native, only its purpose string is ours. Needs a screenshot to tell which.
+- [ ] When build 6 finishes processing: attach it to 1.0.0 and submit for App Store review, with a review note on where the tracking prompt appears (needs owner's go).
+- [ ] After each store goes public: link the AdMob app to its listing.
 
 # Build 4 (2026-12-12, `feat/build-4`)
 
@@ -31,9 +99,8 @@ Owner, after seeing the demo: "we want a banner of course", on menus and during 
 - [x] Codex created "Bottom banner" units (Android `…/1450894911`, iOS `…/2237683772`) and published the iOS IDFA explainer. `NSUserTrackingUsageDescription` added.
 - [x] Tests: banner ids per flavor, `adsAllowed` only after consent and never when removed, the frame keeps the safe area and the screen's state when it hides.
 - [x] Emulator (profile build, test units): banner at the top of Home, at the bottom of a match below Undo/Menu with a wide gap, and back at the top after Quit to Menu with no errors; the board keeps its full width.
-- [ ] Replace the staged build 4 on Play Alpha with build 5; upload build 5 to TestFlight.
-- [ ] Apple App Privacy: AdMob data types, used for tracking (ATT shown).
-- [ ] Send Play's staged changes for review; submit build 5 for TestFlight beta review.
+- [x] Codex: build 5 replaced build 4 in the Alpha draft (build 4 deactivated); App Privacy published and verified after reload; build 5 uploaded to TestFlight and added to Friends (status Testing); Play's four changes sent for review (status "Changes in review").
+- [x] Release APK launched on the Android emulator before upload: real banner and interstitial requests answered "Account not approved yet", no crash.
 - [ ] Device check on iOS: IDFA explainer, then Apple's prompt, then ads.
 
 # Store testing submissions (2026-12-11)
@@ -367,3 +434,11 @@ Policy finalization results (2026-12-10):
 - [x] `docs/architecture.md`, `docs/how-it-works.html`, README and roadmap updates.
 - [ ] Owner reviews and commits. The CI workflow change has not run on GitHub yet.
 - [ ] Next, needs owner go-ahead: seven-day cleanup and account deletion (release blocker), then clear the boundary exceptions.
+
+## X posts for suuuperXO (2026-12-13)
+
+- [x] Check teaser research, game details and release status.
+- [x] Draft a retrospective series with media, tester and launch options.
+- [x] Verify post lengths, assets and release gates. Keep everything unpublished.
+
+Verified 22 drafts (maximum weighted length 262), 12 unique media files, embedded attachment bytes and ZIP integrity. Reviewed clip frames and puzzle position. tool/check.sh passed. Browser clipboard behavior and live store URLs were not tested. Nothing published.

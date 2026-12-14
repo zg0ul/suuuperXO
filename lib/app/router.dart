@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/app/nav_shell.dart';
 import 'package:suuuperxo/app/room_route.dart';
@@ -12,6 +13,8 @@ import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
+import 'package:suuuperxo/features/onboarding/presentation/screens/how_to_play_screen.dart';
+import 'package:suuuperxo/features/onboarding/presentation/screens/practice_game_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:suuuperxo/features/rooms/domain/invite_link.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
@@ -36,6 +39,8 @@ final appRouter = GoRouter(
   initialLocation: SplashRoute.path,
   routes: [
     GoRoute(path: SplashRoute.path, builder: (_, _) => const SplashScreen()),
+    GoRoute(path: HowToPlayRoute.path, builder: (_, _) => const HowToPlayScreen()),
+    GoRoute(path: HowToPlayRoute.practice, builder: (_, _) => const PracticeGameScreen()),
     GoRoute(
       path: '/play-together',
       builder: (_, state) => PlayTogetherScreen(mode: state.extra as GameMode? ?? GameMode.classic),

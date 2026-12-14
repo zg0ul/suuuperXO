@@ -7,17 +7,14 @@ part of 'board_state.dart';
 // **************************************************************************
 
 _BoardState _$BoardStateFromJson(Map<String, dynamic> json) => _BoardState(
-  cells: (json['cells'] as List<dynamic>)
-      .map((e) => CellState.fromJson(e as Map<String, dynamic>))
-      .toList(),
+  cells: (json['cells'] as List<dynamic>).map((e) => CellState.fromJson(e as Map<String, dynamic>)).toList(),
   status: $enumDecode(_$BoardStatusEnumMap, json['status']),
 );
 
-Map<String, dynamic> _$BoardStateToJson(_BoardState instance) =>
-    <String, dynamic>{
-      'cells': instance.cells,
-      'status': _$BoardStatusEnumMap[instance.status]!,
-    };
+Map<String, dynamic> _$BoardStateToJson(_BoardState instance) => <String, dynamic>{
+  'cells': instance.cells,
+  'status': _$BoardStatusEnumMap[instance.status]!,
+};
 
 const _$BoardStatusEnumMap = {
   BoardStatus.active: 'active',

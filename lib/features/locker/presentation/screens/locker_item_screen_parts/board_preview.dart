@@ -5,11 +5,16 @@ enum _BoardMode { mini, full }
 /// Symbols, themes and effects shown on a board as if equipped. Mini board: tap cells to place alternating X/O
 /// (so the placement effect plays). Full board: a fixed mid-game position of the real board widget.
 class _BoardPreview extends HookConsumerWidget {
-  const _BoardPreview({required this.item});
+  const _BoardPreview({required this.item, required this.viewportHeight});
 
   final CosmeticDefinition item;
 
+  /// Height of the scrolling area the preview sits in. The board shrinks so the whole card fits there, so the
+  /// tabs, board and tap hint are seen together even with a banner above.
+  final double viewportHeight;
+
   static const _maxBoardWidth = 320.0;
+  static const _minBoardWidth = 200.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,6 +27,17 @@ class _BoardPreview extends HookConsumerWidget {
     // A placement effect only plays on a move, and the full board is static, so it only gets the mini board.
     final hasFullBoard = item.category != CosmeticCategory.placementAnimation;
     final showFull = hasFullBoard && mode.value == _BoardMode.full;
+    final hasMascots = item.category == CosmeticCategory.boardTheme;
+    // Everything in the card but the board, in both modes, so switching tabs does not resize it: list and card
+    // padding, the tabs, the mascots and the tap-hint row.
+    final around =
+        AppSpacing.s24 +
+        AppSpacing.s32 +
+        (hasFullBoard ? AppSpacing.s48 + AppSpacing.s16 : 0) +
+        (hasMascots ? AppSpacing.s80 + AppSpacing.s16 : 0) +
+        AppSpacing.s16 +
+        AppSpacing.s48;
+    final boardWidth = (viewportHeight - around).clamp(_minBoardWidth, _maxBoardWidth);
 
     void place(int _, int cell) {
       if (cells.value[cell] != null || board.status != BoardStatus.active) return;
@@ -53,7 +69,7 @@ class _BoardPreview extends HookConsumerWidget {
             const SizedBox(height: AppSpacing.s16),
           ],
           // A theme dresses the players too, so show both before it is equipped.
-          if (item.category == CosmeticCategory.boardTheme) ...[
+          if (hasMascots) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: AppSpacing.s16,
@@ -65,26 +81,26 @@ class _BoardPreview extends HookConsumerWidget {
             const SizedBox(height: AppSpacing.s16),
           ],
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxBoardWidth),
+            constraints: BoxConstraints(maxWidth: boardWidth),
             child: showFull
                 ? AspectRatio(
                     aspectRatio: 1,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppSpacing.s20),
-                      child: MetaBoardWidget(game: fullBoardFixture, lastMove: fullBoardLastMove),
-                    ),
+                    child: MetaBoardWidget(game: fullBoardFixture, lastMove: fullBoardLastMove),
                   )
                 : MiniBoard(board: board, lastMove: lastMove.value, onMove: place),
           ),
           if (!showFull) ...[
             const SizedBox(height: AppSpacing.s16),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            // A plain hint beside the one button, so only the button looks tappable.
+            Row(
               spacing: AppSpacing.s12,
-              runSpacing: AppSpacing.s8,
               children: [
-                SpeechBubble(text: l10n.lockerTapHint),
+                Expanded(
+                  child: Text(
+                    l10n.lockerTapHint,
+                    style: AppTypography.style(AppTypography.body, weight: FontWeight.w600, color: AppTheme.muted),
+                  ),
+                ),
                 IntrinsicWidth(
                   child: StickerButton(
                     label: l10n.lockerReset,

@@ -114,7 +114,9 @@ A rematch swaps the shapes and never the colours. `matchColors` in `cosmetics/ap
 - The default board lets each mascot wear its own colour. If both players picked the same one, the other player's wears its `rivalColor`, so yours never changes.
 - Every other theme dresses both players: its first colour is yours, its second theirs.
 
-Local matches, the tutorial and the Locker read the default providers, where you are X against the stand-in mascot. Online rooms and invitations wrap their screens in `MatchColorsScope` with the real pair. A mascot travels with `createRoom` and `joinRoom`. The server checks only the shape of its ID, so a new mascot needs no deploy, and a phone that does not know an ID shows the stand-in.
+`MatchSurface` paints the match screen in the theme's `screen` colour. On a light screen it also marks the subtree with `LightSurface` from `shared/widgets`, so a disabled `StickerButton` turns pale instead of the dark navy that is meant for the app's dark surfaces.
+
+Local matches, the practice game and the Locker read the default providers, where you are X against the stand-in mascot. Online rooms and invitations wrap their screens in `MatchColorsScope` with the real pair. A mascot travels with `createRoom` and `joinRoom`. The server checks only the shape of its ID, so a new mascot needs no deploy, and a phone that does not know an ID shows the stand-in.
 
 `match_colors_test.dart` checks every theme with every two mascots: 3:1 contrast on every layer, and enough distance for normal and colour-blind vision. A new theme or mascot must pass it.
 
@@ -153,6 +155,18 @@ sequenceDiagram
 - **Tabs switch with `go`; everything above them uses `push` and `pop`.** Setup, rooms and item pages open over the tabs, so Back slides back.
 - **A match replaces the screen that started it** (`pushReplacement`), so leaving it never returns to a finished setup.
 - **`go('/home')` is for leaving a whole flow.** Home is always underneath, so it also animates as Back. Invite links are redirected below `/home` for this reason.
+
+## First launch
+
+The splash plays the logo and mascots, then checks `onboardingDoneProvider`. A returning player goes to Home. A new player gets `WelcomeScreen` in `onboarding/`, with one question: know how to play? **Learn how to play** opens the rules; **I know how to play** goes to Home. Either choice sets the flag, so the question is asked once.
+
+Home and Settings open **How to play** (`/how-to-play`, `HowToPlayScreen`): the four rules, each drawn on a still `MetaBoardWidget` built from a hand-made `GameState`, and a button to `/how-to-play/practice`. `PracticeGameScreen` starts a fresh `CoachedGameScreen`: a real game against the easy bot through the usual `gameControllerProvider`, where the bot waits after each of your moves until you tap **Next** (`startGame(botWaits: true)`, then `letBotPlay`), so no tip is cut short; while it waits, Undo takes your move back. Practice ends once every `CoachLesson` (a send, a move where you were sent, a finished board, a free move) has happened, or after eight of your moves, since a board may not finish for a long time: on your turn, a panel replaces the buttons with Play for real (Home) or Keep practicing, which turns the coach off and lets the bot answer by itself.
+
+Undo in local matches is for a mis-tap: `useUndoWindow` in `game/presentation/undo_window.dart` keeps it open for 5 s after the player's own move (`GameController.playerMoves`), with a countdown on the button, and closes it after an undo until the next move. Against the bot, undoing inside the window still takes back the bot's reply too. The controller itself does not time undo. `coachNote` in `game/domain/coach.dart` turns the position and the last two moves into facts: what the move did, and where the next player may play and why. `game/presentation/coach_copy.dart` words them, and `BoardPointer` draws an arrow from the played cell to the edge of the board it sends the other side to; the arrow stops inside that board's border so it never points at one cell. Every local and online match uses the same note for its free-move line. Practice games stay out of Stats (`startGame(countsInStats: false)`): they teach, so a loss there is not a record. None of these routes shows the banner.
+
+## Languages
+
+The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Settings → Language picks one, or Phone default; `appLanguageProvider` in `app/app_language.dart` stores the choice on the device and `main.dart` hands it to `MaterialApp.locale`. Phone default follows the phone, including its own per-app language setting: iOS lists the app because `Info.plist` has `CFBundleLocalizations`, Android 13+ because the manifest points at `res/xml/locales_config.xml`. `preferred-supported-locales: [en]` in `l10n.yaml` makes English the fallback for any other phone language. A new language edits all four places; `localization_test.dart` fails until they agree. Arabic lays the app out right to left, but the board and the `LogoWidget` wordmark keep their left-to-right layout: the coach and the rules name boards and cells by position, so "top left" must stay top left. `localization_test.dart` checks that both files have the same messages and placeholders, the fallback, and that the board is not mirrored. Arabic text uses the system font.
 
 ## What is stored
 
@@ -197,6 +211,10 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-11 | Own platform channel for launcher icons, no package | Little native code, and the system remembers the choice | A third platform is added |
 | 2026-12-11 | Import boundaries checked in CI | Written rules alone drift as the project grows | Not planned |
 | 2026-12-11 | Colour means the player, shape means the letter | When colour followed X and O, a teal mascot playing O read as X | Playtesters still mix up their side |
+| 2026-12-12 | Teach in a real, coached game against the easy bot, not a scripted tutorial | A designer playtester did not follow the scripted steps or see why the bot could play anywhere. Chess apps teach inside a real game | Playtests say otherwise |
+| 2026-12-13 | First launch asks "Know how to play?" instead of forcing the coached game | Playtesters who knew the game wanted to skip; those who did not wanted the rules first | First-session drop-off says otherwise |
+| 2026-12-13 | Arabic is the second language; the board never mirrors | Owner: many players find English hard. Positions are named in tips and rules | A third language is requested |
+| 2026-12-13 | Practice games stay out of Stats | They teach; the coach and Undo make them unlike a real match | Players ask to see them |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 
 Add a row when a choice would be expensive to reverse.

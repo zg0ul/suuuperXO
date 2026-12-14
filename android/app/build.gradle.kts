@@ -14,6 +14,17 @@ val keyProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// Gradle reads the version from android/local.properties, which only some `flutter` commands refresh (not
+// `flutter pub get`). A Gradle-only release build could then ship the previous versionCode, which Play rejects.
+val pubspecVersion = rootProject.file("../pubspec.yaml").readLines()
+    .first { it.startsWith("version:") }.substringAfter(":").trim()
+if (flutter.versionCode.toString() != pubspecVersion.substringAfter("+", "")) {
+    throw GradleException(
+        "android/local.properties has flutter.versionCode=${flutter.versionCode}, but pubspec.yaml says " +
+            "$pubspecVersion. Run a `flutter build` command once, or fix local.properties, then build again.",
+    )
+}
+
 android {
     // Kotlin package of MainActivity; independent of the per-flavor applicationId.
     namespace = "com.zg0ul.suuuperXO.suuuperxo"

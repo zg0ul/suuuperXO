@@ -3,13 +3,15 @@ import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/shared/widgets/light_surface.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
 enum StickerVariant { primary, secondary, accent, danger }
 
 enum StickerSize { large, medium, small }
 
-/// The app's button. One [StickerVariant.primary] (yellow) per screen; a null [onPressed] renders the disabled style.
+/// The app's button. One [StickerVariant.primary] (yellow) per screen; a null [onPressed] renders the disabled style,
+/// pale on a [LightSurface].
 class StickerButton extends StatelessWidget {
   const StickerButton({
     super.key,
@@ -31,15 +33,17 @@ class StickerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disabled = onPressed == null;
+    final onLight = disabled && LightSurface.of(context);
+    final disabledFill = onLight ? AppTheme.disabledFillLight : AppTheme.disabledFill;
     final fill = disabled
-        ? AppTheme.disabledFill
+        ? disabledFill
         : switch (variant) {
             StickerVariant.primary => AppTheme.yellow,
             StickerVariant.secondary => Colors.white,
             StickerVariant.accent => AppTheme.periwinkle,
             StickerVariant.danger => AppTheme.pink,
           };
-    final ink = disabled ? AppTheme.disabledInk : AppTheme.ink;
+    final ink = disabled ? (onLight ? AppTheme.disabledInkLight : AppTheme.disabledInk) : AppTheme.ink;
     final (height, radius, depth, fontSize, iconSize) = switch (size) {
       StickerSize.large => (74.0, AppSticker.radiusLg, AppSticker.shadowLg, AppTypography.buttonLarge, 28.0),
       StickerSize.medium => (56.0, AppSticker.radius, AppSticker.shadow, AppTypography.titleSmall, 22.0),
@@ -48,7 +52,7 @@ class StickerButton extends StatelessWidget {
 
     return StickerCard(
       color: fill,
-      borderColor: disabled ? AppTheme.disabledFill : AppTheme.ink,
+      borderColor: disabled ? disabledFill : AppTheme.ink,
       radius: radius,
       depth: disabled ? AppSticker.shadowSm : depth,
       height: height,
