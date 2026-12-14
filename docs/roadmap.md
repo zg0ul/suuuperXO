@@ -35,12 +35,12 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Placeholders removed: Settings (colour-blind, Google sign-in, Rate/Privacy/Contact, theme picker, unwired sound/music/hints toggles), Shop coin economy (themes free during testing, Remove Ads "Coming soon"), Stats sample data
 - ✅ Settings persisted (SharedPreferences); onboarding only on first launch
 - ✅ Stats from real local history: games vs the bot and online rooms (same-device games not counted). ⬜ Online results that finish while the app is closed (reconcile server `players/{uid}/results`, use server completion time); dedup survives the 100-entry cap
-- ⬜ Sound effects/music (toggles return with audio), move hints
+- 🟡 Sound effects (moves, captures, Speed countdown, result jingles; Settings toggle; uncommitted, `feat/sound`). ⬜ Music, move hints
 - ✅ Bottom nav: Home · Stats · raised Play (3×3 brand mark) · Shop · Settings, persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add Puzzles/Ranked tabs when they ship. Play label aligned with side labels
 - ✅ Board accessibility: per-cell and per-board screen-reader labels; semantic tap plays the move
 - ✅ Bot opponents (Easy → Impossible, MCTS on a background isolate)
 - ✅ Game feel v1: placement spring, capture animation, state-driven haptics (local, bot, online), reduced motion
-- ✅ Game feel v2: winning-line animation on small and macro boards (local, bot, online), result held until the line is seen. ✅ Free-move explanation (names the finished board). ⬜ Sound
+- ✅ Game feel v2: winning-line animation on small and macro boards (local, bot, online), result held until the line is seen. ✅ Free-move explanation (names the finished board). 🟡 Sound
 - ✅ First launch asks "Know how to play?": learn the rules or go straight Home. ✅ How to play from Home and Settings: the rules with diagrams, and a coached practice game against the easy bot where a tip and an arrow explain every move and Hint suggests one. ⬜ Practice puzzles
 
 ## Engineering foundation

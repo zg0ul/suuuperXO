@@ -4,6 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -336,6 +337,7 @@ class CoachedGameScreen extends HookConsumerWidget {
 
     return MatchResultView(
       celebrate: celebrate,
+      jingle: winner == null ? SoundEffect.draw : (celebrate ? SoundEffect.win : SoundEffect.lose),
       headline: copy.headline,
       subline: copy.subline,
       left: mascot(Player.playerOne),

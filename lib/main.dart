@@ -9,6 +9,8 @@ import 'package:suuuperxo/app/app_language.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/banner_placement.dart';
 import 'package:suuuperxo/app/router.dart';
+import 'package:suuuperxo/app/sounds_provider.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/legal/font_licenses.dart';
 import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
@@ -26,7 +28,12 @@ Future<void> main() async {
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light),
   );
   final prefs = await SharedPreferences.getInstance();
-  final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      soundPlayerProvider.overrideWithValue(AudioplayersSoundPlayer()),
+    ],
+  );
   // Not awaited: Firebase/Crashlytics setup must never delay the first frame or offline play.
   unawaited(initTelemetry());
   // Not awaited: consent + SDK init must never delay the first frame.

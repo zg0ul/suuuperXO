@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -302,6 +303,7 @@ class GameScreen extends HookConsumerWidget {
 
     return MatchResultView(
       celebrate: celebrate,
+      jingle: winner == null ? SoundEffect.draw : (celebrate ? SoundEffect.win : SoundEffect.lose),
       headline: copy.headline,
       subline: copy.subline,
       left: mascot(Player.playerOne),

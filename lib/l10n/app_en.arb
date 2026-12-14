@@ -686,5 +686,6 @@
   "roomFriendResigned": "Your friend resigned.",
   "roomYouResigned": "You resigned.",
   "roomExpiredDetail": "Nobody moved for 24 hours.",
-  "roomAcceptRematch": "Accept Rematch"
+  "roomAcceptRematch": "Accept Rematch",
+  "soundEffects": "Sound effects"
 }

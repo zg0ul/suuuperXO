@@ -288,5 +288,6 @@
   "roomFriendResigned": "استسلم صديقك.",
   "roomYouResigned": "استسلمت.",
   "roomExpiredDetail": "مرّت 24 ساعة من دون أي حركة.",
-  "roomAcceptRematch": "قبول مباراة أخرى"
+  "roomAcceptRematch": "قبول مباراة أخرى",
+  "soundEffects": "المؤثرات الصوتية"
 }

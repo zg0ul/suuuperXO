@@ -1,5 +1,9 @@
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/sounds_provider.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -17,9 +21,9 @@ typedef ResultMascot = ({String characterId, CharacterState state, Player side, 
 
 /// Full-screen result: a big headline, a factual stats line, the two mascots and the two ways out.
 ///
-/// A win throws confetti; a loss or draw stays quiet. The background is always the dark canvas, never a bright fill:
+/// A win throws confetti; a loss or draw stays quiet. [jingle] plays once when the screen appears. The background is always the dark canvas, never a bright fill:
 /// a mascot's body colour must stay visible whichever character is equipped.
-class MatchResultView extends StatelessWidget {
+class MatchResultView extends HookConsumerWidget {
   const MatchResultView({
     super.key,
     required this.celebrate,
@@ -32,6 +36,7 @@ class MatchResultView extends StatelessWidget {
     this.bubble,
     this.playAgainLabel,
     this.menuLabel,
+    this.jingle,
   });
 
   static const background = AppTheme.canvas;
@@ -54,10 +59,17 @@ class MatchResultView extends StatelessWidget {
   final String? playAgainLabel;
   final String? menuLabel;
 
+  /// [SoundEffect.win], [SoundEffect.lose] or [SoundEffect.draw], for whoever is holding the phone.
+  final SoundEffect? jingle;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    useEffect(() {
+      if (jingle case final sound?) ref.read(soundsProvider).play(sound);
+      return null;
+    }, const []);
 
     Widget pop(Widget child, {int delay = 0}) => reduceMotion
         ? child
