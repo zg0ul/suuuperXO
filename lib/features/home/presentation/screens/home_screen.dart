@@ -12,6 +12,7 @@ import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_link.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/backdrop_blob.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
@@ -61,7 +62,7 @@ class HomeScreen extends HookConsumerWidget {
                           letterSpacing: AppTypography.wordmarkTracking,
                         ),
                       ),
-                      const _HowToPlayLink(),
+                      const Wrap(alignment: WrapAlignment.center, children: [_HowToPlayLink(), DailyPuzzleLink()]),
                       const SizedBox(height: AppSpacing.s8),
                       const _Hero(),
                       const SizedBox(height: AppSpacing.s28),

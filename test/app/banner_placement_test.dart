@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/banner_placement.dart';
 import 'package:suuuperxo/app/how_to_play_route.dart';
+import 'package:suuuperxo/app/puzzle_route.dart';
 import 'package:suuuperxo/app/splash_route.dart';
 import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
 
@@ -16,6 +17,7 @@ void main() {
     }
     expect(bannerPlacementFor('/game'), BannerPlacement.bottom);
     expect(bannerPlacementFor('/room/abc123'), BannerPlacement.bottom);
+    expect(bannerPlacementFor(PuzzleRoute.path), BannerPlacement.bottom, reason: 'a puzzle is played like a match');
   });
 
   // Wired like main.dart. go_router announces the first route while the app is still building, so the

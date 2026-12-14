@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 
 typedef BotMove = ({int boardIdx, int cellIdx});
@@ -22,6 +23,9 @@ const _tied = 3;
 /// `bot_engine_test.dart` checks the two never disagree on legal moves.
 class Position {
   Position._(this.cells, this.boards, this.next, this.toMove, this.result);
+
+  /// The empty board, player one to move.
+  factory Position.empty() => Position._(Int8List(81), Int8List(9), -1, 1, 0);
 
   factory Position.fromState(GameState state) {
     final cells = Int8List(81);
@@ -63,6 +67,33 @@ class Position {
   int next; // -1 = any active board
   int toMove; // 1 or 2
   int result; // 0 in progress, 1/2 winner, 3 tied
+
+  /// The same position as a [GameState], for showing it. Inverse of [Position.fromState].
+  GameState toState() {
+    Player? owner(int v) => v == 1 ? Player.playerOne : (v == 2 ? Player.playerTwo : null);
+    return GameState.initial().copyWith(
+      boards: [
+        for (var b = 0; b < 9; b++)
+          BoardState(
+            cells: [for (var c = 0; c < 9; c++) CellState(owner: owner(cells[b * 9 + c]))],
+            status: switch (boards[b]) {
+              1 => BoardStatus.wonByPlayerOne,
+              2 => BoardStatus.wonByPlayerTwo,
+              _tied => BoardStatus.tied,
+              _ => BoardStatus.active,
+            },
+          ),
+      ],
+      currentPlayer: toMove == 1 ? Player.playerOne : Player.playerTwo,
+      nextBoardIndex: next == -1 ? null : next,
+      result: switch (result) {
+        1 => GameResult.wonByPlayerOne,
+        2 => GameResult.wonByPlayerTwo,
+        _tied => GameResult.tied,
+        _ => GameResult.inProgress,
+      },
+    );
+  }
 
   Position copy() => Position._(Int8List.fromList(cells), Int8List.fromList(boards), next, toMove, result);
 

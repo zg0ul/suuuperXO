@@ -164,6 +164,14 @@ Home and Settings open **How to play** (`/how-to-play`, `HowToPlayScreen`): the 
 
 Undo in local matches is for a mis-tap: `useUndoWindow` in `game/presentation/undo_window.dart` keeps it open for 5 s after the player's own move (`GameController.playerMoves`), with a countdown on the button, and closes it after an undo until the next move. Against the bot, undoing inside the window still takes back the bot's reply too. The controller itself does not time undo. `coachNote` in `game/domain/coach.dart` turns the position and the last two moves into facts: what the move did, and where the next player may play and why. `game/presentation/coach_copy.dart` words them, and `BoardPointer` draws an arrow from the played cell to the edge of the board it sends the other side to; the arrow stops inside that board's border so it never points at one cell. Every local and online match uses the same note for its free-move line. Practice games stay out of Stats (`startGame(countsInStats: false)`): they teach, so a loss there is not a record. None of these routes shows the banner.
 
+## Daily puzzles
+
+A new puzzle every day, made on the phone with no server: `generateDailyPuzzle(day)` in `puzzles/domain/daily_puzzle.dart` seeds a `Random` with `puzzleGeneratorVersion` and the date, plays sensible random openings (mostly captures), and keeps the first position where the side to move has exactly one winning move and the shortest forced win is exactly N of their moves: 2 from Monday to Thursday, 3 from Friday to Sunday. `PuzzleSolver` proves this with an exact AND-OR search that counts nodes, not time, so every phone builds the same puzzle for the same date. Colours are swapped if needed so the player is always X. Generation runs on a background isolate (`puzzleEngineProvider`); the slowest of 400 tested days took about a second on a desktop, so phones may take a few.
+
+`PuzzleController` judges each move with the solver (`judgeMove`): a move that still forces the win in time is kept and the solver plays the most stubborn reply; any other move is a miss, and Try again restores the start. Hint shows the winning move with `BoardPointer`; a puzzle solved after a hint does not count. Solved days are stored on the phone (`PuzzleProgressStore`), and the streak is counted from them. Home links to today's puzzle next to How to play; the puzzle screen steps back through earlier days to the first one (`firstPuzzleDay`, 2026-12-14).
+
+**Changing the generator changes every past puzzle.** Bump `puzzleGeneratorVersion` on purpose, and update the pinned days in `daily_puzzle_test.dart`, which fail on any accidental change.
+
 ## Languages
 
 The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Settings → Language picks one, or Phone default; `appLanguageProvider` in `app/app_language.dart` stores the choice on the device and `main.dart` hands it to `MaterialApp.locale`. Phone default follows the phone, including its own per-app language setting: iOS lists the app because `Info.plist` has `CFBundleLocalizations`, Android 13+ because the manifest points at `res/xml/locales_config.xml`. `preferred-supported-locales: [en]` in `l10n.yaml` makes English the fallback for any other phone language. A new language edits all four places; `localization_test.dart` fails until they agree. Arabic lays the app out right to left, but the board and the `LogoWidget` wordmark keep their left-to-right layout: the coach and the rules name boards and cells by position, so "top left" must stay top left. `localization_test.dart` checks that both files have the same messages and placeholders, the fallback, and that the board is not mirrored. Arabic text uses the system font.
@@ -178,7 +186,7 @@ The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Setting
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
 | Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
-| Phone storage | Settings, cosmetics, last 100 matches, active room | That phone | On uninstall, unless restored from a device backup |
+| Phone storage | Settings, cosmetics, last 100 matches, active room, days a puzzle was solved | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
@@ -215,6 +223,7 @@ Room state, invites and receipts go a day after closing, inside the promised sev
 | 2026-12-13 | First launch asks "Know how to play?" instead of forcing the coached game | Playtesters who knew the game wanted to skip; those who did not wanted the rules first | First-session drop-off says otherwise |
 | 2026-12-13 | Arabic is the second language; the board never mirrors | Owner: many players find English hard. Positions are named in tips and rules | A third language is requested |
 | 2026-12-13 | Practice games stay out of Stats | They teach; the coach and Undo make them unlike a real match | Players ask to see them |
+| 2026-12-14 | Daily puzzles are generated on the phone from the date, not served | Owner wanted a new puzzle every day with no upkeep; a deterministic, exactly checked generator needs no server, no network and no content work | Players want shared leaderboards or hand-picked puzzles |
 | 2026-12-11 | Show your own online move before the server confirms it | Waiting for the round trip made every tap feel slow; the rules match on both sides, so refusals are rare | Refused moves become common |
 
 Add a row when a choice would be expensive to reverse.
