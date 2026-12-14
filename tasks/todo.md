@@ -2,12 +2,12 @@
 
 This is the latest release status. The detailed sections below retain the evidence and earlier checkpoints.
 
-- **Stores:** Play's closed track (Alpha) has 1.0.0 (3) live to testers in 178 regions. TestFlight's group **Friends** has build 3 waiting for review. Nothing has been submitted for production or App Store review.
+- **Stores:** Play's closed track (Alpha) has 1.0.0 (3) live; 1.0.0 (5) plus the Ads, Data safety, Advertising ID and "Work" tester-list changes are in review (sent 2026-12-12, owner-approved). TestFlight: build 5 is in group **Friends**, status Testing. Apple App Privacy is published with AdMob's data types and tracking (Device ID, Product Interaction, Advertising Data). Nothing has been submitted for production or App Store review.
 - **Play gate:** the lists hold 7 distinct email addresses; Play needs 12 testers opted in for 14 consecutive days.
 - **Firebase:** all 14 Functions, including room cleanup and `deleteMyData`, are deployed to `suuuperxo-dev` and `suuuperxo` and smoke-tested live on both.
 - **Website:** redeployed from `main` on 2026-12-12 (in-app deletion pages, Play signing keys in `assetlinks.json`), checked live.
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
-- **Next:** build 5 replaces build 4 on Play Alpha (staged, not sent for review) and goes to TestFlight; then Apple App Privacy with tracking; then send Play's staged changes for review.
+- **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
 # Onboarding: a coached first game (2026-12-12 to 13, `feat/board-turn-and-theme`, committed 2026-12-13 at the owner's request)
 
@@ -46,6 +46,8 @@ Owner's designer friend: did not understand how the game works, was confused why
 - [x] Build 7 (1.0.0+7, owner asked 2026-12-13): prod AAB and IPA in `work/release/`. `flutter build appbundle` hit the JDK 17 lint crash, so the AAB and release APK were built with Gradle on JDK 21+. AAB signed with the upload key (70:D3…), versionCode 7. Release APK launched on the emulator: Home, How to play, a practice move with Next and Ola's answer, no crash; real ads "Account not approved yet".
   - Play: Codex created Alpha release `1.0.0 (7) — How to play, practice, Arabic` with release notes and sent it for review alone (status "Changes in review", no warnings).
   - [x] TestFlight: uploaded 2026-12-13 with `xcodebuild -exportArchive` (destination upload, build number left at 7) after the owner signed in to Xcode again; "Uploaded prod, EXPORT SUCCEEDED". Warnings only: no dSYMs for the prebuilt Firebase, AdMob and gRPC frameworks. Not yet checked: processing in App Store Connect, or adding build 7 to Friends.
+- [x] App Store header (2026-12-13, owner asked): `work/store-screenshots/src/header.html`, `render.sh header` → `out/appstore-header/universal.png` (5244×2950, 16:9, opaque) and `wide.png` (3840×1646, unused). Codex attached universal.png as the 1.0.0 Header with "Use header asset in search results" on; survived a reload. ASC Preview: board and mascots intact on iPhone, iPhone Duo and iPad, never under the name or Get button. Not submitted.
+- [ ] Owner: Add for Review was blocked by China mainland compliance rows (Security Assessment, AI content). Suggested: remove China mainland in Pricing and Availability (no game licence or ICP number), or answer No to both.
 
 # Board: whose turn, clean joins, theme owns the screen (2026-12-12, `feat/board-turn-and-theme`)
 
@@ -97,9 +99,8 @@ Owner, after seeing the demo: "we want a banner of course", on menus and during 
 - [x] Codex created "Bottom banner" units (Android `…/1450894911`, iOS `…/2237683772`) and published the iOS IDFA explainer. `NSUserTrackingUsageDescription` added.
 - [x] Tests: banner ids per flavor, `adsAllowed` only after consent and never when removed, the frame keeps the safe area and the screen's state when it hides.
 - [x] Emulator (profile build, test units): banner at the top of Home, at the bottom of a match below Undo/Menu with a wide gap, and back at the top after Quit to Menu with no errors; the board keeps its full width.
-- [ ] Replace the staged build 4 on Play Alpha with build 5; upload build 5 to TestFlight.
-- [ ] Apple App Privacy: AdMob data types, used for tracking (ATT shown).
-- [ ] Send Play's staged changes for review; submit build 5 for TestFlight beta review.
+- [x] Codex: build 5 replaced build 4 in the Alpha draft (build 4 deactivated); App Privacy published and verified after reload; build 5 uploaded to TestFlight and added to Friends (status Testing); Play's four changes sent for review (status "Changes in review").
+- [x] Release APK launched on the Android emulator before upload: real banner and interstitial requests answered "Account not approved yet", no crash.
 - [ ] Device check on iOS: IDFA explainer, then Apple's prompt, then ads.
 
 # Store testing submissions (2026-12-11)
@@ -433,3 +434,11 @@ Policy finalization results (2026-12-10):
 - [x] `docs/architecture.md`, `docs/how-it-works.html`, README and roadmap updates.
 - [ ] Owner reviews and commits. The CI workflow change has not run on GitHub yet.
 - [ ] Next, needs owner go-ahead: seven-day cleanup and account deletion (release blocker), then clear the boundary exceptions.
+
+## X posts for suuuperXO (2026-12-13)
+
+- [x] Check teaser research, game details and release status.
+- [x] Draft a retrospective series with media, tester and launch options.
+- [x] Verify post lengths, assets and release gates. Keep everything unpublished.
+
+Verified 22 drafts (maximum weighted length 262), 12 unique media files, embedded attachment bytes and ZIP integrity. Reviewed clip frames and puzzle position. tool/check.sh passed. Browser clipboard behavior and live store URLs were not tested. Nothing published.

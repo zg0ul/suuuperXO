@@ -38,3 +38,7 @@
 ## Translations (2026-12-13)
 - Arabic marks gender on verbs and adjectives, and the first translation made Ola masculine. Ola is female and Exo is male. A `{name}` can be either mascot or a friend of any gender, so word those lines neutrally; Ola's own lines are feminine. Tell a translator this up front.
 - Right to left mirrors rows but not `Positioned(left:/right:)`. Home's bubble stayed on the right while Ola moved left. Place anything tied to a mirrored widget with `PositionedDirectional`, and look at every new language on a device.
+
+## Build-in-public storytelling (2026-12-13)
+- For a series starting at the beginning, match each post to the actual visual stage of the build. Save polished footage for later reveals and distinguish retrospective milestones from live updates.
+- Name established games up front. For suuuperXO, credit Ultimate Tic-Tac-Toe as the game and focus the story on the developer’s own design and implementation.
