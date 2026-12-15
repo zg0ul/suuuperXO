@@ -118,6 +118,17 @@ abstract interface class AppAnalytics {
   void puzzleSolved({required int winIn, required bool today, required bool hinted});
   void achievementUnlocked(String achievement);
   void levelUp(int level);
+
+  /// The Locker's store cards were shown.
+  void storeViewed();
+
+  /// [product] is a stable id: `remove_ads` or `supporter_pack`.
+  void purchaseStarted({required String product});
+  void purchaseCompleted({required String product});
+
+  /// [reason] is a short code, never a store message.
+  void purchaseFailed({required String product, required String reason});
+  void restoreCompleted({required bool restored});
 }
 
 /// Used in unknown flavors and tests.
@@ -164,6 +175,16 @@ class NoopAnalytics implements AppAnalytics {
   void achievementUnlocked(String achievement) {}
   @override
   void levelUp(int level) {}
+  @override
+  void storeViewed() {}
+  @override
+  void purchaseStarted({required String product}) {}
+  @override
+  void purchaseCompleted({required String product}) {}
+  @override
+  void purchaseFailed({required String product, required String reason}) {}
+  @override
+  void restoreCompleted({required bool restored}) {}
 }
 
 class FirebaseAppAnalytics implements AppAnalytics {
@@ -257,6 +278,22 @@ class FirebaseAppAnalytics implements AppAnalytics {
 
   @override
   void levelUp(int level) => _log('level_up', {'level': level});
+
+  @override
+  void storeViewed() => _log('store_viewed', {});
+
+  @override
+  void purchaseStarted({required String product}) => _log('purchase_started', {'product': product});
+
+  @override
+  void purchaseCompleted({required String product}) => _log('purchase_completed', {'product': product});
+
+  @override
+  void purchaseFailed({required String product, required String reason}) =>
+      _log('purchase_failed', {'product': product, 'reason': reason});
+
+  @override
+  void restoreCompleted({required bool restored}) => _log('restore_completed', {'restored': restored});
 }
 
 AppAnalytics analyticsForFlavor(String? flavor) =>

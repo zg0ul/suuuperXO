@@ -11,9 +11,10 @@ import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
 import 'package:suuuperxo/features/cosmetics/domain/unlock_progress.dart';
 import 'package:suuuperxo/features/progression/application/progression_controller.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
 
-/// Reactive: owning an item can change when a match finishes, a level or achievement is reached or an item is bought,
-/// so the loadout re-resolves and equipping works at once.
+/// Reactive: owning an item can change when a match finishes, a level or achievement is reached, an item is bought
+/// or a store purchase lands, so the loadout re-resolves and equipping works at once.
 final entitlementsProvider = Provider<EntitlementService>((ref) {
   final progress = ref.watch(progressionProvider);
   return LocalEntitlements(
@@ -21,6 +22,7 @@ final entitlementsProvider = Provider<EntitlementService>((ref) {
     level: progress.level.level,
     achievements: progress.achievements.keys.toSet(),
     purchased: {...progress.purchased, ...ref.watch(grandfatheredCosmeticsProvider)},
+    storeEntitlements: ref.watch(storeEntitlementsProvider),
   );
 });
 

@@ -69,9 +69,11 @@ class SeasonalEvent extends UnlockCondition {
   const SeasonalEvent(this.id);
 }
 
+/// Sold for money. Owned while the player holds the store [entitlement] (a `StoreIds` value); the Locker names
+/// the Supporter Pack as the way to get it.
 class Purchase extends UnlockCondition {
-  final String productId;
-  const Purchase(this.productId);
+  final String entitlement;
+  const Purchase(this.entitlement);
 }
 
 /// Presentation-only item. Gameplay always runs on canonical X/O (`Player`); this never feeds game rules.

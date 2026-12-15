@@ -55,6 +55,7 @@ Arrows mean "may import". `domain` imports nothing but other `domain` code, so r
 | `feature_layers` | Every feature file sits in one of the four layers |
 | `firebase_in_data_only` | Firebase SDKs stay in `data/` and `core/telemetry/` |
 | `ads_sdk_in_ads_only` | The AdMob SDK stays in `features/ads/` |
+| `purchases_sdk_in_store_data_only` | The RevenueCat SDK stays in `features/store/data/` |
 
 `tool/check_architecture.dart` enforces these. Fifteen older violations are listed there as `knownExceptions`. The check also fails when an entry goes stale, so the list can only shrink.
 
@@ -223,13 +224,37 @@ The app speaks English and Arabic (`lib/l10n/app_en.arb`, `app_ar.arb`). Setting
 | `receipts/{uid_hash}` | Handled commands | Server only | With their room |
 | `rateLimits/{uid_kind}` | Hourly attempt counters | Server only | When that player deletes their data |
 | Firebase Auth user | Anonymous guest ID | Server only | When that player deletes their data |
-| Phone storage | Settings, cosmetics, last 100 matches (with variant and turn clock), active room, days a puzzle was solved or hinted, which rules intros were seen, progression (XP, coins, achievements, items bought with coins, items kept from before they were gated, and a reward ledger: match ids from the last 30 days, rewarded puzzle days) | That phone | On uninstall, unless restored from a device backup |
+| RevenueCat | Anonymous app user ID (its own, never the Firebase uid), purchase history, device and store info. Only after the player opens the store or Restore, and only where the build has a store key | RevenueCat; this app only reads entitlements | Not deleted by Delete online data: it holds no online identity. Handled on request (see the privacy page) |
+| Phone storage | Settings, cosmetics, last 100 matches (with variant and turn clock), active room, days a puzzle was solved or hinted, which rules intros were seen, progression (XP, coins, achievements, items bought with coins, items kept from before they were gated, and a reward ledger: match ids from the last 30 days, rewarded puzzle days), a copy of the store entitlements (`store.entitlements_v1`) | That phone | On uninstall, unless restored from a device backup |
 
 Clients cannot write to Firestore at all (`firestore.rules`).
 
 **Deleting a player's data.** Settings → Delete online data calls `deleteMyData` (`functions/src/accounts.ts`). Being signed in as that guest is the verification. It closes and purges every room the player is in (the other player sees it close), deletes their results, receipts, rate-limit counters and finally the Auth user, and removes their ID from opponents' copies of shared results. Each step tolerates a retry. A phone that never played online has no session (`FirebaseRoomClient.hasSession`), so the app reports nothing to delete without signing in. Email requests on the website cover players who no longer have the app.
 
 Room state, invites and receipts go a day after closing, inside the promised seven days. Rooms closed before that shipped have no purge time and stay; production had none.
+
+## Store (in-app purchases)
+
+Two one-time products through RevenueCat: **Remove Ads** (entitlement `no_ads`) and the **Supporter Pack** (entitlements `supporter_pack` and `no_ads`, plus six pack-only cosmetics). Ids are in `features/store/domain/store_ids.dart` and match App Store Connect and the RevenueCat dashboard.
+
+```mermaid
+flowchart LR
+  UI[Locker cards, Settings row] --> PC[PurchaseController]
+  PC --> Repo[StoreRepository]
+  Repo --> RC[RevenueCatStore]
+  Repo --> UN[UnavailableStore]
+  RC -- "customer info" --> Ent[storeEntitlementsProvider]
+  Ent --> Cache[(SharedPreferences copy)]
+  Ent --> Ads[adsRemovedProvider]
+  Ent --> Cos[entitlementsProvider]
+```
+
+- **`StoreRepository`** (domain) is all the app sees: entitlements and their change stream, offers with the store's own price strings, `buy` and `restore`. Both return outcomes (`PurchaseSucceeded`, `PurchaseCancelled`, `PurchasePending`, `PurchaseFailed`, `StoreUnavailable`); cancelling is never shown as an error. `RevenueCatStore` is the only file that imports `purchases_flutter` (rule `purchases_sdk_in_store_data_only`).
+- **No store config means no store.** `StoreConfig.forFlavor` returns a key only for iOS (dev and staging debug: RevenueCat's Test Store; prod: the App Store key). Android and dev or staging release builds have none, and an empty key is logged and treated the same: the cards and Settings row hide and `UnavailableStore` answers. It never borrows another flavor's key.
+- **Offline first.** `storeEntitlementsProvider` is seeded synchronously from the saved copy, so a paying player never sees an ad or a lock while the store wakes up. RevenueCat starts lazily, after the first frame and unawaited; its customer-info listener and `sync()` update the state and the copy. A failed or offline read keeps the copy. Players stay anonymous to RevenueCat: the Firebase uid is never passed.
+- **Ads.** `adsRemovedProvider` is `no_ads` in the entitlements. `bannerAdsReadyProvider` watches it, so a purchase removes the banner at once; the interstitial controller reads it lazily (rebuilding it would reset its counters). When it is owned at launch, `InterstitialController.init` initializes nothing: no consent form, no tracking prompt, and the Ad privacy choices row hides.
+- **Cosmetics.** `LocalEntitlements.storeEntitlements` owns `Purchase(entitlement)` items. A locked pack item says "Supporter Pack" and its item screen opens the pack offer in a sheet.
+- **Never during play.** The store UI lives in the Locker, the item screen and Settings only.
 
 ## How the rules are enforced
 

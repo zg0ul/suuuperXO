@@ -25,6 +25,8 @@ import 'package:suuuperxo/features/locker/presentation/widgets/mini_board.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/unlock_progress_info.dart';
 import 'package:suuuperxo/features/progression/application/progression_controller.dart';
 import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
+import 'package:suuuperxo/features/store/presentation/widgets/pack_offer_sheet.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -153,6 +155,11 @@ class LockerItemScreen extends HookConsumerWidget {
                     ),
                   ],
                 ),
+              ),
+            if (locked && item.unlock is Purchase && ref.watch(storeAvailableProvider))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s16),
+                child: StickerButton(label: l10n.lockerGetSupporterPack, onPressed: () => showPackOffer(context)),
               ),
             if (!locked)
               Padding(

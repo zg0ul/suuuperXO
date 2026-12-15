@@ -139,10 +139,25 @@ Each flavor owns one path on `suuuperxo.zg0ul.com`: `/join/CODE` (prod), `/stagi
 - CocoaPods "did not set the base configuration": each `ios/Flutter/<Config>-<flavor>.xcconfig` must include its matching `Pods-Runner.<config>-<flavor>.xcconfig`. Re-run `pod install` after changing configurations.
 - An online "Play Together" error in a prod build should be investigated against the production Firebase project and its deployed services.
 
+## In-app purchases (RevenueCat)
+
+Two one-time products, **Remove Ads** (`com.zg0ul.suuuperxo.remove_ads`, $2.99, entitlement `no_ads`) and **Supporter Pack** (`com.zg0ul.suuuperxo.supporter_pack`, $5.99, entitlements `supporter_pack` and `no_ads`). Both sit in RevenueCat's `default` offering as packages `remove_ads` and `supporter_pack` (`lib/features/store/domain/store_ids.dart`).
+
+| Build | RevenueCat key |
+|---|---|
+| dev, staging, **debug** (iOS) | The **Test Store** key: purchases succeed with a RevenueCat test dialog, no money and no Apple account |
+| prod, any build (iOS) | The **iOS App Store** key. Debug and TestFlight builds buy in Apple's sandbox; only an App Store release charges |
+| Android; dev or staging **release** | None: the store is hidden. The Test Store key is never reachable from a release build |
+
+- **Where the keys live:** consts in `lib/features/store/data/store_config.dart` (public SDK keys, safe to commit). **Empty until the RevenueCat dashboard is set up**; an empty key hides the store and is logged, never replaced by another key. When filling in, also unskip "prod iOS has a RevenueCat key" in `test/features/store/store_config_test.dart`.
+- **Test Store:** use it to try buying, Ask to Buy-style pending and failures without Apple. Its purchases do not appear in App Store Connect.
+- **Offline play** never waits on RevenueCat: it starts after the first frame, and the saved copy of what the player owns is used meanwhile.
+- **Before submitting a build with purchases:** both products need an App Store Connect review screenshot and the Paid Applications agreement; the privacy page and App Privacy answers must list purchase data (see `website/privacy/`).
+
 ## Ads (AdMob)
 
 - **Interstitials** between matches: at most one per 3 finished matches and at least 10 minutes apart (`lib/features/ads/interstitial_policy.dart`).
-- **One bottom banner** for the whole app (`AdBannerFrame`, mounted in `main.dart`): a standard 320×50 banner, centered on a full-width strip: at the **top** on menus, at the **bottom** in a match (`/game`, `/room/…`) with a 24 pt gap above it, and off in onboarding (`/splash`). `bannerPlacementFor` in `lib/app/banner_placement.dart` decides from the top-most route. The same ad moves between the two edges without reloading. It loads once consent allows ads, reserves no space until an ad has loaded, takes over that edge's safe area while it shows, hides while the keyboard is open, and retries a failed load after a minute. No rewarded ads. `adsRemovedProvider` is the single switch for a future Remove Ads purchase.
+- **One bottom banner** for the whole app (`AdBannerFrame`, mounted in `main.dart`): a standard 320×50 banner, centered on a full-width strip: at the **top** on menus, at the **bottom** in a match (`/game`, `/room/…`) with a 24 pt gap above it, and off in onboarding (`/splash`). `bannerPlacementFor` in `lib/app/banner_placement.dart` decides from the top-most route. The same ad moves between the two edges without reloading. It loads once consent allows ads, reserves no space until an ad has loaded, takes over that edge's safe area while it shows, hides while the keyboard is open, and retries a failed load after a minute. No rewarded ads. `adsRemovedProvider` (the `no_ads` entitlement, see In-app purchases) is the single switch for ad removal; when it is on, AdMob is never initialized.
 - **Only a prod release build requests real ads.** dev, staging, and debug or profile prod builds always use Google's official test units, hard-coded in `AdConfig.forFlavor`. They cannot be changed at runtime. Emulators are AdMob test devices automatically; on a physical phone running a prod release build, never tap your own ads.
 - **Production IDs:** Android app ID `ca-app-pub-5540822569369217~1690054714` (`admobAppId` in `build.gradle.kts`), interstitial `ca-app-pub-5540822569369217/1498483028`, banner `ca-app-pub-5540822569369217/1450894911`; iOS app ID `ca-app-pub-5540822569369217~7189793401` (`ADMOB_APP_ID` in `ios/Flutter/*-prod.xcconfig`), interstitial `ca-app-pub-5540822569369217/3320324447`, banner `ca-app-pub-5540822569369217/2237683772`. Each interstitial unit has an AdMob cap of one impression per 10 minutes; banners use Google-optimized refresh. Until AdMob approves the account and apps, real requests get no fill; the app then simply continues without an ad.
 - **Before real ads serve:** the payment profile is complete and AdMob account approval is pending. Associate each app with its production store listing when available to start app review. The account maximum ad-content rating is Teens, matching the 13+ audience. `website/app-ads.txt` is published and its exact publisher line was verified at `https://suuuperxo.zg0ul.com/app-ads.txt`; AdMob crawler verification remains pending.

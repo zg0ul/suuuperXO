@@ -63,6 +63,7 @@ extension LockerItemLabels on CosmeticDefinition {
     Level(:final level) => l10n.lockerUnlockLevel(level),
     Achievement(:final id) => l10n.lockerUnlockAchievement(achievementName(l10n, id)),
     Coins(:final price) => l10n.lockerUnlockCoins(price),
+    Purchase() => l10n.lockerUnlockSupporterPack,
     _ => l10n.lockerUnlockUnavailable,
   };
 

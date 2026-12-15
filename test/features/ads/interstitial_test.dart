@@ -219,13 +219,13 @@ void main() {
       expect(g.loads, 0);
     });
 
-    test('adsRemoved blocks showing', () async {
+    test('adsRemoved blocks showing, and never starts AdMob', () async {
       final g = _Gateway();
       final c = make(g, removed: true);
       await c.init();
       matches(c, 3);
       await c.maybeShowAtBreak();
-      expect(g.ads[0].shown, 0);
+      expect(g.loads, 0);
     });
 
     test('banners are allowed only after consent, and never once ads are removed', () async {

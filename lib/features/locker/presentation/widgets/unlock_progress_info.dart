@@ -6,6 +6,7 @@ import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/locker/presentation/locker_item_labels.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_progress_bar.dart';
 
@@ -22,11 +23,13 @@ class UnlockProgressInfo extends ConsumerWidget {
     final l10n = context.l10n;
     final progress = ref.watch(unlockProgressProvider(item.id));
     final count = item.progressText(l10n, progress);
+    // A pack item on a build with no store has no way to be unlocked, so it does not name one.
+    final sold = item.unlock is! Purchase || ref.watch(storeAvailableProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          item.unlockText(l10n),
+          sold ? item.unlockText(l10n) : l10n.lockerUnlockUnavailable,
           style: AppTypography.style(AppTypography.bodySmall, weight: FontWeight.w500, color: AppTheme.muted),
         ),
         if (progress != null && count != null) ...[
