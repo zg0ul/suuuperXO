@@ -852,5 +852,22 @@
   "storePurchaseFailed": "The purchase did not go through. Try again.",
   "lockerUnlockSupporterPack": "Supporter Pack",
   "lockerGetSupporterPack": "See the Supporter Pack",
-  "storePurchases": "PURCHASES"
+  "storePurchases": "PURCHASES",
+  "cosmeticZig": "Zig",
+  "cosmeticPuff": "Puff",
+  "cosmeticCrown": "Crown",
+  "cosmeticBoardSunset": "Sunset",
+  "cosmeticBoardOceanDeep": "Ocean Deep",
+  "cosmeticBoardCandyPop": "Candy Pop",
+  "cosmeticBoardLava": "Lava",
+  "cosmeticBoardAurora": "Aurora",
+  "cosmeticBoardSynthwave": "Synthwave",
+  "cosmeticSymbolBrush": "Brush",
+  "cosmeticSymbolGilded": "Gilded",
+  "cosmeticPlaceSplash": "Splash",
+  "cosmeticPlaceSparkle": "Sparkle",
+  "cosmeticVictoryFireworks": "Fireworks",
+  "cosmeticDescriptionVictory": "How a win is celebrated on the result screen. Cosmetic only.",
+  "cosmeticKindVictory": "victory celebration",
+  "cosmeticVictoryReplay": "Replay"
 }

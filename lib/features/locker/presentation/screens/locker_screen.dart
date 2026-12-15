@@ -44,7 +44,7 @@ class LockerScreen extends HookConsumerWidget {
     final entitlements = ref.watch(entitlementsProvider);
     final loadout = ref.watch(loadoutProvider);
     final entries = [
-      for (final item in cosmeticsIn(tab.value.category))
+      for (final item in [for (final category in tab.value.categories) ...cosmeticsIn(category)])
         if (item.availability == Availability.available)
           (item: item, status: lockerStatusOf(item, entitlements: entitlements, loadout: loadout)),
     ];

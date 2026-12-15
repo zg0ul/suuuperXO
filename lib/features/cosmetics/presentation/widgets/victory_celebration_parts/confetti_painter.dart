@@ -1,4 +1,4 @@
-part of '../match_result_view.dart';
+part of '../victory_celebration.dart';
 
 /// Ink-outlined sticker dots scattered across the middle of the winning screen. Fixed positions, so it never repaints.
 class _ConfettiPainter extends CustomPainter {

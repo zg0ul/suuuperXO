@@ -25,10 +25,15 @@ double _contrast(Color a, Color b) {
   return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
 }
 
-Future<ProviderContainer> _container(Map<String, Object> prefsValues) async {
+Future<ProviderContainer> _container(Map<String, Object> prefsValues, {bool ownsAll = false}) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
-  final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  final c = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      if (ownsAll) entitlementsProvider.overrideWithValue(_EverythingOwned()),
+    ],
+  );
   addTearDown(c.dispose);
   return c;
 }
@@ -311,7 +316,8 @@ void main() {
       tester,
     ) async {
       for (final theme in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
-        final c = await _container({'loadout.boardTheme': theme.id});
+        // A theme earned by matches or bought would otherwise fall back to the default board while locked.
+        final c = await _container({'loadout.boardTheme': theme.id}, ownsAll: true);
         for (final style in cosmeticsIn(CosmeticCategory.symbolStyle)) {
           for (final p in Player.values) {
             final key = GlobalKey();
@@ -417,4 +423,9 @@ void main() {
 class _NothingOwned implements EntitlementService {
   @override
   bool owns(String id) => false;
+}
+
+class _EverythingOwned implements EntitlementService {
+  @override
+  bool owns(String id) => true;
 }

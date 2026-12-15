@@ -6,6 +6,8 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 
+part 'symbol_view_parts/brush_painter.dart';
+part 'symbol_view_parts/gilded_painter.dart';
 part 'symbol_view_parts/symbol_painters.dart';
 
 /// Draws one mark in any symbol style. With no [styleId]/[color] it uses the equipped style and the

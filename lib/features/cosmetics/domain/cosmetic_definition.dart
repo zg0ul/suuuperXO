@@ -116,19 +116,33 @@ class CosmeticDefinition {
     'character.exo' => l10n.cosmeticExo,
     'character.ola' => l10n.cosmeticOla,
     'character.bloo' => l10n.cosmeticBloo,
+    'character.zig' => l10n.cosmeticZig,
+    'character.puff' => l10n.cosmeticPuff,
+    'character.crown' => l10n.cosmeticCrown,
     'symbol.neon' => l10n.symbolNeon,
     'symbol.chunky' => l10n.symbolChunky,
     'symbol.doodle' => l10n.symbolDoodle,
     'symbol.pixel' => l10n.symbolPixel,
+    'symbol.brush' => l10n.cosmeticSymbolBrush,
+    'symbol.gilded' => l10n.cosmeticSymbolGilded,
     'board.default_dark' => l10n.defaultDark,
     'board.arctic_white' => l10n.arcticWhite,
     'board.forest' => l10n.forest,
     'board.neon_arcade' => l10n.neonArcade,
     'board.midnight_sakura' => l10n.midnightSakura,
     'board.obsidian_gold' => l10n.obsidianGold,
+    'board.sunset' => l10n.cosmeticBoardSunset,
+    'board.ocean_deep' => l10n.cosmeticBoardOceanDeep,
+    'board.candy_pop' => l10n.cosmeticBoardCandyPop,
+    'board.lava' => l10n.cosmeticBoardLava,
+    'board.aurora' => l10n.cosmeticBoardAurora,
+    'board.synthwave' => l10n.cosmeticBoardSynthwave,
     'place.pop' => l10n.placePop,
     'place.stamp' => l10n.placeStamp,
+    'place.splash' => l10n.cosmeticPlaceSplash,
+    'place.sparkle' => l10n.cosmeticPlaceSparkle,
     'victory.confetti' => l10n.victoryConfetti,
+    'victory.fireworks' => l10n.cosmeticVictoryFireworks,
     'victory.mascot_dance' => l10n.victoryMascotDance,
     _ => id,
   };
@@ -141,8 +155,19 @@ class CharacterDefinition extends CosmeticDefinition {
   /// Worn by the other player when both picked this mascot.
   final Color rivalColor;
 
-  const CharacterDefinition({required super.id, required this.color, required this.rivalColor, super.unlock})
-    : super(category: CosmeticCategory.character, supportedStates: const {...CharacterState.values});
+  /// False for a mascot that wears the board's two colours even on a board that lets mascots keep their own. The
+  /// colour-blind pairing test covers every pair of mascots that keep theirs, and the palette that stays readable
+  /// has no room for more than the first three.
+  final bool keepsColorOnBoard;
+
+  const CharacterDefinition({
+    required super.id,
+    required this.color,
+    required this.rivalColor,
+    super.rarity,
+    super.unlock,
+    this.keepsColorOnBoard = true,
+  }) : super(category: CosmeticCategory.character, supportedStates: const {...CharacterState.values});
 }
 
 /// A board theme: the two players' palette plus every surface of the board they are drawn on.

@@ -91,7 +91,7 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('tabs switch the browsed category; effects lists placements only', (tester) async {
+  testWidgets('tabs switch the browsed category; effects lists placements and available celebrations', (tester) async {
     await _pumpLocker(tester);
     final l10n = _l10n(tester);
     expect(find.text('Ola'), findsOneWidget);
@@ -106,7 +106,10 @@ void main() {
 
     await _tapText(tester, l10n.lockerTabEffects);
     expect(find.text('Stamp'), findsOneWidget);
-    expect(find.text('Confetti'), findsNothing);
+    // Confetti is the default celebration: it has to stay listed, or whoever equips Fireworks could not go back.
+    expect(find.text('Confetti'), findsOneWidget);
+    // Locked, so it is also in the "Unlock next" list.
+    expect(find.text('Fireworks'), findsWidgets);
     expect(find.text('Mascot Dance'), findsNothing);
   });
 
@@ -118,10 +121,12 @@ void main() {
     expect(find.text(l10n.lockerUnlockNext), findsOneWidget);
     expect(find.text('Complete 20 matches'), findsOneWidget);
     expect(find.text('13 / 20 matches'), findsOneWidget);
-    // Doodle is a level reward, with its own bar.
+    // Doodle and Brush are level rewards, each with its own bar.
     expect(find.text('Reach level 3'), findsOneWidget);
     expect(find.text('Level 1 / 3'), findsOneWidget);
-    expect(find.byType(StickerProgressBar), findsNWidgets(2));
+    expect(find.text('Reach level 7'), findsOneWidget);
+    expect(find.text('Level 1 / 7'), findsOneWidget);
+    expect(find.byType(StickerProgressBar), findsNWidgets(3));
     expect(find.bySemanticsLabel(RegExp('Pixel symbol style, locked')), findsWidgets);
   });
 

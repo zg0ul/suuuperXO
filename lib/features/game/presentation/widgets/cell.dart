@@ -1,8 +1,7 @@
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
-import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/placement_effect.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
@@ -90,14 +89,7 @@ class _CellWidgetState extends ConsumerState<CellWidget> {
     );
 
     if (_pop && !MediaQuery.disableAnimationsOf(context)) {
-      final fx = symbol.animate();
-      return switch (_placement) {
-        CosmeticIds.placeStamp =>
-          fx
-              .scale(begin: const Offset(1.4, 1.4), duration: 140.ms, curve: Curves.easeIn)
-              .rotate(begin: -0.03, end: 0, duration: 140.ms, curve: Curves.easeOut),
-        _ => fx.scale(begin: const Offset(0.4, 0.4), duration: 220.ms, curve: Curves.easeOutBack),
-      };
+      return PlacementEffect(placementId: _placement, size: widget.cellSize, color: color, child: symbol);
     }
     return symbol;
   }
