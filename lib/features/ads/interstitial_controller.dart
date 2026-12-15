@@ -134,7 +134,7 @@ class InterstitialController {
 
   Future<void> _showAtBreak() async {
     final ad = _ready;
-    if (!_enabled) return;
+    if (!_enabled || adsRemoved()) return;
     if (ad == null) {
       // A failed or expired preload is retried at the next break instead of disabling ads for the session.
       unawaited(_preload());
@@ -163,7 +163,7 @@ class InterstitialController {
 
   Future<void> _preload() async {
     final cfg = config;
-    if (cfg == null || _loading || _ready != null) return;
+    if (cfg == null || adsRemoved() || _loading || _ready != null) return;
     _loading = true;
     try {
       _ready = await gateway.loadInterstitial(cfg.interstitialUnitId);

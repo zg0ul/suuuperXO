@@ -16,6 +16,8 @@ class _ProductCard extends ConsumerWidget {
     final offers = ref.watch(storeOffersProvider);
     final price = offers.value?.where((o) => o.product == product).firstOrNull?.priceString;
 
+    // Ask to Buy never reports a decline, so the waiting note sits above a Buy button that still works.
+    final waiting = !owned && purchase.pending.contains(product);
     final Widget action;
     if (owned) {
       action = _Note(
@@ -23,8 +25,6 @@ class _ProductCard extends ConsumerWidget {
         color: AppTheme.teal,
         text: isPack ? l10n.storeThanksSupporter : l10n.storeAdsRemoved,
       );
-    } else if (purchase.pending.contains(product)) {
-      action = _Note(icon: Icons.hourglass_top_rounded, color: AppTheme.yellow, text: l10n.storeWaitingApproval);
     } else if (price != null) {
       final buying = purchase.buying == product;
       action = StickerButton(
@@ -60,6 +60,10 @@ class _ProductCard extends ConsumerWidget {
             ),
             if (isPack) ...[const SizedBox(height: AppSpacing.s12), const _PackPreview()],
             const SizedBox(height: AppSpacing.s16),
+            if (waiting) ...[
+              _Note(icon: Icons.hourglass_top_rounded, color: AppTheme.yellow, text: l10n.storeWaitingApproval),
+              const SizedBox(height: AppSpacing.s8),
+            ],
             action,
             if (purchase.failed == product) ...[
               const SizedBox(height: AppSpacing.s8),

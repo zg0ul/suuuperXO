@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' hide StoreProduct;
+import 'package:suuuperxo/features/store/data/entitlement_rules.dart';
 import 'package:suuuperxo/features/store/data/store_config.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
@@ -11,8 +12,9 @@ import 'package:suuuperxo/features/store/domain/store_repository.dart';
 
 /// RevenueCat behind [StoreRepository]. The only file that imports `purchases_flutter`.
 ///
-/// The SDK starts on first use, never at launch. Players stay anonymous to RevenueCat: no Firebase uid or any other
-/// identity is passed, so purchases follow the Apple or Google account through Restore.
+/// The SDK starts on first use, which in a build with a store is the entitlement sync after the first frame of every
+/// launch. Players stay anonymous to RevenueCat: no Firebase uid or any other identity is passed, so purchases follow
+/// the Apple or Google account through Restore.
 class RevenueCatStore implements StoreRepository {
   RevenueCatStore(this._config);
 
@@ -34,11 +36,20 @@ class RevenueCatStore implements StoreRepository {
   }
 
   Future<void> _configure() async {
-    await Purchases.configure(PurchasesConfiguration(_config.apiKey));
-    Purchases.addCustomerInfoUpdateListener((info) => _changes.add(_entitlementsOf(info)));
+    // Informational: the SDK reports whether each answer was signed by RevenueCat, so a failed one can be ignored.
+    await Purchases.configure(
+      PurchasesConfiguration(_config.apiKey)..entitlementVerificationMode = EntitlementVerificationMode.informational,
+    );
+    Purchases.addCustomerInfoUpdateListener((info) {
+      if (_entitlementsOf(info) case final owned?) _changes.add(owned);
+    });
   }
 
-  static Set<String> _entitlementsOf(CustomerInfo info) => info.entitlements.active.keys.toSet();
+  /// Null when the answer failed verification (see [trustedEntitlements]).
+  static Set<String>? _entitlementsOf(CustomerInfo info) => trustedEntitlements(
+    info.entitlements.active.keys.toSet(),
+    verificationFailed: info.entitlements.verification == VerificationResult.failed,
+  );
 
   @override
   Stream<Set<String>> get entitlementChanges => _changes.stream;
@@ -46,7 +57,7 @@ class RevenueCatStore implements StoreRepository {
   @override
   Future<Set<String>> entitlements() async {
     await _start();
-    return _entitlementsOf(await Purchases.getCustomerInfo());
+    return _entitlementsOf(await Purchases.getCustomerInfo()) ?? (throw Exception('Entitlements failed verification.'));
   }
 
   Future<Map<String, Package>> _packages() async {
@@ -80,7 +91,9 @@ class RevenueCatStore implements StoreRepository {
       final package = (await _packages())[product.package];
       if (package == null) return const PurchaseFailed('product_unavailable');
       final result = await Purchases.purchase(PurchaseParams.package(package));
-      _changes.add(_entitlementsOf(result.customerInfo));
+      final owned = _entitlementsOf(result.customerInfo);
+      if (owned == null) return const PurchaseFailed('unverified');
+      _changes.add(owned);
       return const PurchaseSucceeded();
     } on StoreOffersException {
       return const PurchaseFailed('product_unavailable');
@@ -88,6 +101,7 @@ class RevenueCatStore implements StoreRepository {
       return switch (PurchasesErrorHelper.getErrorCode(e)) {
         PurchasesErrorCode.purchaseCancelledError => const PurchaseCancelled(),
         PurchasesErrorCode.paymentPendingError => const PurchasePending(),
+        PurchasesErrorCode.productAlreadyPurchasedError => await _alreadyPurchased(product),
         final code => PurchaseFailed(code.name),
       };
     } catch (e) {
@@ -96,11 +110,24 @@ class RevenueCatStore implements StoreRepository {
     }
   }
 
+  /// The store knows the player owns it but the app did not: sync, and report what the store now says.
+  Future<PurchaseOutcome> _alreadyPurchased(StoreProduct product) async {
+    try {
+      final owned = _entitlementsOf(await Purchases.restorePurchases());
+      if (owned != null) _changes.add(owned);
+      return outcomeAfterAlreadyPurchased(product, owned);
+    } catch (e) {
+      debugPrint('Store: sync after "already purchased" failed: $e');
+      return outcomeAfterAlreadyPurchased(product, null);
+    }
+  }
+
   @override
   Future<RestoreOutcome> restore() async {
     try {
       await _start();
       final owned = _entitlementsOf(await Purchases.restorePurchases());
+      if (owned == null) return RestoreOutcome.failed;
       _changes.add(owned);
       return owned.isEmpty ? RestoreOutcome.nothingToRestore : RestoreOutcome.restored;
     } catch (e) {

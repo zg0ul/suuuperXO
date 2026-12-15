@@ -77,6 +77,20 @@ void main() {
     store.push({StoreIds.noAds});
     await Future<void>.delayed(Duration.zero);
     expect(container.read(storeEntitlementsProvider), {StoreIds.noAds});
+    expect(container.read(purchaseControllerProvider).pending, isEmpty, reason: 'the approval ends the waiting');
+  });
+
+  test('Ask to Buy that is declined can be tried again, and a purchase ends the waiting', () async {
+    final store = FakeStore()..nextBuy = const PurchasePending();
+    final (:container, analytics: _) = await _make(store);
+    await controller(container).buy(StoreProduct.removeAds);
+    expect(container.read(purchaseControllerProvider).pending, {StoreProduct.removeAds});
+
+    store.nextBuy = const PurchaseSucceeded();
+    expect(await controller(container).buy(StoreProduct.removeAds), isA<PurchaseSucceeded>());
+    await delivered();
+    expect(container.read(purchaseControllerProvider).pending, isEmpty);
+    expect(store.bought, [StoreProduct.removeAds, StoreProduct.removeAds]);
   });
 
   test('a failure is remembered for the card and logged with its reason', () async {
@@ -128,6 +142,17 @@ void main() {
     expect(await controller(container).restore(), RestoreOutcome.nothingToRestore);
     expect(container.read(storeEntitlementsProvider), isEmpty);
     expect(analytics.events, ['restore_completed false']);
+  });
+
+  test('restore that finds nothing takes away what a refund already removed', () async {
+    final store = FakeStore(owned: {StoreIds.noAds})..restorable = const {};
+    final (:container, analytics: _) = await _make(store);
+    await container.read(storeEntitlementsProvider.notifier).sync();
+    expect(container.read(storeEntitlementsProvider), {StoreIds.noAds});
+
+    expect(await controller(container).restore(), RestoreOutcome.nothingToRestore);
+    await delivered();
+    expect(container.read(storeEntitlementsProvider), isEmpty, reason: 'restore reports the store, not a merge');
   });
 
   test('a failed restore is not counted as a completed one', () async {

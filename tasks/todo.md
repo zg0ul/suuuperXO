@@ -45,8 +45,11 @@ The owner approved this contract on 2026-12-15. App Store product IDs can never 
     - That offering also has a template "Lifetime" package. Codex was not allowed to delete it, so the app must pick packages by id and never list every package.
   - Test Store public key: `test_RgFQhMtXhvobaMLPnvJrHpTbrxF`.
   - **Blocked:** RevenueCat won't save the App Store app without an In-App Purchase key. The owner has to create it in App Store Connect and give RevenueCat the .p8 file, the Key ID and the Issuer ID. After that: map the two products in that app and fetch its `appl_` key.
-- [ ] Store code (executor A)
-- [ ] New cosmetics (executor B)
+- **Release blocker:** the prod `appl_` key is still empty. Prod then hides the store quietly instead of failing loudly (invariant 5).
+  - When the key exists: fill it in and unskip "prod iOS has a RevenueCat key", so CI fails if it is ever emptied again.
+  - Don't ship a prod build before that.
+- [x] Store code (executor A, `6b188db`), merged into `feat/store`. A cross-family review then found 8 defects. 7 went to a fix pass; the 8th is the prod-key blocker above.
+- [x] New cosmetics (executor B, `a66117b`), merged into `feat/store`
 - [ ] Merge, critic review, `tool/check.sh`, simulator purchase in the Test Store
 
 # Arcade, progression and retention update (2026-12-14, `feat/arcade`, local only)

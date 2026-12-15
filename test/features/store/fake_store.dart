@@ -23,8 +23,9 @@ class FakeStore implements StoreRepository {
   PurchaseOutcome nextBuy = const PurchaseSucceeded();
   RestoreOutcome nextRestore = RestoreOutcome.nothingToRestore;
 
-  /// Entitlements a restore finds.
-  Set<String> restorable = const {};
+  /// What the store holds when [restore] asks. Null means what [owned] already says. Restore replaces [owned] with
+  /// this, so a refund shows up as an entitlement that disappears.
+  Set<String>? restorable;
 
   /// Completes [buy] when set, so a test can look at the screen mid-purchase.
   Completer<void>? holdBuy;
@@ -75,7 +76,7 @@ class FakeStore implements StoreRepository {
 
   @override
   Future<RestoreOutcome> restore() async {
-    if (nextRestore == RestoreOutcome.restored) push({...owned, ...restorable});
+    if (nextRestore != RestoreOutcome.failed && nextRestore != RestoreOutcome.unavailable) push(restorable ?? owned);
     return nextRestore;
   }
 }

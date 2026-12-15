@@ -12,7 +12,8 @@ class PurchaseState {
   final StoreProduct? buying;
   final bool restoring;
 
-  /// Waiting for someone else's approval (Ask to Buy). Clears itself in the UI once the entitlement arrives.
+  /// Waiting for someone else's approval (Ask to Buy). The note stays until the entitlement arrives or another
+  /// purchase ends it; Buy stays usable meanwhile, because a declined request never reports back.
   final Set<StoreProduct> pending;
 
   /// The product whose last attempt failed. Cancelling is not a failure.
@@ -25,7 +26,15 @@ final purchaseControllerProvider = NotifierProvider<PurchaseController, Purchase
 
 class PurchaseController extends Notifier<PurchaseState> {
   @override
-  PurchaseState build() => const PurchaseState();
+  PurchaseState build() {
+    // An entitlement arriving (an approval, a restore) ends the waiting for that product.
+    ref.listen(storeEntitlementsProvider, (_, owned) {
+      final waiting = state.pending.where((p) => !owned.contains(p.entitlement)).toSet();
+      if (waiting.length == state.pending.length) return;
+      state = PurchaseState(buying: state.buying, restoring: state.restoring, pending: waiting, failed: state.failed);
+    });
+    return const PurchaseState();
+  }
 
   void viewed() => ref.read(appAnalyticsProvider).storeViewed();
 

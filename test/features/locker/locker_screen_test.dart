@@ -330,16 +330,31 @@ void main() {
       expect(find.text('The purchase did not go through. Try again.'), findsNothing);
     });
 
-    testWidgets('Ask to Buy shows Waiting for approval', (tester) async {
+    testWidgets('Ask to Buy shows Waiting for approval, and Buy stays so a decline can be retried', (tester) async {
       final store = FakeStore()..nextBuy = const PurchasePending();
       await _pumpLocker(tester, store: store);
       await showStore(tester);
       await tester.tap(find.text(r'Buy for $5.99'));
       await _settle(tester);
       expect(find.text('Waiting for approval'), findsOneWidget);
-      expect(find.text(r'Buy for $5.99'), findsNothing);
+      expect(find.text(r'Buy for $5.99'), findsOneWidget);
+
+      store.nextBuy = const PurchaseSucceeded();
+      await tester.tap(find.text(r'Buy for $5.99'));
+      await _settle(tester);
+      expect(find.text('Waiting for approval'), findsNothing);
+      expect(find.text('Thanks for supporting!'), findsOneWidget);
+    });
+
+    testWidgets('an approved Ask to Buy replaces the waiting note with thanks', (tester) async {
+      final store = FakeStore()..nextBuy = const PurchasePending();
+      await _pumpLocker(tester, store: store);
+      await showStore(tester);
+      await tester.tap(find.text(r'Buy for $5.99'));
+      await _settle(tester);
       store.push({StoreIds.noAds, StoreIds.supporterPack});
       await _settle(tester);
+      expect(find.text('Waiting for approval'), findsNothing);
       expect(find.text('Thanks for supporting!'), findsOneWidget);
     });
 

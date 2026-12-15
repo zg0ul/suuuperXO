@@ -228,6 +228,26 @@ void main() {
       expect(g.loads, 0);
     });
 
+    test('buying Remove Ads stops interstitial requests, even after a failed first load', () async {
+      final g = _Gateway(failFirstLoads: 1);
+      var removed = false;
+      final c = InterstitialController(
+        gateway: g,
+        config: const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
+        adsRemoved: () => removed,
+        now: () => clock,
+      );
+      await c.init();
+      expect(g.attempts, 1, reason: 'the first load found no ad');
+
+      removed = true; // the purchase
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      await c.maybeShowAtBreak();
+      await Future<void>.delayed(Duration.zero);
+      expect(g.attempts, 1, reason: 'a player who removed ads must cost no more ad requests');
+    });
+
     test('banners are allowed only after consent, and never once ads are removed', () async {
       final allowed = make(_Gateway());
       expect(allowed.adsAllowed, isFalse, reason: 'nothing before consent and setup finish');
