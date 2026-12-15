@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/progression/domain/achievements.dart';
 import 'package:suuuperxo/features/progression/domain/economy.dart';
+import 'package:suuuperxo/features/store/domain/store_ids.dart';
 
 // Brighter than the app's teal: next to pink, the darker one turns into the same grey for red-green colour blindness.
 const _exo = Color(0xFF45F0CB);
@@ -17,12 +18,45 @@ const cosmeticCatalog = <CosmeticDefinition>[
     rivalColor: Color(0xFFFFF3DC),
     unlock: MatchesCompleted(10),
   ),
+  // The three newest mascots are not part of the colour-blind pairing above: the default board dresses them in its
+  // own two colours like every other board does (`keepsColorOnBoard`), because the palette that stays readable next
+  // to teal, pink and periwinkle has no room left for three more. Their own colour shows in the Locker and on Home.
+  CharacterDefinition(
+    id: CosmeticIds.characterZig,
+    color: Color(0xFFC6F135),
+    rivalColor: Color(0xFFFFF3DC),
+    unlock: Level(5),
+    keepsColorOnBoard: false,
+  ),
+  CharacterDefinition(
+    id: CosmeticIds.characterPuff,
+    color: Color(0xFFB9C8FF),
+    rivalColor: Color(0xFFFF8A3D),
+    rarity: Rarity.rare,
+    unlock: Coins(Economy.priceRare),
+    keepsColorOnBoard: false,
+  ),
+  CharacterDefinition(
+    id: CosmeticIds.characterCrown,
+    color: Color(0xFFFFC53D),
+    rivalColor: Color(0xFFFFF3DC),
+    rarity: Rarity.legendary,
+    unlock: Purchase(StoreIds.supporterPack),
+    keepsColorOnBoard: false,
+  ),
   CosmeticDefinition(id: 'symbol.neon', category: CosmeticCategory.symbolStyle),
   CosmeticDefinition(id: 'symbol.chunky', category: CosmeticCategory.symbolStyle),
   // Progression rewards (docs/progression.md). Gating an item that used to be free keeps it for anyone who had it
   // equipped (`grandfatheredCosmeticsProvider`).
   CosmeticDefinition(id: CosmeticIds.symbolDoodle, category: CosmeticCategory.symbolStyle, unlock: Level(3)),
   CosmeticDefinition(id: CosmeticIds.symbolPixel, category: CosmeticCategory.symbolStyle, unlock: MatchesCompleted(20)),
+  CosmeticDefinition(id: CosmeticIds.symbolBrush, category: CosmeticCategory.symbolStyle, unlock: Level(7)),
+  CosmeticDefinition(
+    id: CosmeticIds.symbolGilded,
+    category: CosmeticCategory.symbolStyle,
+    rarity: Rarity.legendary,
+    unlock: Purchase(StoreIds.supporterPack),
+  ),
   // Each theme owns the whole match screen: board surface and the screen around it. Marks must hit >=3:1 on every
   // layer they sit on (board, either player's legal tint, last-move highlight, won-board fill); the cosmetics tests
   // composite and check all of them per theme, plus the screen text and mascot colours on [screen].
@@ -83,9 +117,101 @@ const cosmeticCatalog = <CosmeticDefinition>[
     screenMuted: Color(0xFFD6CDB0),
     screenHighlight: Color(0xFFFFD700),
   ),
+  // More board themes. Each is checked like the ones above (cosmetics and match colours tests).
+  BoardThemeDefinition(
+    id: CosmeticIds.boardSunset,
+    unlock: Level(4),
+    preview: Color(0xFF2B1238),
+    you: Color(0xFFFFC27A),
+    them: Color(0xFFB07FFF),
+    screen: Color(0xFF4A1F4C),
+    screenMuted: Color(0xFFF0C8D8),
+    screenHighlight: Color(0xFFFF9A5A),
+  ),
+  BoardThemeDefinition(
+    id: CosmeticIds.boardOceanDeep,
+    rarity: Rarity.rare,
+    unlock: Coins(Economy.priceRare),
+    preview: Color(0xFF083540),
+    you: Color(0xFF6EF0E0),
+    them: Color(0xFFFF8F70),
+    screen: Color(0xFF071A33),
+    screenMuted: Color(0xFFA9D2DF),
+    screenHighlight: Color(0xFF7FF3FF),
+  ),
+  // The second light theme: pastel surfaces, deep marks, and the bright pair for the dark chrome around.
+  BoardThemeDefinition(
+    id: CosmeticIds.boardCandyPop,
+    unlock: MatchesCompleted(30),
+    preview: Color(0xFFFFF3FA),
+    you: Color(0xFFC0185E),
+    them: Color(0xFF2F55D4),
+    ink: Color(0xFF4A2342),
+    legalTint: 0.12,
+    screen: Color(0xFFF7D3EA),
+    screenText: Color(0xFF3B1636),
+    screenMuted: Color(0xFF6F3F66),
+    screenHighlight: Color(0xFF9B1450),
+    chromeYou: Color(0xFFFF6FB5),
+    chromeThem: Color(0xFF9AF0FF),
+  ),
+  BoardThemeDefinition(
+    id: CosmeticIds.boardLava,
+    rarity: Rarity.epic,
+    unlock: Coins(Economy.priceEpic),
+    preview: Color(0xFF150808),
+    you: Color(0xFFFFE2B8),
+    them: Color(0xFFFF5030),
+    ink: Color(0xFFFFB59E),
+    screen: Color(0xFF3F0F08),
+    screenMuted: Color(0xFFF2BBA6),
+    screenHighlight: Color(0xFFFF9B3D),
+  ),
+  BoardThemeDefinition(
+    id: CosmeticIds.boardAurora,
+    rarity: Rarity.legendary,
+    unlock: Purchase(StoreIds.supporterPack),
+    preview: Color(0xFF0B1630),
+    you: Color(0xFF5CFFA8),
+    them: Color(0xFFC58BFF),
+    ink: Color(0xFFD9F5FF),
+    screen: Color(0xFF040918),
+    screenMuted: Color(0xFFB5CCE6),
+    screenHighlight: Color(0xFF7DFFC4),
+  ),
+  BoardThemeDefinition(
+    id: CosmeticIds.boardSynthwave,
+    rarity: Rarity.legendary,
+    unlock: Purchase(StoreIds.supporterPack),
+    preview: Color(0xFF2A0F55),
+    you: Color(0xFF2EE6FF),
+    them: Color(0xFFFF2E93),
+    ink: Color(0xFFFF9AE0),
+    legalTint: 0.13,
+    screen: Color(0xFF14052B),
+    screenMuted: Color(0xFFD9B8F5),
+    screenHighlight: Color(0xFFFFB000),
+  ),
   CosmeticDefinition(id: 'place.pop', category: CosmeticCategory.placementAnimation),
   CosmeticDefinition(id: 'place.stamp', category: CosmeticCategory.placementAnimation),
+  CosmeticDefinition(
+    id: CosmeticIds.placeSplash,
+    category: CosmeticCategory.placementAnimation,
+    unlock: Coins(Economy.priceCommon),
+  ),
+  CosmeticDefinition(
+    id: CosmeticIds.placeSparkle,
+    category: CosmeticCategory.placementAnimation,
+    rarity: Rarity.legendary,
+    unlock: Purchase(StoreIds.supporterPack),
+  ),
   CosmeticDefinition(id: 'victory.confetti', category: CosmeticCategory.victoryCelebration),
+  CosmeticDefinition(
+    id: CosmeticIds.victoryFireworks,
+    category: CosmeticCategory.victoryCelebration,
+    rarity: Rarity.legendary,
+    unlock: Purchase(StoreIds.supporterPack),
+  ),
   // Definition only until the character victory state is wired.
   CosmeticDefinition(
     id: 'victory.mascot_dance',
@@ -133,8 +259,22 @@ abstract final class CosmeticIds {
   static const characterExo = 'character.exo';
   static const characterOla = 'character.ola';
   static const characterBloo = 'character.bloo';
+  static const characterZig = 'character.zig';
+  static const characterPuff = 'character.puff';
+  static const characterCrown = 'character.crown';
   static const symbolPixel = 'symbol.pixel';
   static const symbolChunky = 'symbol.chunky';
   static const symbolDoodle = 'symbol.doodle';
+  static const symbolBrush = 'symbol.brush';
+  static const symbolGilded = 'symbol.gilded';
   static const placeStamp = 'place.stamp';
+  static const placeSplash = 'place.splash';
+  static const placeSparkle = 'place.sparkle';
+  static const victoryFireworks = 'victory.fireworks';
+  static const boardSunset = 'board.sunset';
+  static const boardOceanDeep = 'board.ocean_deep';
+  static const boardCandyPop = 'board.candy_pop';
+  static const boardLava = 'board.lava';
+  static const boardAurora = 'board.aurora';
+  static const boardSynthwave = 'board.synthwave';
 }

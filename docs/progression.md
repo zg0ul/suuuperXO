@@ -77,6 +77,31 @@ Players who already meet the condition unlock it on their next qualifying event;
 
 `LocalEntitlements` owns an item when its condition is met: `MatchesCompleted` from Stats, `Level` and `Achievement` from progression, or the item is in the purchased set (`Coins`). Today Doodle symbols unlock at level 3, the Neon Arcade board with `rush_winner`, and Obsidian Gold (epic) costs 900 coins. Anyone who had one of these equipped before they were gated keeps it: `grandfatheredCosmeticsProvider` records the equipped items once, on the first launch that knows progression.
 
+### What unlocks when
+
+Earning is paced against the level table above (about 4 Medium-bot wins per level at the start, 20 wins to reach level 5). A match counts toward `MatchesCompleted` however it ends, win or lose.
+
+| Item | Kind | Unlock | Roughly |
+|---|---|---|---|
+| Sunset | board | Level 4 | 13 Medium wins |
+| Zig | mascot | Level 5 | 20 Medium wins |
+| Brush | symbol style | Level 7 | about 35 Medium wins |
+| Candy Pop | board | Complete 30 matches | a few evenings of play |
+| Splash | placement effect | 150 coins (common) | 15 bot wins, about one daily cap |
+| Puff | mascot | 400 coins (rare) | about 40 bot wins |
+| Ocean Deep | board | 400 coins (rare) | about 40 bot wins |
+| Lava | board | 900 coins (epic) | about 90 bot wins |
+
+Level rewards arrive first and the coin items follow, so a new player has something to aim for each session: Sunset within the first week, then Zig and Candy Pop, with coins saving up for Puff, Ocean Deep or Lava.
+
+### The Supporter Pack
+
+Six legendary items are sold only inside the $5.99 Supporter Pack (`unlock: Purchase(StoreIds.supporterPack)`, never coins): the **Crown** mascot, the **Aurora** and **Synthwave** boards, the **Gilded** symbol style, the **Sparkle** placement effect and the **Fireworks** victory celebration. Nothing earned or bought with coins changes: a player who never pays loses nothing, and no item changes how the game plays.
+
+- Until the store grants the entitlement, these items are locked in the Locker and fully previewable, like every other locked item. `LocalEntitlements` does not know about purchases yet; the store feature owns that.
+- Victory celebrations are now equippable: the Locker's Effects tab lists them beside the placement effects. Confetti stays the free default, so a Fireworks owner can always switch back.
+- The three newest mascots (Zig, Puff, Crown) do not wear their own colour on the Default Dark board. That board lets Exo, Ola and Bloo keep theirs because the colour-blind pairing test covers every pair of them, and the colours that stay apart for all four kinds of colour vision next to teal, pink and periwinkle are used up. Newer mascots wear the board's teal and pink like they do on every other board, and show their own colour in the Locker and on Home (`CharacterDefinition.keepsColorOnBoard`).
+
 Buying is `ProgressionController.buy`: the coins and the item change in one state and one write, or nothing changes.
 
 ## Trust and the ledger

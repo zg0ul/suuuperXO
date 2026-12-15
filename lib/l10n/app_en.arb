@@ -830,5 +830,22 @@
   "lockerBuy": "Buy for {price} coins",
   "@lockerBuy": {"placeholders": {"price": {"type": "int", "format": "decimalPattern"}}},
   "lockerNotEnoughCoins": "Play matches and puzzles to earn more coins.",
-  "lockerBought": "It's yours!"
+  "lockerBought": "It's yours!",
+  "cosmeticZig": "Zig",
+  "cosmeticPuff": "Puff",
+  "cosmeticCrown": "Crown",
+  "cosmeticBoardSunset": "Sunset",
+  "cosmeticBoardOceanDeep": "Ocean Deep",
+  "cosmeticBoardCandyPop": "Candy Pop",
+  "cosmeticBoardLava": "Lava",
+  "cosmeticBoardAurora": "Aurora",
+  "cosmeticBoardSynthwave": "Synthwave",
+  "cosmeticSymbolBrush": "Brush",
+  "cosmeticSymbolGilded": "Gilded",
+  "cosmeticPlaceSplash": "Splash",
+  "cosmeticPlaceSparkle": "Sparkle",
+  "cosmeticVictoryFireworks": "Fireworks",
+  "cosmeticDescriptionVictory": "How a win is celebrated on the result screen. Cosmetic only.",
+  "cosmeticKindVictory": "victory celebration",
+  "cosmeticVictoryReplay": "Replay"
 }

@@ -378,5 +378,22 @@
   "lockerProgressCoins": "{current} / {target} عملة",
   "lockerBuy": "اشترِ بـ {price} عملة",
   "lockerNotEnoughCoins": "العب المباريات والألغاز لتربح المزيد من العملات.",
-  "lockerBought": "أصبح لك!"
+  "lockerBought": "أصبح لك!",
+  "cosmeticZig": "زيغ",
+  "cosmeticPuff": "بَف",
+  "cosmeticCrown": "كراون",
+  "cosmeticBoardSunset": "غروب",
+  "cosmeticBoardOceanDeep": "أعماق المحيط",
+  "cosmeticBoardCandyPop": "كاندي بوب",
+  "cosmeticBoardLava": "حمم",
+  "cosmeticBoardAurora": "شفق قطبي",
+  "cosmeticBoardSynthwave": "سينث ويف",
+  "cosmeticSymbolBrush": "فرشاة",
+  "cosmeticSymbolGilded": "مذهَّب",
+  "cosmeticPlaceSplash": "رذاذ",
+  "cosmeticPlaceSparkle": "بريق",
+  "cosmeticVictoryFireworks": "ألعاب نارية",
+  "cosmeticDescriptionVictory": "يغيّر هذا التأثير طريقة الاحتفال بالفوز على شاشة النتيجة. لا يؤثر في اللعب.",
+  "cosmeticKindVictory": "احتفال بالفوز",
+  "cosmeticVictoryReplay": "إعادة التشغيل"
 }

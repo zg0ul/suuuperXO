@@ -26,6 +26,17 @@ class _SymbolPainter extends CustomPainter {
         _doodle(canvas, size);
       case CosmeticIds.symbolPixel:
         _pixel(canvas, size);
+      case CosmeticIds.symbolBrush:
+        _paintBrush(canvas, size, isX: isX, color: color, outline: outline, strokeWidth: strokeWidth);
+      case CosmeticIds.symbolGilded:
+        _paintGilded(
+          canvas,
+          size,
+          _neonPath(size, inset: isX ? 0.2 : 0.19),
+          color: color,
+          outline: outline,
+          strokeWidth: strokeWidth * 1.1,
+        );
       default: // symbol.neon and unknown ids
         _stroke(canvas, _neonPath(size), color, strokeWidth);
     }

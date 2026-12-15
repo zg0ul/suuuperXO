@@ -14,6 +14,7 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/match_colors_scope.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/victory_celebration.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
@@ -33,6 +34,7 @@ import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 part 'locker_item_screen_parts/board_preview.dart';
 part 'locker_item_screen_parts/character_preview.dart';
 part 'locker_item_screen_parts/item_header.dart';
+part 'locker_item_screen_parts/victory_preview.dart';
 
 /// A pushed full-screen page (not a sheet) so the preview gets the whole width and the system back gesture
 /// works. Locked items are fully previewable; only the action differs.
@@ -83,9 +85,11 @@ class LockerItemScreen extends HookConsumerWidget {
                   children: [
                     StickerCard(
                       padding: const EdgeInsets.all(AppSpacing.s16),
-                      child: item.category == CosmeticCategory.character
-                          ? _CharacterPreview(item: item)
-                          : _BoardPreview(item: item, viewportHeight: viewport.maxHeight),
+                      child: switch (item.category) {
+                        CosmeticCategory.character => _CharacterPreview(item: item),
+                        CosmeticCategory.victoryCelebration => _VictoryPreview(item: item),
+                        _ => _BoardPreview(item: item, viewportHeight: viewport.maxHeight),
+                      },
                     ),
                     const SizedBox(height: AppSpacing.s16),
                     Text(

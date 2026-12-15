@@ -40,6 +40,7 @@ extension LockerItemLabels on CosmeticDefinition {
     CosmeticCategory.character => l10n.lockerKindCharacter,
     CosmeticCategory.symbolStyle => l10n.lockerKindSymbol,
     CosmeticCategory.boardTheme => l10n.lockerKindBoard,
+    CosmeticCategory.victoryCelebration => l10n.cosmeticKindVictory,
     _ => l10n.lockerKindEffect,
   };
 
@@ -47,6 +48,7 @@ extension LockerItemLabels on CosmeticDefinition {
     CosmeticCategory.character => l10n.lockerDescriptionCharacter,
     CosmeticCategory.symbolStyle => l10n.lockerDescriptionSymbol,
     CosmeticCategory.boardTheme => l10n.lockerDescriptionBoard,
+    CosmeticCategory.victoryCelebration => l10n.cosmeticDescriptionVictory,
     _ => l10n.lockerDescriptionEffect,
   };
 

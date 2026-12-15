@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
+import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 
 void main() {
   test('the opponent never wears the equipped mascot', () {
-    for (final id in [CosmeticIds.characterExo, CosmeticIds.characterOla, CosmeticIds.characterBloo]) {
+    for (final c in cosmeticsIn(CosmeticCategory.character)) {
+      final id = c.id;
       expect(opponentCharacterFor(id), isNot(id));
     }
   });

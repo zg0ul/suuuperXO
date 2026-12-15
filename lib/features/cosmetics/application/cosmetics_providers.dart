@@ -163,3 +163,7 @@ final equippedSymbolStyleProvider = Provider<String>(
 final equippedPlacementProvider = Provider<String>(
   (ref) => ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.placementAnimation]!)),
 );
+
+final equippedVictoryProvider = Provider<String>(
+  (ref) => ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.victoryCelebration]!)),
+);
