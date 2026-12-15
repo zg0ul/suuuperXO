@@ -12,9 +12,9 @@ class StoreConfig {
   final String apiKey;
   final bool isTestStore;
 
-  // Public SDK keys, safe to ship. Empty until RevenueCat is set up: an empty key means "no store", never another
-  // flavor's key (see docs/environments.md#in-app-purchases-revenuecat).
-  static const _testStoreKey = '';
+  // Public SDK keys, safe to ship. An empty key means "no store", never another flavor's key
+  // (see docs/environments.md#in-app-purchases-revenuecat). The App Store key waits on the In-App Purchase key.
+  static const _testStoreKey = 'test_RgFQhMtXhvobaMLPnvJrHpTbrxF';
   static const _iosAppStoreKey = '';
 
   static const _testStore = StoreConfig(apiKey: _testStoreKey, isTestStore: true);

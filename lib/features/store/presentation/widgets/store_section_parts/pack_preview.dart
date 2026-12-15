@@ -20,7 +20,9 @@ class _PackPreview extends StatelessWidget {
                 dimension: AppSpacing.s40,
                 child: Center(
                   child: switch (cosmeticById(id)) {
-                    final item? => LockerItemArt(item: item, size: AppSpacing.s40),
+                    final item? => FittedBox(
+                      child: LockerItemArt(item: item, size: AppSpacing.s40),
+                    ),
                     null => const Icon(Icons.star_rounded, color: AppTheme.yellow, size: AppSpacing.s28),
                   },
                 ),

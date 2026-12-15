@@ -54,6 +54,11 @@ void main() {
     });
 
     test(
+      'dev debug builds have the Test Store key',
+      () => expect(StoreConfig.forFlavor('dev', TargetPlatform.iOS, release: false)!.apiKey, startsWith('test_')),
+    );
+
+    test(
       'prod iOS has a RevenueCat key',
       () => expect(StoreConfig.forFlavor('prod', TargetPlatform.iOS, release: true)!.apiKey, startsWith('appl_')),
       skip: 'filled in when RevenueCat is set up',

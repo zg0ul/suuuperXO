@@ -42,7 +42,7 @@ void main() {
         final item = cosmeticById(id)!;
         expect(item.rarity, Rarity.legendary, reason: id);
         expect(item.unlock, isA<Purchase>(), reason: id);
-        expect((item.unlock as Purchase).productId, StoreIds.supporterPack, reason: id);
+        expect((item.unlock as Purchase).entitlement, StoreIds.supporterPack, reason: id);
         expect(const LocalEntitlements().owns(id), isFalse, reason: 'not owned until a purchase lands');
       }
       expect(

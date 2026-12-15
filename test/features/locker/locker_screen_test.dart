@@ -22,6 +22,7 @@ import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
+import 'package:suuuperxo/features/store/presentation/widgets/store_section.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -207,6 +208,9 @@ void main() {
   });
 
   group('store cards', () {
+    // The Locker grid has its own coin prices and "Supporter Pack" unlock lines, so look inside the store only.
+    Finder inStore(Finder finder) => find.descendant(of: find.byType(StoreSection), matching: finder);
+
     Future<void> showStore(WidgetTester tester) async {
       await tester.scrollUntilVisible(find.text('Restore purchases'), 400, scrollable: find.byType(Scrollable).first);
       await _settle(tester);
@@ -223,7 +227,7 @@ void main() {
       await _pumpLocker(tester, store: FakeStore());
       await showStore(tester);
       expect(find.text('Remove ads'), findsOneWidget);
-      expect(find.text('Supporter Pack'), findsOneWidget);
+      expect(inStore(find.text('Supporter Pack')), findsOneWidget);
       expect(find.text(r'Buy for $2.99'), findsOneWidget);
       expect(find.text(r'Buy for $5.99'), findsOneWidget);
       expect(find.textContaining('6 items'), findsOneWidget);
@@ -246,7 +250,7 @@ void main() {
       final store = FakeStore()..holdOffers = Completer<void>();
       await _pumpLocker(tester, store: store);
       await showStore(tester);
-      expect(find.textContaining('Buy for'), findsNothing);
+      expect(inStore(find.textContaining('Buy for')), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsWidgets);
       store.holdOffers!.complete();
       await _settle(tester);
@@ -258,7 +262,7 @@ void main() {
       await _pumpLocker(tester, store: store);
       await showStore(tester);
       expect(find.text('Store unavailable right now'), findsNWidgets(2));
-      expect(find.textContaining('Buy for'), findsNothing);
+      expect(inStore(find.textContaining('Buy for')), findsNothing);
       expect(find.textContaining(r'$'), findsNothing);
 
       store.offerList = [const StoreOffer(product: StoreProduct.removeAds, priceString: r'$2.99')];
@@ -283,7 +287,7 @@ void main() {
       await showStore(tester);
       expect(find.text('Ads removed, thanks!'), findsOneWidget);
       expect(find.text('Thanks for supporting!'), findsOneWidget);
-      expect(find.textContaining('Buy for'), findsNothing);
+      expect(inStore(find.textContaining('Buy for')), findsNothing);
     });
 
     testWidgets('owned shows even when the store cannot be reached (offline, from the saved copy)', (tester) async {
