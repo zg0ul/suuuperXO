@@ -19,6 +19,8 @@ import 'package:suuuperxo/features/locker/presentation/widgets/locker_item_card.
 import 'package:suuuperxo/features/locker/presentation/widgets/mini_board.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/unlock_progress_info.dart';
 import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
+import 'package:suuuperxo/features/store/presentation/widgets/store_section.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -85,6 +87,10 @@ class LockerScreen extends HookConsumerWidget {
                         if (e.status == LockerStatus.locked) e.item,
                     ],
                   ),
+                  if (ref.watch(storeAvailableProvider)) ...[
+                    const SizedBox(height: AppSpacing.s24),
+                    const StoreSection(),
+                  ],
                 ],
               ),
             ),

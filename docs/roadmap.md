@@ -53,7 +53,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 ## Phase 2: monetization and social launch
 
 - 🟨 AdMob: interstitials at breaks and one bottom banner (build 5), test units outside prod release builds, real ids in prod, consent messages and the iOS ATT explainer published, Settings → Ad privacy choices. Waiting on AdMob account and app approval, see docs/environments.md.
-- ⬜ Remove-ads purchase (RevenueCat proposed in the release plan)
+- 🟡 In-app purchases through RevenueCat: Remove Ads ($2.99) and Supporter Pack ($5.99: no ads plus 6 cosmetics), Restore purchases, iOS only for now. See [architecture](architecture.md#store-in-app-purchases) and [environments](environments.md#in-app-purchases-revenuecat). ⬜ RevenueCat dashboard keys (owner) ⬜ Android (Play Billing product setup)
 - 🟡 Analytics and Crashlytics per environment: dev/staging Firebase apps registered, Crashlytics + `AppAnalytics` API in (docs/environments.md). Match, practice, room, invite and ad events wired (2026-12-14). ⬜ Owner: link Google Analytics in the Firebase console (`suuuperxo-dev` and `suuuperxo`); the config files carry no measurement ID, so events may not be processed until then.
 - 🟡 HTTPS invite links: app, website and tests are in (2026-12-11). ⬜ Verified on phones with the deployed website
 - ✅ Production Firebase project `suuuperxo` (2026-12-11)

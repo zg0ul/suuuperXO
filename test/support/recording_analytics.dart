@@ -85,4 +85,20 @@ class RecordingAnalytics implements AppAnalytics {
 
   @override
   void levelUp(int level) => events.add('level_up $level');
+
+  @override
+  void storeViewed() => events.add('store_viewed');
+
+  @override
+  void purchaseStarted({required String product}) => events.add('purchase_started $product');
+
+  @override
+  void purchaseCompleted({required String product}) => events.add('purchase_completed $product');
+
+  @override
+  void purchaseFailed({required String product, required String reason}) =>
+      events.add('purchase_failed $product $reason');
+
+  @override
+  void restoreCompleted({required bool restored}) => events.add('restore_completed $restored');
 }

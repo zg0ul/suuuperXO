@@ -42,6 +42,11 @@ Sent on `match_start`, `match_end`, `match_abandon`, `rematch_vote` (`AnalyticsM
 | `cosmetic_equipped` | A cosmetic is equipped | `category`, `item` (id) |
 | `cosmetic_unlocked` | A cosmetic becomes owned through progression | `item`, `source` (`level`, `achievement`, `coins`); items unlocked by match count are not logged |
 | `ad_shown` | An interstitial was shown (between matches only) | — |
+| `store_viewed` | The Locker's store cards (or the pack offer sheet) were shown, on builds that have a store | — |
+| `purchase_started` | The player tapped Buy and the store sheet opened | `product` (`remove_ads`, `supporter_pack`) |
+| `purchase_completed` | The store confirmed the purchase | `product` |
+| `purchase_failed` | The purchase failed (not when the player cancelled) | `product`, `reason` (a RevenueCat error code name such as `networkError`, or `product_unavailable`, `store_unavailable`, `unknown`) |
+| `restore_completed` | Restore purchases finished without an error | `restored` 0/1 (the store reported an entitlement) |
 
 ## Questions these answer
 

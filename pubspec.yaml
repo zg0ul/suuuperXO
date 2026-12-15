@@ -59,6 +59,7 @@ dependencies:
 
   # Audio
   audioplayers: ^6.8.1
+  purchases_flutter: ^12.3.0
 
 dev_dependencies:
   flutter_test:

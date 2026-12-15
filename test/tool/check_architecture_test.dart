@@ -24,6 +24,16 @@ void main() {
     ('firebase_in_data_only', 'features/rooms/application/a.dart', 'package:firebase_auth/firebase_auth.dart'),
     ('firebase_in_data_only', 'app/a.dart', 'package:cloud_functions/cloud_functions.dart'),
     ('ads_sdk_in_ads_only', 'features/game/presentation/a.dart', 'package:google_mobile_ads/google_mobile_ads.dart'),
+    (
+      'purchases_sdk_in_store_data_only',
+      'features/store/application/a.dart',
+      'package:purchases_flutter/purchases_flutter.dart',
+    ),
+    (
+      'purchases_sdk_in_store_data_only',
+      'features/game/data/a.dart',
+      'package:purchases_flutter/purchases_flutter.dart',
+    ),
   ];
   for (final (rule, from, import) in rejected) {
     test('$rule rejects $from importing $import', () {
@@ -60,6 +70,7 @@ void main() {
       'app/router.dart': ['$app/features/game/presentation/screens/b.dart'],
       'core/telemetry/a.dart': ['package:firebase_core/firebase_core.dart', '$app/firebase_options.dart'],
       'shared/widgets/a.dart': ['$app/core/theme/app_theme.dart', '$app/l10n/l10n.dart'],
+      'features/store/data/a.dart': ['package:purchases_flutter/purchases_flutter.dart'],
     };
     for (final MapEntry(key: from, value: imports) in allowed.entries) {
       expect(_rules(from, imports.map((uri) => "import '$uri';").join('\n')), isEmpty, reason: from);

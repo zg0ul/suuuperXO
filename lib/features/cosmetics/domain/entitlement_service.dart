@@ -8,20 +8,33 @@ abstract interface class EntitlementService {
 
 /// Offline ownership: an item is owned once its unlock condition is met ([matches] = games Stats counts, [level] and
 /// [achievements] from progression), or once it is in [purchased] (bought with coins, or kept from before it was
-/// gated). ponytail: swap for a server-backed service when coins can be bought, gifted or traded.
+/// gated). A [Purchase] item is owned while its entitlement is in [storeEntitlements]. ponytail: swap for a server-backed service when coins can be bought, gifted or traded.
 class LocalEntitlements implements EntitlementService {
   final int matches;
   final int level;
   final Set<String> achievements;
   final Set<String> purchased;
 
-  const LocalEntitlements({this.matches = 0, this.level = 1, this.achievements = const {}, this.purchased = const {}});
+  /// Entitlements held in the store (`StoreIds`), for items sold for money.
+  final Set<String> storeEntitlements;
+
+  const LocalEntitlements({
+    this.matches = 0,
+    this.level = 1,
+    this.achievements = const {},
+    this.purchased = const {},
+    this.storeEntitlements = const {},
+  });
 
   @override
   bool owns(String id) {
     final def = cosmeticById(id);
-    if (def == null) return false;
-    if (purchased.contains(id)) return true;
+    return def != null && ownsDefinition(def);
+  }
+
+  bool ownsDefinition(CosmeticDefinition def) {
+    if (purchased.contains(def.id)) return true;
+    if (def.unlock case Purchase(:final entitlement)) return storeEntitlements.contains(entitlement);
     // Coins only measure what the player can afford; a coin item is owned once bought.
     if (def.unlock is Coins) return false;
     final context = UnlockContext(matches: matches, level: level, achievements: achievements);
