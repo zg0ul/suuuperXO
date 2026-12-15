@@ -147,7 +147,7 @@ Two one-time products, **Remove Ads** (`com.zg0ul.suuuperxo.remove_ads`, $2.99, 
 |---|---|
 | dev, staging, **debug** (iOS) | The **Test Store** key: purchases succeed with a RevenueCat test dialog, no money and no Apple account |
 | prod, any build (iOS) | The **iOS App Store** key. Debug and TestFlight builds buy in Apple's sandbox; only an App Store release charges |
-| Android; dev or staging **release** | None: the store is hidden. The Test Store key is never reachable from a release build |
+| Android; dev or staging **profile** or **release** | None: the store is hidden. RevenueCat aborts any natively Release-compiled iOS build (profile included) that uses a Test Store key, so it is only ever in debug builds |
 
 - **Where the keys live:** consts in `lib/features/store/data/store_config.dart` (public SDK keys, safe to commit). **Empty until the RevenueCat dashboard is set up**; an empty key hides the store and is logged, never replaced by another key. When filling in, also unskip "prod iOS has a RevenueCat key" in `test/features/store/store_config_test.dart`.
 - **Test Store:** use it to try buying, Ask to Buy-style pending and failures without Apple. Its purchases do not appear in App Store Connect.

@@ -58,3 +58,9 @@
 - An emulator deadline test must expect the Cloud Tasks queue to finalize first: wait for the outcome instead of racing it.
 - Riverpod: `progress ?? ref.watch(provider)` infers a nullable type for `watch`. Annotate the variable's type.
 - Arabic: the imperative of فاز is فُز, not "افز". Have a native speaker check new verbs.
+
+## In-app purchases (2026-12-16)
+
+- **Gate debug-only SDK keys on `kDebugMode`, not `!kReleaseMode`.** A Flutter profile build compiles iOS natively as Release. RevenueCat aborts any such build that uses a Test Store key, so the first staging profile install crashed on launch. Unit tests with a `release:` flag could not catch it; the config now takes `debug:` and has a profile-build test.
+- **Fake stores must replace entitlements, not merge them.** A merging fake hid refunds and restores that remove a purchase.
+- **When two branches each pass, the merge can still fail.** New catalog items made store tests ambiguous ("Buy for", "Supporter Pack" appeared twice). Scope finders to the widget under test.
