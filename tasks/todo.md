@@ -9,6 +9,46 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
+# In-app purchases: Remove Ads + Supporter Pack (2026-12-15, `feat/store` off `feat/arcade`, local only)
+
+The owner approved this contract on 2026-12-15. App Store product IDs can never be reused, so don't rename them.
+
+| Product (non-consumable) | Product ID (App Store, RevenueCat) | Price | Entitlements |
+|---|---|---|---|
+| Remove Ads | `com.zg0ul.suuuperxo.remove_ads` | $2.99 | `no_ads` |
+| Supporter Pack | `com.zg0ul.suuuperxo.supporter_pack` | $5.99 | `no_ads`, `supporter_pack` |
+
+- **Pack exclusives** (new, legendary, `Purchase(StoreIds.supporterPack)`): Crown mascot, Aurora and Synthwave boards, Gilded symbols, Sparkle placement, Fireworks victory.
+- **New earnable items:**
+  - Zig mascot (level 5)
+  - Puff mascot (coins, rare)
+  - Sunset board (level 4)
+  - Ocean Deep board (coins, rare)
+  - Candy Pop light board (30 matches)
+  - Lava board (coins, epic)
+  - Brush symbols (level 7)
+  - Splash placement (coins, common)
+- **Rules:**
+  - RevenueCat (`purchases_flutter`) runs in `features/store/data/` only.
+  - dev and debug builds use RevenueCat's Test Store. Prod uses iOS only for now; Android hides the store until Play is set up.
+  - Never sell coins. Never put an existing free or earned item behind a payment. Prices come from the store.
+  - Restore lives in the Locker and in Settings.
+  - Entitlements are cached on the phone. Launch never waits for RevenueCat.
+- **Owner-only steps:**
+  - The Paid Apps agreement, tax and banking in App Store Connect.
+  - The In-App Purchase key (.p8) for RevenueCat.
+  - The review screenshot for each product.
+  - The App Privacy update (Purchases → Purchase history).
+- [~] Dashboards (Codex child, 2026-12-15)
+  - Done in App Store Connect: both products are in Prepare for Submission, with English and Arabic text verified. Supporter Pack is IAP 6847749691; Remove Ads is 6847718522.
+  - Done in RevenueCat Test Store: both products, both entitlements and the Current `default` offering with packages `remove_ads` and `supporter_pack`.
+    - That offering also has a template "Lifetime" package. Codex was not allowed to delete it, so the app must pick packages by id and never list every package.
+  - Test Store public key: `test_RgFQhMtXhvobaMLPnvJrHpTbrxF`.
+  - **Blocked:** RevenueCat won't save the App Store app without an In-App Purchase key. The owner has to create it in App Store Connect and give RevenueCat the .p8 file, the Key ID and the Issuer ID. After that: map the two products in that app and fetch its `appl_` key.
+- [ ] Store code (executor A)
+- [ ] New cosmetics (executor B)
+- [ ] Merge, critic review, `tool/check.sh`, simulator purchase in the Test Store
+
 # Arcade, progression and retention update (2026-12-14, `feat/arcade`, local only)
 
 Owner brief: Reset Rush + an extensible rules system, Arcade mode selector, XP/levels/coins/achievements, cosmetics, post-match rewards, analytics, retention and AI Arena plans. Owner chose: commit each pending branch locally and combine them into `feat/arcade`; no push, merge to dev, deploy or store build without asking.
