@@ -117,8 +117,23 @@ adb -e install -r build/app/outputs/flutter-apk/app-staging-release.apk
 ### TestFlight
 
 1. Done 2026-12-11: App ID `com.zg0ul.suuuperxo.staging` (team `9T5A8JHLQQ`) with Associated Domains, and the App Store Connect record "suuuperXO Staging".
-2. Only an *Apple Development* identity is installed on this Mac. Let Xcode create the distribution certificate (Xcode → Settings → Accounts → Manage Certificates → +, or automatic signing during archive).
-3. Run `flutter build ipa --flavor staging --release`, then upload `build/ios/ipa/*.ipa` with Transporter or `xcrun altool`. **Always archive through `flutter build ipa --flavor …`, never directly from Xcode.** The Dart flavor is baked into the shared `ios/Flutter/Generated.xcconfig` by the last CLI build. An Xcode archive of the `staging` scheme silently ships whichever flavor the CLI built last.
+2. Signing: this Mac has the *Apple Distribution* certificate (serial `C0E734…`, expires 2027-12-11). Staging's App Store profile for it is "suuuperXO Staging App Store" (created 2026-12-16). For prod, check the profile first or create one the same way.
+   - Uploads use the App Store Connect API key **JM4CM84594** (App Manager), not Xcode's Apple ID sign-in, which expires every few days.
+   - Its file is in `~/.appstoreconnect/private_keys/`. Never print it or commit it.
+   - The key is not allowed to use cloud-managed certificates, so export with **manual** signing.
+3. Run `flutter build ipa --flavor staging --release --build-number=<n>`. Then upload the archive:
+
+   ```sh
+   xcodebuild -exportArchive -archivePath build/ios/archive/Runner.xcarchive -exportPath /tmp/upload \
+     -exportOptionsPlist <plist: method app-store-connect, destination upload, signingStyle manual,
+                          signingCertificate "Apple Distribution", provisioningProfiles {bundle id: profile name}> \
+     -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_JM4CM84594.p8 \
+     -authenticationKeyID JM4CM84594 -authenticationKeyIssuerID 7806c6a7-4762-415c-8f53-75916e476c55
+   ```
+
+   The owner's tester account is in the staging app's **Internal** group, which does not get every build automatically. Add each new build to it.
+
+   **Always archive through `flutter build ipa --flavor …`, never directly from Xcode.** The Dart flavor is baked into the shared `ios/Flutter/Generated.xcconfig` by the last CLI build. An Xcode archive of the `staging` scheme silently ships whichever flavor the CLI built last.
 4. Export compliance is pre-answered: `Info.plist` sets `ITSAppUsesNonExemptEncryption=false`, because the app uses only standard HTTPS.
 5. **External testers** (your friend, any Apple ID) need a TestFlight Beta App Review for the first build, usually within a day. **Internal testers** must be users on your App Store Connect team.
 
