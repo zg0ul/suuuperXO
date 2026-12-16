@@ -44,13 +44,17 @@ The owner approved this contract on 2026-12-15. App Store product IDs can never 
   - Done in RevenueCat Test Store: both products, both entitlements and the Current `default` offering with packages `remove_ads` and `supporter_pack`.
     - That offering also has a template "Lifetime" package. Codex was not allowed to delete it, so the app must pick packages by id and never list every package.
   - Test Store public key: `test_RgFQhMtXhvobaMLPnvJrHpTbrxF`.
-  - **Blocked:** RevenueCat won't save the App Store app without an In-App Purchase key. The owner has to create it in App Store Connect and give RevenueCat the .p8 file, the Key ID and the Issuer ID. After that: map the two products in that app and fetch its `appl_` key.
+  - In-App Purchase key created (Key ID `AADM2AMZAJ`); the .p8 is in the owner's Downloads.
+  - **Blocked:** RevenueCat's App Store app form (name and bundle filled in by Codex, 2026-12-16) won't save until the owner attaches the .p8. After that: map the two products in that app and fetch its `appl_` key.
 - **Release blocker:** the prod `appl_` key is still empty. Prod then hides the store quietly instead of failing loudly (invariant 5).
   - When the key exists: fill it in and unskip "prod iOS has a RevenueCat key", so CI fails if it is ever emptied again.
   - Don't ship a prod build before that.
 - [x] Store code (executor A, `6b188db`), merged into `feat/store`. A cross-family review then found 8 defects. 7 went to a fix pass; the 8th is the prod-key blocker above.
 - [x] New cosmetics (executor B, `a66117b`), merged into `feat/store`
-- [ ] Merge, critic review, `tool/check.sh`, simulator purchase in the Test Store
+- [x] Merged; cross-family critic review; fixes in d8dd497. Debug-only Test Store fix in 2c27c3e: a staging profile build crashed on launch on the owner's iPhone.
+- [x] `tool/check.sh` at 2c27c3e (2026-12-16): all checks passed, 689 Flutter tests (132 skipped), Functions lint + 36 unit tests.
+- [x] Staging debug build on the owner's iPhone launches with the Test Store, no crash. The wireless VM Service connection was refused (403), so it exited.
+- [ ] A real purchase and restore on a device (Test Store debug run, or prod sandbox once the `appl_` key exists)
 
 # Arcade, progression and retention update (2026-12-14, `feat/arcade`, local only)
 
