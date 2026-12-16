@@ -68,7 +68,6 @@ void main() {
     test(
       'prod iOS has a RevenueCat key',
       () => expect(StoreConfig.forFlavor('prod', TargetPlatform.iOS, debug: false)!.apiKey, startsWith('appl_')),
-      skip: 'filled in when RevenueCat is set up',
     );
 
     test('a Test Store key is recognisable, so it is never pasted into the prod slot', () {
