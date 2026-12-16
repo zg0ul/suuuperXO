@@ -53,7 +53,10 @@ The owner approved this contract on 2026-12-15. App Store product IDs can never 
 - [x] Merged; cross-family critic review; fixes in d8dd497. Debug-only Test Store fix in 2c27c3e: a staging profile build crashed on launch on the owner's iPhone.
 - [x] `tool/check.sh` at 2c27c3e (2026-12-16): all checks passed, 689 Flutter tests (132 skipped), Functions lint + 36 unit tests.
 - [x] Staging debug build on the owner's iPhone launches with the Test Store, no crash. The wireless VM Service connection was refused (403), so it exited.
-- [ ] A real purchase and restore on a device (Test Store debug run, or prod sandbox once the `appl_` key exists)
+- [x] Prod TestFlight build with payments: 1.1.0 (9) from ed7e8d8, uploaded 2026-12-16 23:42 with the API key and the manual "suuuperXO App Store" profile.
+  - 1.0.0 was refused because Apple had approved it.
+  - Processed VALID and added to the prod app's Internal group (IN_BETA_TESTING). Not added to the external Friends group.
+- [ ] A real purchase and restore on a device: Remove Ads, Supporter Pack, and Restore after a reinstall, in build 9 (sandbox).
 - [x] TestFlight internal build (owner asked 2026-12-16, to see the new content away from the Mac): staging 1.0.0 (8) from 50227df, build number set by flag (pubspec stays +7).
   - Uploaded 2026-12-16 with App Store Connect API key JM4CM84594 (App Manager), after Xcode's Apple ID sign-in expired again.
   - The key can't use cloud-managed certificates, so it was exported with manual signing: local Apple Distribution certificate plus the new API-made profile "suuuperXO Staging App Store". The old Xcode-made staging store profile was moved aside to the session scratchpad.
