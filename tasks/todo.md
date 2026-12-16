@@ -55,6 +55,12 @@ The owner approved this contract on 2026-12-15. App Store product IDs can never 
 - [x] `tool/check.sh` at 2c27c3e (2026-12-16): all checks passed, 689 Flutter tests (132 skipped), Functions lint + 36 unit tests.
 - [x] Staging debug build on the owner's iPhone launches with the Test Store, no crash. The wireless VM Service connection was refused (403), so it exited.
 - [ ] A real purchase and restore on a device (Test Store debug run, or prod sandbox once the `appl_` key exists)
+- [~] TestFlight internal build (owner asked 2026-12-16, to see the new content away from the Mac): staging, 1.0.0 (8), from 50227df, build number by flag (pubspec stays +7).
+  - Archived OK: `build/ios/archive/Runner.xcarchive`.
+  - Upload failed: Xcode's account sign-in has expired ("missing Xcode-Token"). The staging App Store profile also lacks the distribution certificate, which automatic signing fixes once signed in.
+  - Next: the owner signs in to Xcode → Settings → Accounts, then rerun `xcodebuild -exportArchive` with destination upload and `-allowProvisioningUpdates`.
+  - The store is hidden in this build (staging release). Online Reset Rush needs the Functions deployed to `suuuperxo-dev`.
+  - Not verified: a staging release build launching on a device.
 
 # Arcade, progression and retention update (2026-12-14, `feat/arcade`, local only)
 
