@@ -1,7 +1,15 @@
-import { createHash } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { applyMove, initialBoard, type Move, type WireBoard } from './game_rules.js';
-import { commandFingerprint, db, type CommandReceipt, type RoomRecord } from './rooms.js';
+import {
+  assertCommandReceipt,
+  commandFingerprint,
+  commandRef,
+  db,
+  makeReceipt,
+  roomDoc,
+  type CommandReceipt,
+  type RoomRecord,
+} from './rooms.js';
 
 const dayMs = 24 * 60 * 60 * 1000;
 /**
@@ -9,36 +17,10 @@ const dayMs = 24 * 60 * 60 * 1000;
  * retries and a last look at the result; the privacy page promises removal within seven days of closing.
  */
 export const closedRoomRetentionMs = dayMs;
-function commandRef(uid: string, commandId: unknown) {
-  if (typeof commandId !== 'string' || commandId.length < 1 || commandId.length > 128) {
-    throw new HttpsError('invalid-argument', 'invalid_command_id');
-  }
-  const key = createHash('sha256').update(commandId).digest('hex');
-  return db.collection('receipts').doc(`${uid}_${key}`);
-}
-function roomRef(roomId: unknown) {
-  if (typeof roomId !== 'string' || roomId.trim().length === 0 || roomId.includes('/') || roomId.length > 128) {
-    throw new HttpsError('invalid-argument', 'invalid_room_id');
-  }
-  return db.collection('rooms').doc(roomId);
-}
 function participant(room: RoomRecord, uid: string): 'X' | 'O' | null {
   if (room.match?.xUid === uid) return 'X';
   if (room.match?.oUid === uid) return 'O';
   return null;
-}
-function receiptFrom(room: RoomRecord): CommandReceipt {
-  return {
-    roomId: room.id,
-    revision: room.revision,
-    matchId: room.match?.id ?? null,
-    version: room.match?.version ?? null,
-  };
-}
-function storedReceipt(snapshot: FirebaseFirestore.DocumentSnapshot, fingerprint: string): CommandReceipt | null {
-  if (!snapshot.exists) return null;
-  if (snapshot.get('fingerprint') !== fingerprint) throw new HttpsError('already-exists', 'command_id_reused');
-  return snapshot.get('receipt') as CommandReceipt;
 }
 /** A finished match as each player's Stats reads it, kept apart from the room, which moves on or is purged. */
 function resultData(room: RoomRecord, nowMs: number) {
@@ -56,6 +38,43 @@ function resultData(room: RoomRecord, nowMs: number) {
     // Only non-Classic results carry it: a result without one is Classic, as every result before variants was.
     ...(room.variant !== undefined && room.variant !== 'classic' ? { variant: room.variant } : {}),
   };
+}
+
+type Match = NonNullable<RoomRecord['match']>;
+
+/** Ends the match: the room goes to 'finished' and both players get their result. Returns the room as stored. */
+function finishMatch(
+  tx: FirebaseFirestore.Transaction,
+  ref: FirebaseFirestore.DocumentReference,
+  room: RoomRecord,
+  match: Match,
+  nowMs: number,
+): RoomRecord {
+  const updated: RoomRecord = {
+    ...room,
+    revision: room.revision + 1,
+    phase: 'finished',
+    match,
+    rematchVotes: [],
+    rematchDeclinedBy: null,
+    dueAtMs: nowMs + dayMs,
+    dueMatchId: match.id,
+    dueVersion: match.version,
+  };
+  tx.update(ref, {
+    revision: updated.revision,
+    phase: updated.phase,
+    match,
+    rematchVotes: updated.rematchVotes,
+    rematchDeclinedBy: null,
+    dueAtMs: updated.dueAtMs,
+    dueMatchId: updated.dueMatchId,
+    dueVersion: updated.dueVersion,
+  });
+  const summary = resultData(updated, nowMs);
+  tx.set(db.doc(`players/${match.xUid}/results/${match.id}`), summary);
+  tx.set(db.doc(`players/${match.oUid}/results/${match.id}`), summary);
+  return updated;
 }
 
 /** Why a finished board ended the match, as the room's outcome reports it. */
@@ -76,7 +95,7 @@ export async function submitMove(
   board: unknown,
   cell: unknown,
 ): Promise<CommandReceipt> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   const receiptRef = commandRef(uid, commandId);
   const move: Move = { board: board as number, cell: cell as number };
   if (!Number.isInteger(board) || !Number.isInteger(cell)) throw new HttpsError('invalid-argument', 'illegal_move');
@@ -86,7 +105,7 @@ export async function submitMove(
     if (!roomSnap.exists) throw new HttpsError('not-found', 'invalid_room');
     const room = roomSnap.data() as RoomRecord;
     if (participant(room, uid) === null) throw new HttpsError('permission-denied', 'forbidden');
-    const replay = storedReceipt(receiptSnap, fingerprint);
+    const replay = assertCommandReceipt(receiptSnap, fingerprint);
     if (replay) return replay;
     const match = room.match;
     if (room.phase !== 'playing' || !match || matchId !== match.id)
@@ -107,33 +126,32 @@ export async function submitMove(
       outcome,
       deadlineMs: outcome ? null : room.turnSeconds === null ? null : now + room.turnSeconds * 1000,
     };
-    const updatedRoom: RoomRecord = {
-      ...room,
-      revision: room.revision + 1,
-      phase: outcome ? 'finished' : 'playing',
-      match: updatedMatch,
-      rematchVotes: [],
-      rematchDeclinedBy: null,
-      dueAtMs: outcome ? now + dayMs : (updatedMatch.deadlineMs ?? now + dayMs),
-      dueMatchId: match.id,
-      dueVersion: version,
-    };
-    const receipt = receiptFrom(updatedRoom);
-    tx.update(ref, {
-      revision: updatedRoom.revision,
-      phase: updatedRoom.phase,
-      match: updatedMatch,
-      rematchVotes: [],
-      rematchDeclinedBy: null,
-      dueAtMs: updatedRoom.dueAtMs,
-      dueMatchId: match.id,
-      dueVersion: version,
-    });
+    let updatedRoom: RoomRecord;
     if (outcome) {
-      const summary = resultData(updatedRoom, now);
-      tx.set(db.doc(`players/${match.xUid}/results/${match.id}`), summary);
-      tx.set(db.doc(`players/${match.oUid}/results/${match.id}`), summary);
+      updatedRoom = finishMatch(tx, ref, room, updatedMatch, now);
+    } else {
+      const dueAtMs = updatedMatch.deadlineMs ?? now + dayMs;
+      updatedRoom = {
+        ...room,
+        revision: room.revision + 1,
+        match: updatedMatch,
+        rematchVotes: [],
+        rematchDeclinedBy: null,
+        dueAtMs,
+        dueMatchId: match.id,
+        dueVersion: version,
+      };
+      tx.update(ref, {
+        revision: updatedRoom.revision,
+        match: updatedMatch,
+        rematchVotes: [],
+        rematchDeclinedBy: null,
+        dueAtMs,
+        dueMatchId: match.id,
+        dueVersion: version,
+      });
     }
+    const receipt = makeReceipt(updatedRoom);
     tx.create(receiptRef, { fingerprint, receipt });
     return receipt;
   });
@@ -145,7 +163,7 @@ export async function resign(
   roomId: unknown,
   matchId: unknown,
 ): Promise<CommandReceipt> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   const receiptRef = commandRef(uid, commandId);
   const fingerprint = commandFingerprint({ operation: 'resign', roomId, matchId });
   return db.runTransaction(async (tx) => {
@@ -154,7 +172,7 @@ export async function resign(
     const room = roomSnap.data() as RoomRecord;
     const mark = participant(room, uid);
     if (mark === null) throw new HttpsError('permission-denied', 'forbidden');
-    const replay = storedReceipt(receiptSnap, fingerprint);
+    const replay = assertCommandReceipt(receiptSnap, fingerprint);
     if (replay) return replay;
     const match = room.match;
     if (room.phase !== 'playing' || !match || match.id !== matchId) {
@@ -162,35 +180,13 @@ export async function resign(
     }
     const now = Date.now();
     const winner = mark === 'X' ? 'O' : 'X';
-    const finished: NonNullable<RoomRecord['match']> = {
+    const finished: Match = {
       ...match,
       version: match.version + 1,
       deadlineMs: null,
       outcome: { reason: 'resign', winner },
     };
-    const updated: RoomRecord = {
-      ...room,
-      revision: room.revision + 1,
-      phase: 'finished',
-      match: finished,
-      rematchVotes: [],
-      dueAtMs: now + dayMs,
-      dueMatchId: match.id,
-      dueVersion: finished.version,
-    };
-    const receipt = receiptFrom(updated);
-    tx.update(ref, {
-      revision: updated.revision,
-      phase: 'finished',
-      match: finished,
-      rematchVotes: [],
-      dueAtMs: updated.dueAtMs,
-      dueMatchId: match.id,
-      dueVersion: finished.version,
-    });
-    const summary = resultData(updated, now);
-    tx.set(db.doc(`players/${match.xUid}/results/${match.id}`), summary);
-    tx.set(db.doc(`players/${match.oUid}/results/${match.id}`), summary);
+    const receipt = makeReceipt(finishMatch(tx, ref, room, finished, now));
     tx.create(receiptRef, { fingerprint, receipt });
     return receipt;
   });
@@ -204,7 +200,7 @@ export async function voteRematch(
   accept: unknown,
 ): Promise<CommandReceipt> {
   if (typeof accept !== 'boolean') throw new HttpsError('invalid-argument', 'invalid_request');
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   const receiptRef = commandRef(uid, commandId);
   const fingerprint = commandFingerprint({ operation: 'voteRematch', roomId, matchId, accept });
   return db.runTransaction(async (tx) => {
@@ -212,7 +208,7 @@ export async function voteRematch(
     if (!roomSnap.exists) throw new HttpsError('not-found', 'invalid_room');
     const room = roomSnap.data() as RoomRecord;
     if (participant(room, uid) === null) throw new HttpsError('permission-denied', 'forbidden');
-    const replay = storedReceipt(receiptSnap, fingerprint);
+    const replay = assertCommandReceipt(receiptSnap, fingerprint);
     if (replay) return replay;
     if (room.phase !== 'finished' || !room.match || room.match.id !== matchId)
       throw new HttpsError('failed-precondition', 'invalid_phase');
@@ -261,7 +257,7 @@ export async function voteRematch(
       dueMatchId,
       dueVersion,
     };
-    const receipt = receiptFrom(updated);
+    const receipt = makeReceipt(updated);
     tx.update(ref, {
       revision: updated.revision,
       phase,
@@ -278,7 +274,7 @@ export async function voteRematch(
 }
 
 export async function leaveRoom(uid: string, commandId: unknown, roomId: unknown): Promise<CommandReceipt> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   const receiptRef = commandRef(uid, commandId);
   const fingerprint = commandFingerprint({ operation: 'leaveRoom', roomId });
   return db.runTransaction(async (tx) => {
@@ -286,18 +282,18 @@ export async function leaveRoom(uid: string, commandId: unknown, roomId: unknown
     if (!roomSnap.exists) throw new HttpsError('not-found', 'invalid_room');
     const room = roomSnap.data() as RoomRecord;
     if (room.hostUid !== uid && room.guestUid !== uid) throw new HttpsError('permission-denied', 'forbidden');
-    const replay = storedReceipt(receiptSnap, fingerprint);
+    const replay = assertCommandReceipt(receiptSnap, fingerprint);
     if (replay) return replay;
     if (room.phase === 'playing') throw new HttpsError('failed-precondition', 'invalid_phase');
     // The second player out finds the room already closed: answer without postponing its purge.
     if (room.phase === 'closed') {
-      const receipt = receiptFrom(room);
+      const receipt = makeReceipt(room);
       tx.create(receiptRef, { fingerprint, receipt });
       return receipt;
     }
     const dueAtMs = Date.now() + closedRoomRetentionMs;
     const updated = { ...room, revision: room.revision + 1, phase: 'closed' as const, dueAtMs };
-    const receipt = receiptFrom(updated);
+    const receipt = makeReceipt(updated);
     tx.update(ref, { revision: updated.revision, phase: 'closed', dueAtMs });
     tx.create(receiptRef, { fingerprint, receipt });
     return receipt;
@@ -310,51 +306,36 @@ export async function finalizeDeadline(
   version: number,
   deadlineMs: number,
 ): Promise<boolean> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return false;
     const room = snap.data() as RoomRecord;
     const match = room.match;
+    const now = Date.now();
     if (
       room.phase !== 'playing' ||
       !match ||
       match.id !== matchId ||
       match.version !== version ||
       match.deadlineMs !== deadlineMs ||
-      Date.now() < deadlineMs
+      now < deadlineMs
     )
       return false;
     const winner: 'X' | 'O' = match.board.turn === 'X' ? 'O' : 'X';
-    const finished = { ...match, version: match.version + 1, deadlineMs: null, outcome: { reason: 'timeout', winner } };
-    const updated: RoomRecord = {
-      ...room,
-      revision: room.revision + 1,
-      phase: 'finished',
-      match: finished,
-      rematchVotes: [],
-      dueAtMs: Date.now() + dayMs,
-      dueMatchId: match.id,
-      dueVersion: finished.version,
+    const finished: Match = {
+      ...match,
+      version: match.version + 1,
+      deadlineMs: null,
+      outcome: { reason: 'timeout', winner },
     };
-    tx.update(ref, {
-      revision: updated.revision,
-      phase: 'finished',
-      match: finished,
-      rematchVotes: [],
-      dueAtMs: updated.dueAtMs,
-      dueMatchId: match.id,
-      dueVersion: finished.version,
-    });
-    const summary = resultData(updated, Date.now());
-    tx.set(db.doc(`players/${match.xUid}/results/${match.id}`), summary);
-    tx.set(db.doc(`players/${match.oUid}/results/${match.id}`), summary);
+    finishMatch(tx, ref, room, finished, now);
     return true;
   });
 }
 
 export async function expireRoom(roomId: string, nowMs: number): Promise<boolean> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return false;
@@ -374,32 +355,13 @@ export async function expireRoom(roomId: string, nowMs: number): Promise<boolean
       typeof room.dueAtMs === 'number' &&
       nowMs >= room.dueAtMs
     ) {
-      const match = {
+      const match: Match = {
         ...room.match,
         version: room.match.version + 1,
         outcome: { reason: 'expired', winner: null },
         deadlineMs: null,
       };
-      const updated: RoomRecord = {
-        ...room,
-        revision: room.revision + 1,
-        phase: 'finished',
-        match,
-        dueAtMs: nowMs + dayMs,
-        dueMatchId: match.id,
-        dueVersion: match.version,
-      };
-      tx.update(ref, {
-        revision: updated.revision,
-        phase: 'finished',
-        match,
-        dueAtMs: updated.dueAtMs,
-        dueMatchId: match.id,
-        dueVersion: match.version,
-      });
-      const summary = resultData(updated, nowMs);
-      tx.set(db.doc(`players/${match.xUid}/results/${match.id}`), summary);
-      tx.set(db.doc(`players/${match.oUid}/results/${match.id}`), summary);
+      finishMatch(tx, ref, room, match, nowMs);
       return true;
     }
     return false;
@@ -411,7 +373,7 @@ export async function expireRoom(roomId: string, nowMs: number): Promise<boolean
  * data: a match in progress ends without a result, and the other player sees the room close.
  */
 export async function closeRoomForPurge(roomId: string, nowMs: number): Promise<void> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return;
@@ -434,7 +396,7 @@ function purgeDue(snapshot: FirebaseFirestore.DocumentSnapshot, nowMs: number): 
  * Match results under `players/` are history, not room state, and stay.
  */
 export async function purgeRoom(roomId: string, nowMs: number): Promise<boolean> {
-  const ref = roomRef(roomId);
+  const ref = roomDoc(roomId);
   if (!purgeDue(await ref.get(), nowMs)) return false;
   const receipts = db.collection('receipts').where('receipt.roomId', '==', roomId).limit(400);
   // A long session can hold more receipts than one transaction may write, so clear them in batches first.

@@ -159,11 +159,21 @@ function codeToString(): string {
   return [...bytes].map((byte) => alphabet[byte % alphabet.length]).join('');
 }
 
-function validateCommandId(value: unknown): string {
-  if (typeof value !== 'string' || value.length < 1 || value.length > 128) {
+/** The receipt document for a caller's command ID. */
+export function commandRef(uid: string, commandId: unknown) {
+  if (typeof commandId !== 'string' || commandId.length < 1 || commandId.length > 128) {
     throw new HttpsError('invalid-argument', 'invalid_command_id');
   }
-  return createHash('sha256').update(value).digest('hex');
+  const key = createHash('sha256').update(commandId).digest('hex');
+  return db.collection('receipts').doc(`${uid}_${key}`);
+}
+
+/** The room document for a client-supplied room ID. */
+export function roomDoc(roomId: unknown) {
+  if (typeof roomId !== 'string' || roomId.trim().length === 0 || roomId.includes('/') || roomId.length > 128) {
+    throw new HttpsError('invalid-argument', 'invalid_room_id');
+  }
+  return db.collection('rooms').doc(roomId);
 }
 
 async function countAttempt(uid: string, kind: 'create' | 'lookup' | 'join'): Promise<void> {
@@ -185,7 +195,7 @@ async function countAttempt(uid: string, kind: 'create' | 'lookup' | 'join'): Pr
   });
 }
 
-function assertCommandReceipt(
+export function assertCommandReceipt(
   existing: FirebaseFirestore.DocumentSnapshot,
   fingerprint: string,
 ): CommandReceipt | null {
@@ -197,7 +207,7 @@ function assertCommandReceipt(
   return data.receipt as CommandReceipt;
 }
 
-function makeReceipt(room: RoomRecord): CommandReceipt {
+export function makeReceipt(room: RoomRecord): CommandReceipt {
   return {
     roomId: room.id,
     revision: room.revision,
@@ -219,21 +229,20 @@ export async function createRoom(
 ): Promise<CommandReceipt & { variant: VariantId }> {
   const hostCharacter = parseCharacter(characterInput);
   const variant = parseVariant(variantInput);
-  const commandKey = validateCommandId(commandId);
+  const receipt = commandRef(uid, commandId);
   // Classic keeps the fingerprint it had before variants, so a retry across the deploy still matches.
   const payload =
     variant === 'classic'
       ? { operation: 'createRoom', turnSeconds }
       : { operation: 'createRoom', turnSeconds, variant };
   const fingerprint = commandFingerprint(payload);
-  const receipt = db.collection('receipts').doc(`${uid}_${commandKey}`);
   const existing = await receipt.get();
   const previousReceipt = assertCommandReceipt(existing, fingerprint);
   if (previousReceipt) return { ...previousReceipt, variant };
-  await countAttempt(uid, 'create');
   if (turnSeconds !== null && turnSeconds !== 15 && turnSeconds !== 30 && turnSeconds !== 60) {
     throw new HttpsError('invalid-argument', 'invalid_turn_seconds');
   }
+  await countAttempt(uid, 'create');
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const roomId = db.collection('rooms').doc().id;
@@ -301,6 +310,11 @@ export async function previewRoom(
   const inviteData: unknown = snapshot.data();
   const invite = parseInvite(inviteData);
   if (isInviteExpired(invite.expiresAtMs, Date.now())) throw new HttpsError('failed-precondition', 'expired_invite');
+  // A host who left closes the room but not the invite, so the room decides whether the link is still good.
+  const room = await db.collection('rooms').doc(invite.roomId).get();
+  if (!room.exists || (room.data() as RoomRecord).phase === 'closed') {
+    throw new HttpsError('failed-precondition', 'expired_invite');
+  }
   assertSupported(invite.variant, supported);
   // A Classic answer stays as it was before variants; apps read a missing variant as Classic.
   return {
@@ -320,7 +334,7 @@ export async function joinRoom(
 ): Promise<CommandReceipt> {
   const guestCharacter = parseCharacter(characterInput);
   const supported = parseSupportedVariants(supportedInput);
-  const commandKey = validateCommandId(commandId);
+  const receipt = commandRef(uid, commandId);
   let code: string;
   try {
     code = normalizeCode(codeInput);
@@ -329,7 +343,6 @@ export async function joinRoom(
     throw error;
   }
   const fingerprint = commandFingerprint({ operation: 'joinRoom', code });
-  const receipt = db.collection('receipts').doc(`${uid}_${commandKey}`);
   const existing = await receipt.get();
   const previousReceipt = assertCommandReceipt(existing, fingerprint);
   if (previousReceipt) return previousReceipt;
@@ -355,11 +368,6 @@ export async function joinRoom(
       transaction.create(receipt, { fingerprint, receipt: result });
       return result;
     }
-    if (room.phase === 'waiting' && Date.now() >= room.createdAtMs + inviteLifetimeMs) {
-      transaction.update(roomRef, { phase: 'closed', revision: room.revision + 1, dueAtMs: null });
-      transaction.delete(inviteRef);
-      throw new HttpsError('failed-precondition', 'expired_invite');
-    }
     if (room.phase !== 'waiting' || room.guestUid !== null) throw new HttpsError('failed-precondition', 'room_full');
     // Checked only for a new seat: a guest already in the room joined with an app that plays it.
     assertSupported(room.variant ?? 'classic', supported);
@@ -372,18 +380,9 @@ export async function joinRoom(
 }
 
 export async function startMatch(uid: string, commandId: unknown, roomIdInput: unknown): Promise<CommandReceipt> {
-  if (
-    typeof roomIdInput !== 'string' ||
-    roomIdInput.trim().length === 0 ||
-    roomIdInput.includes('/') ||
-    roomIdInput.length > 128
-  ) {
-    throw new HttpsError('invalid-argument', 'invalid_room_id');
-  }
-  const commandKey = validateCommandId(commandId);
+  const roomRef = roomDoc(roomIdInput);
+  const receipt = commandRef(uid, commandId);
   const fingerprint = commandFingerprint({ operation: 'startMatch', roomId: roomIdInput });
-  const receipt = db.collection('receipts').doc(`${uid}_${commandKey}`);
-  const roomRef = db.collection('rooms').doc(roomIdInput);
   return db.runTransaction(async (transaction) => {
     const receiptSnapshot = await transaction.get(receipt);
     const replay = assertCommandReceipt(receiptSnapshot, fingerprint);
@@ -423,15 +422,7 @@ export async function startMatch(uid: string, commandId: unknown, roomIdInput: u
 }
 
 export async function getRoomClock(uid: string, roomIdInput: unknown): Promise<{ serverNowMs: number }> {
-  if (
-    typeof roomIdInput !== 'string' ||
-    roomIdInput.trim().length === 0 ||
-    roomIdInput.includes('/') ||
-    roomIdInput.length > 128
-  ) {
-    throw new HttpsError('invalid-argument', 'invalid_room_id');
-  }
-  const snapshot = await db.collection('rooms').doc(roomIdInput).get();
+  const snapshot = await roomDoc(roomIdInput).get();
   if (!snapshot.exists) throw new HttpsError('not-found', 'invalid_room');
   const room = snapshot.data() as RoomRecord;
   if (room.hostUid !== uid && room.guestUid !== uid) throw new HttpsError('permission-denied', 'forbidden');
