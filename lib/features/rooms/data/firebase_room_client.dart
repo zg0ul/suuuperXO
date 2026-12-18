@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -65,6 +66,7 @@ class FirebaseRoomClient implements RoomClient {
     if (emulator.isEmpty) {
       await ensureFirebaseInitialized(cloudOptionsFor(appFlavor));
       app = Firebase.app();
+      await _activateAppCheck(app);
     } else {
       // A named app: the native Crashlytics config already claims the default one with the cloud project.
       app = await Firebase.initializeApp(name: 'emulator', options: _demoOptions);
@@ -76,6 +78,25 @@ class FirebaseRoomClient implements RoomClient {
       firestore.useFirestoreEmulator(_hostOnly(emulator), 8080);
     }
     return (auth, firestore);
+  }
+
+  /// Debug providers in debug builds; DeviceCheck on iOS (App Attest would need a new entitlement
+  /// and a regenerated provisioning profile) and Play Integrity on Android otherwise.
+  @visibleForTesting
+  static ({AppleAppCheckProvider apple, AndroidAppCheckProvider android}) appCheckProviders({required bool debug}) =>
+      debug
+      ? (apple: const AppleDebugProvider(), android: const AndroidDebugProvider())
+      : (apple: const AppleDeviceCheckProvider(), android: const AndroidPlayIntegrityProvider());
+
+  /// Enforcement is off server-side, so a failure here must not stop online play.
+  static Future<void> _activateAppCheck(FirebaseApp app) async {
+    final providers = appCheckProviders(debug: kDebugMode);
+    try {
+      await FirebaseAppCheck.instanceFor(app: app)
+          .activate(providerApple: providers.apple, providerAndroid: providers.android);
+    } on Object catch (error) {
+      debugPrint('App Check activation failed: $error');
+    }
   }
 
   /// True when this device has played online before, so a Firebase user may already be stored.

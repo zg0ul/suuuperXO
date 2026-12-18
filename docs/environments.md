@@ -45,6 +45,7 @@ Dev and staging share project `suuuperxo-dev` for now, but use separate apps so 
   | `ad_shown`, `theme_applied {theme}`, `onboarding_complete` | | Interstitial shown; board theme equipped; first-launch choice made |
 - **See a tester's crash:** install a dev or staging release build, crash it (or throw in a debug-only menu with `FORCE_CRASHLYTICS=true`), reopen the app, and look in Firebase console, project `suuuperxo-dev`, Crashlytics, then pick the dev or staging app. The report arrives on the next launch. Analytics DebugView needs `adb shell setprop debug.firebase.analytics.app <package>` (Android) or `-FIRDebugEnabled` (iOS).
 - **Production verification:** authenticated API calls exercised guest play, a Speed deadline and a participant Firestore read. A signed Android release APK and iOS simulator SDK build compile with the correct production configs. Device launch, iOS distribution signing and end-to-end telemetry still need verification. Server cleanup, deletion and guest verification remain release blockers (see [architecture](architecture.md#what-is-stored)).
+- **App Check debug token:** debug builds use the App Check debug providers. On first online play the app logs a debug token (Xcode console or `adb logcat`, search "App Check debug token"). Add it in Firebase console, App Check, the app's menu, Manage debug tokens. Until server enforcement is on, a missing token changes nothing. Release builds use DeviceCheck (iOS) and Play Integrity (Android); register each app under App Check before enforcing.
 
 ## Production backend and cost control
 

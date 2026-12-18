@@ -42,6 +42,8 @@ Arrows mean "may import". `domain` imports nothing but other `domain` code, so r
 
 `RoomClient` shows why: the interface is in `rooms/domain`, `FirebaseRoomClient` in `rooms/data` implements it, and tests use a fake. Online clients route dev and staging to `suuuperxo-dev` and prod to `suuuperxo`; missing or unknown flavors fail instead of falling back. Offline play does not depend on Firebase.
 
+**App Check.** When a player first goes online, `FirebaseRoomClient` activates Firebase App Check, so its calls carry a token showing they came from the real app whenever one can be issued. iOS uses DeviceCheck, Android uses Play Integrity, and debug builds use the debug providers. We chose DeviceCheck over App Attest because App Attest needs a new entitlement and a regenerated manual provisioning profile, which would break the upload pipeline. Server enforcement is off for now: the tokens are only sent. It turns on after old builds age out and the apps are registered in the Firebase console. A failed activation is logged and online play continues without a token. Offline play never activates it.
+
 | Rule name | Meaning |
 |---|---|
 | `domain_is_pure` | No Flutter, Firebase, storage or outer layers in `domain` |

@@ -1,4 +1,4 @@
-import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
@@ -6,6 +6,15 @@ import 'package:suuuperxo/features/rooms/data/firebase_room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 
 void main() {
+  test('App Check uses debug providers in debug builds and DeviceCheck or Play Integrity otherwise', () {
+    final debug = FirebaseRoomClient.appCheckProviders(debug: true);
+    expect(debug.apple, isA<AppleDebugProvider>());
+    expect(debug.android, isA<AndroidDebugProvider>());
+    final release = FirebaseRoomClient.appCheckProviders(debug: false);
+    expect(release.apple, isA<AppleDeviceCheckProvider>());
+    expect(release.android, isA<AndroidPlayIntegrityProvider>());
+  });
+
   test('each flavor connects to its own registered project and app', () {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     for (final (platform, prodAppId) in [

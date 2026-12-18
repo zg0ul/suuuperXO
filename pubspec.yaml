@@ -14,11 +14,8 @@ dependencies:
     sdk: flutter
 
   # UI
-  cupertino_icons: ^2.0.0
-  flutter_screenutil: ^5.9.3
   flutter_svg: ^2.0.16
   flutter_animate: ^4.5.0
-  hugeicons: ^4.4.0
   google_fonts: ^9.0.0
 
   # State Management
@@ -33,21 +30,15 @@ dependencies:
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0
 
-  # Networking
-  dio: ^5.4.0
-
   # Firebase
   firebase_core: ^5.2.0
+  firebase_app_check: ^0.5.3
   firebase_auth: ^7.1.0
   cloud_firestore: ^7.2.0
   cloud_functions: ^7.1.0
 
   # Storage
-  flutter_secure_storage: ^11.2.0
   shared_preferences: ^2.2.0
-
-  # Functional Programming
-  fpdart: ^1.1.0
 
   # Internationalization
   intl: ^0.20.2
