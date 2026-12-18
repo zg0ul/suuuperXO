@@ -132,18 +132,28 @@ void main() {
 
   group('InterstitialController', () {
     var clock = t0;
+    var reported = 0;
     InterstitialController make(
       _Gateway g, {
       AdConfig? cfg = const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
       bool removed = false,
-    }) => InterstitialController(gateway: g, config: cfg, adsRemoved: () => removed, now: () => clock);
+    }) => InterstitialController(
+      gateway: g,
+      config: cfg,
+      adsRemoved: () => removed,
+      now: () => clock,
+      onShown: () => reported++,
+    );
     void matches(InterstitialController c, int n) {
       for (var i = 0; i < n; i++) {
         c.onMatchFinished();
       }
     }
 
-    setUp(() => clock = t0);
+    setUp(() {
+      clock = t0;
+      reported = 0;
+    });
 
     test('shows after 3 matches, reloads, then waits for cap and gap', () async {
       final g = _Gateway();
@@ -152,9 +162,11 @@ void main() {
       matches(c, 2);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 0);
+      expect(reported, 0);
       matches(c, 1);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 1);
+      expect(reported, 1); // analytics hears of each ad actually shown
       await Future<void>.delayed(Duration.zero);
       expect(g.loads, 2); // reloaded after dismiss
       matches(c, 3);
@@ -207,13 +219,33 @@ void main() {
       expect(g.loads, 0);
     });
 
-    test('adsRemoved blocks showing', () async {
+    test('adsRemoved blocks showing, and never starts AdMob', () async {
       final g = _Gateway();
       final c = make(g, removed: true);
       await c.init();
       matches(c, 3);
       await c.maybeShowAtBreak();
-      expect(g.ads[0].shown, 0);
+      expect(g.loads, 0);
+    });
+
+    test('buying Remove Ads stops interstitial requests, even after a failed first load', () async {
+      final g = _Gateway(failFirstLoads: 1);
+      var removed = false;
+      final c = InterstitialController(
+        gateway: g,
+        config: const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
+        adsRemoved: () => removed,
+        now: () => clock,
+      );
+      await c.init();
+      expect(g.attempts, 1, reason: 'the first load found no ad');
+
+      removed = true; // the purchase
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      await c.maybeShowAtBreak();
+      await Future<void>.delayed(Duration.zero);
+      expect(g.attempts, 1, reason: 'a player who removed ads must cost no more ad requests');
     });
 
     test('banners are allowed only after consent, and never once ads are removed', () async {

@@ -9,6 +9,119 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
+# Audit fixes (2026-12-18, uncommitted on `feat/store`)
+
+From a whole-repo audit; the owner approved fixing all of it, including adding `firebase_app_check`.
+
+- [x] `previewRoom` refuses an invite whose room is closed or gone (`expired_invite`). Emulator test failed first, then passed.
+- [x] Removed the unreachable write-then-throw branch in `joinRoom`.
+- [x] One `finishMatch` in `matches.ts` replaces four copies; receipt, command-id and room-id helpers live once in `rooms.ts`.
+- [x] `createRoom` validates `turnSeconds` before counting a rate-limit attempt.
+- [x] Removed unused packages (dio, fpdart, flutter_secure_storage, flutter_screenutil, hugeicons, cupertino_icons) and `MetaBgWidget`.
+- [x] App Check on the client: DeviceCheck (iOS), Play Integrity (Android), debug providers in debug builds. Activated only on the online path.
+- [x] App Check console (Codex, computer use, 2026-12-18): Apple key `V8GGB5Q6PM` (team `9T5A8JHLQQ`, DeviceCheck only; .p8 in the owner's Downloads). DeviceCheck registered for the iOS apps in `suuuperxo` (prod) and `suuuperxo-dev` (dev, staging, legacy). Nothing enforced.
+- [ ] Owner: Android Play Integrity. Linking the Play Integrity API to Google Cloud project `suuuperxo` (Play Console → App integrity) needs the owner to accept its terms; then register Play Integrity for the prod and staging Android apps in App Check, with the app signing SHA-256 in Firebase project settings. Move the .p8 out of Downloads to safe storage.
+- [x] `firebase_app_check` is pinned to 0.5.2: 0.5.3 needs Firebase iOS SDK 13.3, but `firebase_crashlytics` 6.1.0 pins 13.2.0, and the iOS build failed to resolve packages. Upgrade FlutterFire packages together.
+- [ ] Turn on enforcement (`enforceAppCheck: true` in `setGlobalOptions`, `functions/src/options.ts`) only after the console shows nearly all requests verified and builds without App Check are gone. Enforcing earlier refuses every older install online.
+- [x] Verified 2026-12-18: `tool/check.sh` passed (691 Flutter tests, 131 skipped; Functions lint + 36 unit tests). Emulator suite 18/19; the one failure, "a queued Speed turn finalizes at its stored deadline", also fails twice on unchanged HEAD on this Mac, so it predates these changes. Cross-family critic review: nothing blocking.
+- [x] Builds (2026-12-18, merged with `dev`): Android dev debug APK and iOS dev debug simulator app built.
+- [ ] Not verified: App Check on a real device. The queued Speed-turn emulator test fails on this Mac on unchanged code too and passes in CI: its task runs only after the test's 8 s window. Not the emulator ignoring `scheduleTime` alone, and not the metadata lookup timeout (both tried).
+
+# In-app purchases: Remove Ads + Supporter Pack (2026-12-15, `feat/store` off `feat/arcade`, local only)
+
+The owner approved this contract on 2026-12-15. App Store product IDs can never be reused, so don't rename them.
+
+| Product (non-consumable) | Product ID (App Store, RevenueCat) | Price | Entitlements |
+|---|---|---|---|
+| Remove Ads | `com.zg0ul.suuuperxo.remove_ads` | $2.99 | `no_ads` |
+| Supporter Pack | `com.zg0ul.suuuperxo.supporter_pack` | $5.99 | `no_ads`, `supporter_pack` |
+
+- **Pack exclusives** (new, legendary, `Purchase(StoreIds.supporterPack)`): Crown mascot, Aurora and Synthwave boards, Gilded symbols, Sparkle placement, Fireworks victory.
+- **New earnable items:**
+  - Zig mascot (level 5)
+  - Puff mascot (coins, rare)
+  - Sunset board (level 4)
+  - Ocean Deep board (coins, rare)
+  - Candy Pop light board (30 matches)
+  - Lava board (coins, epic)
+  - Brush symbols (level 7)
+  - Splash placement (coins, common)
+- **Rules:**
+  - RevenueCat (`purchases_flutter`) runs in `features/store/data/` only.
+  - dev and debug builds use RevenueCat's Test Store. Prod uses iOS only for now; Android hides the store until Play is set up.
+  - Never sell coins. Never put an existing free or earned item behind a payment. Prices come from the store.
+  - Restore lives in the Locker and in Settings.
+  - Entitlements are cached on the phone. Launch never waits for RevenueCat.
+- **Owner-only steps:**
+  - The Paid Apps agreement, tax and banking in App Store Connect.
+  - The In-App Purchase key (.p8) for RevenueCat.
+  - The review screenshot for each product.
+  - The App Privacy update (Purchases → Purchase history).
+- [~] Dashboards (Codex child, 2026-12-15)
+  - Done in App Store Connect: both products are in Prepare for Submission, with English and Arabic text verified. Supporter Pack is IAP 6847749691; Remove Ads is 6847718522.
+  - Done in RevenueCat Test Store: both products, both entitlements and the Current `default` offering with packages `remove_ads` and `supporter_pack`.
+    - That offering also has a template "Lifetime" package. Codex was not allowed to delete it, so the app must pick packages by id and never list every package.
+  - Test Store public key: `test_RgFQhMtXhvobaMLPnvJrHpTbrxF`.
+  - In-App Purchase key created (Key ID `AADM2AMZAJ`); the .p8 is in the owner's Downloads.
+  - Done (2026-12-16): the owner attached the .p8 and saved the App Store app "suuuperXO iOS". Codex then added both products, attached them to `no_ads` (both) and `supporter_pack` (pack only), and put them in the `default` packages. Checked after a reload.
+  - App Store public key: `appl_DtDwqtYcwaEpvykmoYaiJPtldqC`. The optional App Store Connect API key in RevenueCat (for import and price checks) is not set.
+- [x] Prod `appl_` key filled in, and "prod iOS has a RevenueCat key" unskipped, so CI fails if it is ever emptied (invariant 5).
+- [x] Store code (executor A, `6b188db`), merged into `feat/store`. A cross-family review then found 8 defects. 7 went to a fix pass; the 8th is the prod-key blocker above.
+- [x] New cosmetics (executor B, `a66117b`), merged into `feat/store`
+- [x] Merged; cross-family critic review; fixes in d8dd497. Debug-only Test Store fix in 2c27c3e: a staging profile build crashed on launch on the owner's iPhone.
+- [x] `tool/check.sh` at 2c27c3e (2026-12-16): all checks passed, 689 Flutter tests (132 skipped), Functions lint + 36 unit tests.
+- [x] Staging debug build on the owner's iPhone launches with the Test Store, no crash. The wireless VM Service connection was refused (403), so it exited.
+- [x] Prod TestFlight build with payments: 1.1.0 (9) from ed7e8d8, uploaded 2026-12-16 23:42 with the API key and the manual "suuuperXO App Store" profile.
+  - 1.0.0 was refused because Apple had approved it.
+  - Processed VALID and added to the prod app's Internal group (IN_BETA_TESTING). Not added to the external Friends group.
+- [ ] A real purchase and restore on a device: Remove Ads, Supporter Pack, and Restore after a reinstall, in build 9 (sandbox).
+- [x] TestFlight internal build (owner asked 2026-12-16, to see the new content away from the Mac): staging 1.0.0 (8) from 50227df, build number set by flag (pubspec stays +7).
+  - Uploaded 2026-12-16 with App Store Connect API key JM4CM84594 (App Manager), after Xcode's Apple ID sign-in expired again.
+  - The key can't use cloud-managed certificates, so it was exported with manual signing: local Apple Distribution certificate plus the new API-made profile "suuuperXO Staging App Store". The old Xcode-made staging store profile was moved aside to the session scratchpad.
+  - Processed VALID, then added to the staging app's Internal group (the owner is its tester), via `POST /v1/builds/{id}/relationships/betaGroups`. The group-side endpoint answered 404.
+  - The store is hidden in this build (staging release). Online Reset Rush needs the Functions on `suuuperxo-dev`.
+  - Not verified: the build launching on a device.
+
+# Arcade, progression and retention update (2026-12-14, `feat/arcade`, local only)
+
+Owner brief: Reset Rush + an extensible rules system, Arcade mode selector, XP/levels/coins/achievements, cosmetics, post-match rewards, analytics, retention and AI Arena plans. Owner chose: commit each pending branch locally and combine them into `feat/arcade`; no push, merge to dev, deploy or store build without asking.
+
+- [x] Phase 0: committed `feat/analytics` (21a1525), `feat/sound` (5f13c13), `feat/puzzles` (a458f48), `feat/result-details` (13240b8); merged into `feat/arcade`. Reviewed each; fixes: puzzles 97643bb (hint persisted, UTC day count, SplitMix64 generator v2, "tomorrow" copy), sound 973a011 (Android player leak, Android audio usage, old jingle replay).
+- [x] Phase 1 foundation: `GameVariant`/`TimeControl`/`OpponentKind`/`MatchType`; Reset Rush rules in Dart, TS and the bot `Position`; termination rule from simulation ([docs/variants.md](../docs/variants.md)); match history and online results carry variant + clock (legacy `mode` still written and read); analytics carries all four axes plus duration, resets, boards won/lost, abandon, rematch votes. Tests: 16 new shared fixtures (TS 36/36, Dart parity 30/30), 400 random Reset Rush games (legal, terminate, invariants), bot parity on random games of both variants, history compatibility. `tool/check.sh` (SKIP_FUNCTIONS=1) passed after one fixture fix.
+- [x] Online Reset Rush (490c261, merged): `createRoom` takes `variant` (stored on room + invite, echoed back; unknown → `unknown_variant`); `previewRoom`/`joinRoom` take `supportedVariants` (absent = Classic only) and refuse other variants with `unsupported_variant` for a new seat only; start/rematch use `initialBoard(variant)`; outcome reasons `majority`/`most_boards`; result docs store `moveCount` from the board counter and `variant` when not Classic. App: mode chips on Play together (preselected from Home/Arcade), variant on lobby/invite/match header, update-the-app screens for unknown variants, `RoomError.unsupportedVariant`/`variantUnavailable`, and an old-server guard (a Reset Rush create that comes back without the echoed variant is left and reported). Emulator: new `variants.emulator.test.ts` and `rooms.emulator.test.ts` pass; known `deadlines` Speed failure unchanged; full emulator suite not rerun after the last server change. Not verified: two phones, Arabic on a device.
+  - [ ] **Deploy Functions (supportedVariants gate) before shipping a build that offers Reset Rush rooms** (owner's go-ahead needed).
+  - [x] Fixed `PlayerIndicator` overflow at 320 px / 1.3× text with long turn counts (pre-existing; Reset Rush reaches 100+ turns): a narrow header shrinks the mascot and X/O mark. Test failed first (24 px overflow at "Turn 120"), then passed.
+  - [ ] Playtest a Reset Rush room on two phones (EN + AR), including an optimistic capture on a slow network.
+  - [ ] Owner: old apps refused a Reset Rush room show their generic error (they don't know the new code). Acceptable?
+- [x] Reset Rush game feel (93fbbb9, merged 9ed4ba8): on a wiping capture the line draws, the big mark lands, a ring in the capturer's colour sweeps out (heavy haptic + `reset` sound at ~324 ms), wiped marks dissolve, cleared boards dip and settle (~900 ms). Overlay only: the board is already in its new state and takes taps; undo/restart/new match cancel it. Reduced motion keeps haptic, sound and the screen-reader announcement only. Free-move copy now says the boards were wiped (it wrongly said "finished"). Rules card on the first Reset Rush game + Rules in the match menu (local flag `intro.resetRushRules`). `VariantPreview` on the Arcade cards. Classic change: the big-mark scale-in starts at 0.6 instead of 0.8. `tool/check.sh` passed in its worktree (517 tests); frames looked at (`SCREENS=1 test/screens/reset_rush_screens_test.dart`). Not verified: on a phone.
+  - [ ] Replace the placeholder `assets/sounds/reset.wav` (synthesized by `tool/make_reset_sound.dart`, not listened to) with a designed sound before release.
+  - [ ] Playtest the wipe on iOS and Android: timing (`ResetTiming`), haptic after the click, sound; bot replying mid-effect; online captures by snapshot.
+  - [ ] Owner: show the Reset Rush rules card in online rooms too? Should the preview follow the equipped board theme? Delay the free-move bubble after a wipe?
+- [x] Progression (0553ea3, merged 6a6f5e6): `features/progression/` — economy constants (`economy.dart`), level curve `min(100+30(L−1), 600)`, 9 achievements over `MatchFacts` (capture order replayed for local games, tracked from server snapshots online, null when not seen from the start), pure idempotent engine (ledger: match ids for 30 days, max 2,000; `offline`/`verified_online`), <10 moves pays nothing, coins for the first 15 rewarded matches a day. Online pays only on the server-confirmed finish or the synced result doc. Puzzles pay on solve and now log `puzzle_start`/`puzzle_solved`. Cosmetics: `Coins(price)` by rarity, Level/Achievement unlocks, Locker buy button and coin balance; Doodle symbols → level 3, Neon Arcade → `rush_winner`, Obsidian Gold → 900 coins (players who had them equipped keep them). UI: level badge + coin pill on Home, reward summary on match/room/puzzle results (never blocks Play again; reduced motion shows final values), Achievements screen at `/achievements`, disabled rewarded-doubler flag. Docs: `docs/progression.md`, architecture, analytics, privacy page (on-device progress). `tool/check.sh` passed in its worktree (553 tests). Not verified: device, Arabic/RTL.
+  - [ ] Playtest progression on devices in EN and AR: Home header fit, reward summary feel and haptic, Locker buy flow, online result rewards arriving.
+  - [ ] Owner: confirm economy balance (≈400 coins early from first achievements, then ~10 per win, ≤150–240/day; Obsidian Gold ≈ a week) and the three re-gated Locker items.
+  - [ ] Owner: bump the privacy page's effective date for the on-device progress clarification?
+  - [ ] Before coins ever gain money value or move between players: a server-side reward ledger (`docs/progression.md`).
+- [x] Arcade (35d959f): the Play tab lists each variant (personality, tagline, rules, animated preview, "New" on Reset Rush), a clock, then Play vs Bot / With a friend / Pass & play. Home chips (Classic, Reset Rush, Speed) share the pick (`playSelectionProvider`, in memory). Navigation tests: the Arcade starts the picked mode and clock; Home and the Arcade share it. Renders looked at: Home, Arcade.
+- [x] Bot in Reset Rush (scratch arena, `work/`, not committed): Hard beat Medium 23–0–1 (Classic 21–0–3). Reset Rush playouts cost ~3× (149 vs 59 moves), so Easy–Hard still finish their iteration counts; Impossible, which is time-bound, searches ~⅓ as much. Impossible beat Hard 9–3 and Medium beat Easy 40–0 in Reset Rush, so the ladder holds.
+- [x] Final `tool/check.sh` on `feat/arcade` at 6a6f5e6 (with Functions): all checks passed, 600 Flutter tests (95 skipped screenshot tests), Functions lint + 36 unit tests. Emulator suites ran in the online agent's worktree only (rooms + variants pass; known `deadlines` Speed failure).
+
+# While the stores review: next work (2026-12-14)
+
+Owner: keep improving while production review runs. Chosen: housekeeping, analytics, sound, Stats gaps, puzzles. Remove-ads purchase postponed. Multiplayer verified by the owner on phones; invite links open the installed app.
+
+- [x] Housekeeping: `fecc7d6` (notes, regenerated `*.g.dart`), then PRs #25 (`feat/board-turn-and-theme` → dev), #26 (→ staging), #27 (→ main), all merged with CI green. Tag `v1.0.0+7` on `073f6ad` (the build 7 commit), pushed. New branches start from `fecc7d6` (= dev = main), one worktree each: `../suuuperxo-puzzles`, `../suuuperxo-sound`, `../suuuperxo-results`. Analytics stays in this tree.
+- [x] Analytics (`feat/analytics`, uncommitted): `match_start`/`match_end` (mode, opponent, bot level, outcome, move count, end reason) from `GameController` (bot, same device, practice as mode `practice`) and `RoomController` (online, once per match, also after a resume); `ad_shown` when an interstitial shows; `practice_complete`, `room_created` (mode), `room_joined`, `invite_shared`. Event vocabulary is typed in `core/telemetry/app_analytics.dart`. Tests with `RecordingAnalytics`: bot win, same-device win, practice, timeout, no double end; online start once, end once, resume; ad shown; practice complete once; room created, joined, invite shared. `tool/check.sh` passed.
+  - Correction: prod did not "already collect". No Firebase config file has a Google Analytics measurement ID, so events go nowhere until **the owner links Google Analytics** in the Firebase console for `suuuperxo-dev` and `suuuperxo` (Project settings → Integrations). Then check DebugView on a dev build. Not verified: any event arriving in Firebase.
+- [x] Stats gap (`feat/result-details`, uncommitted): the server's `players/{uid}/results` doc now stores `turnSeconds` and `moveCount`; the app prefers them and still reads the room for older docs. Emulator test first failed (`undefined !== 15`), then passed; Functions lint and unit tests pass; `firebase_results_source_test.dart` covers both doc shapes; `tool/check.sh` passed. `deadlines.emulator.test` "a queued Speed turn finalizes at its stored deadline" fails locally before and after the change (unrelated; CI ran it green on recent PRs). **Needs a Functions deploy to dev and prod (ask first).** Until then new results look like before.
+- [x] Sound (`feat/sound`, uncommitted): `audioplayers` 6.8.1 (adds only it and `synchronized`). Effects: place (any mark), capture (a small board won by anyone), Speed tick for the last 5 s, and one jingle on the result: win, lose, draw. Dropped from the plan as noise: separate opponent place, board lost, button taps. Settings → Sound effects. Mixes with the player's music, respects the silent switch, stops trying if the plugin fails. Tests: setting gate, each asset exists, Speed tick, jingle once, sfx off, board place/capture. `tool/check.sh` passed. **The sound picks were chosen without listening**; the owner picks from a listening page. Fix (owner, 2026-12-14: no sound on the iPhone): iOS refused `mixWithOthers` with the `ambient` session, and the failure turned sound off for the session. Now plain `ambient`; test failed first. On the owner's iPhone (staging, all four branches combined in `../suuuperxo-combined`) sounds play once silent mode is off. Owner chose: stay quiet on silent. Not verified: Android, latency on a slow phone.
+  - Fix (review, 2026-12-14): Android reuses a fixed 2–3 native players per sound instead of leaking one per play; they are freed when Sound effects is turned off or the plugin fails. Android plays as game audio with no audio focus; iOS stays plain ambient. A reopened online result no longer replays its jingle. Tests failed first, then passed; tool/check.sh passed. Not verified on an Android device.
+- [x] Daily puzzles (`feat/puzzles`, uncommitted): new feature `lib/features/puzzles/`. Generator seeded by the date (`puzzleGeneratorVersion` 1); exact, node-counted solver, so the same puzzle on every phone; unique first winning move; win in 2 Monday to Thursday, 3 Friday to Sunday; you always play X. Any move that keeps the forced win counts; the solver answers with the most stubborn reply. Try again, Hint (a hinted solve does not count), streak, earlier days back to 2026-12-14. Home links to it next to How to play (a full card pushed Home below the nav bar at 390×844). Generation on an isolate; 400 days checked, slowest ~1 s on desktop JIT. Tests: determinism and two pinned days, uniqueness and exact length, judging, streak calendar maths, controller, screen flow, overflow at 320×568 with 1.3× text. Renders looked at: Home, start, hint, solved, missed. Not verified: on a device, generation time on a slow phone.
+  - Review fixes (`fix(puzzles)`, each with a failing test first): a hint is stored per day (`puzzles.hinted_v1`), so leaving and reopening the day can no longer erase it and a hinted day is never marked solved (store test, controller test that disposes and reopens the day); puzzle numbers count calendar days in UTC (failed under `TZ=America/New_York` with 2027-03-14 and 03-15 both #91; passes there and in Australia/Sydney, plus a two-year walk); the generator uses its own SplitMix64 (`PuzzleRandom`, first outputs for seed 0 pinned to the published values), `puzzleGeneratorVersion` 2, pinned days re-pinned after a 400-day sweep (unique first move, no faster win, solvable); a solved earlier day no longer says a new puzzle comes tomorrow (screen test). `tool/check.sh` passed (`SKIP_FUNCTIONS=1`). Not verified: generation time on a phone (slowest of 400 days 2 to 3 s on a desktop under heavy load).
+- [ ] After analytics merges: `puzzle_start`/`puzzle_solved` events.
+- [ ] Owner decides: should solving a past day extend the streak? Today it does.
+- [ ] Owner: listen and pick sounds, test each branch on a phone, then say which to commit.
+
 # Onboarding: a coached first game (2026-12-12 to 13, `feat/board-turn-and-theme`, committed 2026-12-13 at the owner's request)
 
 Owner's designer friend: did not understand how the game works, was confused why the bot can play anywhere; "the test game should be better than onboarding, look at chess". Owner approved: coached first game and free-move explanations in every game; practice puzzles later. "Don't commit until I test it."

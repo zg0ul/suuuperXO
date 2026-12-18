@@ -1,13 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/app/achievements_route.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/app/locker_route.dart';
 import 'package:suuuperxo/app/nav_shell.dart';
+import 'package:suuuperxo/app/puzzle_route.dart';
 import 'package:suuuperxo/app/room_route.dart';
 import 'package:suuuperxo/app/splash_route.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
@@ -16,6 +17,8 @@ import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/how_to_play_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/practice_game_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:suuuperxo/features/progression/presentation/screens/achievements_screen.dart';
+import 'package:suuuperxo/features/puzzles/presentation/screens/puzzle_screen.dart';
 import 'package:suuuperxo/features/rooms/domain/invite_link.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/play_together_screen.dart';
@@ -41,9 +44,12 @@ final appRouter = GoRouter(
     GoRoute(path: SplashRoute.path, builder: (_, _) => const SplashScreen()),
     GoRoute(path: HowToPlayRoute.path, builder: (_, _) => const HowToPlayScreen()),
     GoRoute(path: HowToPlayRoute.practice, builder: (_, _) => const PracticeGameScreen()),
+    GoRoute(path: PuzzleRoute.path, builder: (_, _) => const PuzzleScreen()),
+    GoRoute(path: AchievementsRoute.path, builder: (_, _) => const AchievementsScreen()),
     GoRoute(
       path: '/play-together',
-      builder: (_, state) => PlayTogetherScreen(mode: state.extra as GameMode? ?? GameMode.classic),
+      builder: (_, state) =>
+          PlayTogetherScreen(params: state.extra as PlayTogetherParams? ?? const PlayTogetherParams()),
     ),
     GoRoute(
       path: RoomRoute.path,
@@ -63,7 +69,7 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/setup',
       builder: (_, state) {
-        final params = state.extra as SetupParams? ?? const SetupParams(mode: GameMode.classic);
+        final params = state.extra as SetupParams? ?? const SetupParams();
         return SetupScreen(params: params);
       },
     ),

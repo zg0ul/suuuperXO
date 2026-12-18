@@ -18,6 +18,9 @@ import 'package:suuuperxo/features/locker/presentation/widgets/locker_item_art.d
 import 'package:suuuperxo/features/locker/presentation/widgets/locker_item_card.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/mini_board.dart';
 import 'package:suuuperxo/features/locker/presentation/widgets/unlock_progress_info.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
+import 'package:suuuperxo/features/store/presentation/widgets/store_section.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -41,7 +44,7 @@ class LockerScreen extends HookConsumerWidget {
     final entitlements = ref.watch(entitlementsProvider);
     final loadout = ref.watch(loadoutProvider);
     final entries = [
-      for (final item in cosmeticsIn(tab.value.category))
+      for (final item in [for (final category in tab.value.categories) ...cosmeticsIn(category)])
         if (item.availability == Availability.available)
           (item: item, status: lockerStatusOf(item, entitlements: entitlements, loadout: loadout)),
     ];
@@ -53,12 +56,20 @@ class LockerScreen extends HookConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s16, AppSpacing.s20, AppSpacing.s8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  l10n.locker,
-                  style: AppTypography.style(AppTypography.headlineLarge, weight: FontWeight.w700, color: Colors.white),
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.locker,
+                      style: AppTypography.style(
+                        AppTypography.headlineLarge,
+                        weight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const CoinPill(),
+                ],
               ),
             ),
             Expanded(
@@ -76,6 +87,10 @@ class LockerScreen extends HookConsumerWidget {
                         if (e.status == LockerStatus.locked) e.item,
                     ],
                   ),
+                  if (ref.watch(storeAvailableProvider)) ...[
+                    const SizedBox(height: AppSpacing.s24),
+                    const StoreSection(),
+                  ],
                 ],
               ),
             ),

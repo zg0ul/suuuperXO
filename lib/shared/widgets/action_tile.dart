@@ -1,12 +1,17 @@
-part of '../home_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/core/theme/app_typography.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
-class _ActionTile extends StatelessWidget {
+/// A square-ish sticker button with an icon over a one-line label, for secondary choices beside a primary button.
+class ActionTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color color;
   final VoidCallback onTap;
 
-  const _ActionTile({required this.icon, required this.label, required this.color, required this.onTap});
+  const ActionTile({super.key, required this.icon, required this.label, required this.color, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

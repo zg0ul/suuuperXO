@@ -42,3 +42,27 @@
 ## Build-in-public storytelling (2026-12-13)
 - For a series starting at the beginning, match each post to the actual visual stage of the build. Save polished footage for later reveals and distinguish retrospective milestones from live updates.
 - Name established games up front. For suuuperXO, credit Ultimate Tic-Tac-Toe as the game and focus the story on the developer’s own design and implementation.
+
+## Platform plugins (2026-12-14)
+- The first staging build with sound was silent on the owner's iPhone. `audioplayers` builds the iOS audio session only when the platform is iOS, and iOS refuses `mixWithOthers` with the `ambient` category; the catch-all that keeps a match safe then turned sound off for the session, so nothing showed. Widget tests run as Android and use a silent player, so they never built it. Test platform-specific plugin setup under `debugDefaultTargetPlatformOverride` for each platform (`sound_effects_test.dart` does now), and try anything audible on a real phone before calling it done.
+
+## Game variants (2026-12-14)
+- A rule order bug was caught only by thinking it through: judging "no open board left" before the Reset Rush wipe would have ended games whose only other boards were tied. When a move can change the board after it is judged (a wipe, a cascade), write the order down and add a fixture where the two orders disagree.
+- Counting marks stops meaning "moves" once marks can disappear. Keep a move counter in the state and on the wire; derive it from marks only for data written before the counter existed.
+- Test fakes that build a `GameState` by hand skip the parsing that fills derived fields (`moveCount`), so a test passed for the wrong reason until the field was used. When a fake skips a parser, set the fields the parser would.
+- An unknown enum value from storage or the server must parse to "unknown", never to the default. A default of Classic would let an old app play a Reset Rush room by Classic rules.
+- Screenshot tests that jump time with one `tester.pump(long)` freeze animations started by a timer at their first frame (for example flutter_animate's `delay`), so the frame looks broken when the app isn't. Step real frames (`pump(16ms)` in a loop) for mid-animation shots.
+- Wrapping a board tile in an extra widget only while an effect runs rebuilds the board and cuts its own animations. Keep the wrapper there all the time and make it do nothing when idle.
+- Two branches added the same ARB keys (`resetRushRuleWipe`, `resetRushRuleWin`) with different text and placeholders. When parallel work adds copy, prefix new keys by feature or agree on names before starting.
+- Run the Functions formatter with the repo's config (Prettier `--print-width 120 --single-quote`); default Prettier rewraps untouched code.
+- An emulator deadline test must expect the Cloud Tasks queue to finalize first: wait for the outcome instead of racing it.
+- Riverpod: `progress ?? ref.watch(provider)` infers a nullable type for `watch`. Annotate the variable's type.
+- Arabic: the imperative of فاز is فُز, not "افز". Have a native speaker check new verbs.
+
+## In-app purchases (2026-12-16)
+
+- **Gate debug-only SDK keys on `kDebugMode`, not `!kReleaseMode`.** A Flutter profile build compiles iOS natively as Release. RevenueCat aborts any such build that uses a Test Store key, so the first staging profile install crashed on launch. Unit tests with a `release:` flag could not catch it; the config now takes `debug:` and has a profile-build test.
+- **Fake stores must replace entitlements, not merge them.** A merging fake hid refunds and restores that remove a purchase.
+- **When two branches each pass, the merge can still fail.** New catalog items made store tests ambiguous ("Buy for", "Supporter Pack" appeared twice). Scope finders to the widget under test.
+- **Ask before switching a test build's flavor.** TestFlight test builds are staging by default. Payments only work in prod, because Apple ties the products to `com.zg0ul.suuuperxo`. I started a prod build without asking, and the owner stopped it. Next time, explain the constraint first; the owner then chose prod.
+- **A version Apple has approved is closed for new builds.** After 1.0.0 was approved, uploading 1.0.0 (9) failed with "train version '1.0.0' is closed". Bump `version:` in `pubspec.yaml` before building a prod upload.

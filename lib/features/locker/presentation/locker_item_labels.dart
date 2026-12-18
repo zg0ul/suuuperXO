@@ -4,6 +4,7 @@ import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dar
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
 import 'package:suuuperxo/features/cosmetics/domain/unlock_progress.dart';
+import 'package:suuuperxo/features/progression/presentation/achievement_copy.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/status_tag.dart';
 
@@ -39,6 +40,7 @@ extension LockerItemLabels on CosmeticDefinition {
     CosmeticCategory.character => l10n.lockerKindCharacter,
     CosmeticCategory.symbolStyle => l10n.lockerKindSymbol,
     CosmeticCategory.boardTheme => l10n.lockerKindBoard,
+    CosmeticCategory.victoryCelebration => l10n.cosmeticKindVictory,
     _ => l10n.lockerKindEffect,
   };
 
@@ -46,6 +48,7 @@ extension LockerItemLabels on CosmeticDefinition {
     CosmeticCategory.character => l10n.lockerDescriptionCharacter,
     CosmeticCategory.symbolStyle => l10n.lockerDescriptionSymbol,
     CosmeticCategory.boardTheme => l10n.lockerDescriptionBoard,
+    CosmeticCategory.victoryCelebration => l10n.cosmeticDescriptionVictory,
     _ => l10n.lockerDescriptionEffect,
   };
 
@@ -59,6 +62,10 @@ extension LockerItemLabels on CosmeticDefinition {
 
   String unlockText(AppLocalizations l10n) => switch (unlock) {
     MatchesCompleted(:final count) => l10n.lockerUnlockMatches(count),
+    Level(:final level) => l10n.lockerUnlockLevel(level),
+    Achievement(:final id) => l10n.lockerUnlockAchievement(achievementName(l10n, id)),
+    Coins(:final price) => l10n.lockerUnlockCoins(price),
+    Purchase() => l10n.lockerUnlockSupporterPack,
     _ => l10n.lockerUnlockUnavailable,
   };
 
@@ -68,6 +75,12 @@ extension LockerItemLabels on CosmeticDefinition {
       math.min(progress.current, progress.target),
       progress.target,
     ),
+    Level() when progress != null => l10n.lockerProgressLevel(
+      math.min(progress.current, progress.target),
+      progress.target,
+    ),
+    Coins() when progress != null => l10n.lockerProgressCoins(progress.current, progress.target),
+    // An achievement is done or not: its own screen shows any count.
     _ => null,
   };
 }

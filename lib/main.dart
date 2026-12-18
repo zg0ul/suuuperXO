@@ -9,12 +9,15 @@ import 'package:suuuperxo/app/app_language.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/banner_placement.dart';
 import 'package:suuuperxo/app/router.dart';
+import 'package:suuuperxo/app/sounds_provider.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/core/legal/font_licenses.dart';
 import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
 import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 Future<void> main() async {
@@ -26,12 +29,24 @@ Future<void> main() async {
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light),
   );
   final prefs = await SharedPreferences.getInstance();
-  final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      soundPlayerProvider.overrideWithValue(AudioplayersSoundPlayer()),
+    ],
+  );
+  // Listened to for the app's lifetime, so turning Sound effects off frees the audio players straight away.
+  container.listen(soundsProvider, (_, _) {});
   // Not awaited: Firebase/Crashlytics setup must never delay the first frame or offline play.
   unawaited(initTelemetry());
   // Not awaited: consent + SDK init must never delay the first frame.
   unawaited(container.read(interstitialControllerProvider).init());
   runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
+  // After the first frame, not awaited: the store wakes up only once the app is on screen. What the player owns is
+  // already known from the copy on the phone, and offline play never waits on RevenueCat.
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => unawaited(container.read(storeEntitlementsProvider.notifier).sync()),
+  );
 }
 
 class SuuuperXOApp extends ConsumerWidget {

@@ -32,9 +32,12 @@ class AdBannerFrame extends HookConsumerWidget {
     final ready = ref.watch(bannerAdsReadyProvider).value ?? false;
     final unitId = ref.watch(bannerUnitIdProvider);
     final attempt = useState(0);
-    // Each load is tied to the inputs it was made for. When they change, the old ad is disposed
-    // and stops matching, so it is never shown again, without touching state during cleanup.
+    // An ad shows only while it matches both the inputs it was loaded for and the ad the running effect owns.
+    // The request check hides it in the same build that changes the unit id or retries (cleanup runs after that
+    // build); [live] hides it once cleanup disposed it, including when ads are removed and later allowed again with
+    // the same inputs. Neither touches state during cleanup.
     final request = (unitId: unitId, attempt: attempt.value);
+    final live = useRef<BannerAd?>(null);
     final loaded = useState<({BannerAd ad, Object request})?>(null);
 
     useEffect(() {
@@ -59,17 +62,19 @@ class AdBannerFrame extends HookConsumerWidget {
             },
           ),
         );
+        live.value = ad;
         await ad!.load();
       }());
       return () {
         active = false;
+        live.value = null;
         retry?.cancel();
         unawaited(ad?.dispose());
       };
     }, [ready, unitId, attempt.value]);
 
     final current = loaded.value;
-    final ad = current != null && current.request == request ? current.ad : null;
+    final ad = current != null && current.request == request && identical(current.ad, live.value) ? current.ad : null;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final showing = ready && ad != null && !keyboardOpen ? placement : BannerPlacement.none;
     // One key for the ad, so moving between top and bottom carries the same platform view along.

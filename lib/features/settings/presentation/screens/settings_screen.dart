@@ -16,6 +16,9 @@ import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/rooms/application/online_data_deletion.dart';
 import 'package:suuuperxo/features/settings/application/app_icon_controller.dart';
 import 'package:suuuperxo/features/settings/domain/app_icon.dart';
+import 'package:suuuperxo/features/store/application/purchase_controller.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
+import 'package:suuuperxo/features/store/presentation/restore_feedback.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 import 'package:suuuperxo/shared/widgets/sticker_card.dart';
@@ -30,6 +33,7 @@ part 'settings_screen_parts/delete_data_sheet.dart';
 part 'settings_screen_parts/info_row.dart';
 part 'settings_screen_parts/language_picker.dart';
 part 'settings_screen_parts/link_row.dart';
+part 'settings_screen_parts/restore_purchases_row.dart';
 part 'settings_screen_parts/section.dart';
 part 'settings_screen_parts/toggle_row.dart';
 
@@ -59,7 +63,8 @@ class SettingsScreen extends ConsumerWidget {
               title: l10n.gameplay,
               children: [
                 _LinkRow(label: l10n.howToPlay, onTap: () => unawaited(context.push<void>(HowToPlayRoute.path))),
-                // ponytail: sound/music/hint toggles return when audio and hints exist.
+                // ponytail: music and hint toggles return when music and hints exist.
+                _ToggleRow(label: l10n.soundEffects, value: settings.sfx, onChanged: (_) => notifier.toggleSfx()),
                 _ToggleRow(label: l10n.haptics, value: settings.haptics, onChanged: (_) => notifier.toggleHaptics()),
                 _ToggleRow(
                   label: l10n.roundedBoardStyle,
@@ -76,6 +81,10 @@ class SettingsScreen extends ConsumerWidget {
                 title: l10n.appIcon,
                 children: [_AppIconPicker(selected: appIcon)],
               ),
+            ],
+            if (ref.watch(storeAvailableProvider)) ...[
+              const SizedBox(height: AppSpacing.s8),
+              _Section(title: l10n.storePurchases, children: const [_RestorePurchasesRow()]),
             ],
             const SizedBox(height: AppSpacing.s8),
             _Section(title: l10n.privacy, children: [if (adChoices) const _AdPrivacyRow(), const _DeleteDataRow()]),

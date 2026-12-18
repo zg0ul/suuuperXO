@@ -12,7 +12,7 @@ import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
@@ -34,8 +34,8 @@ final _screens = <String, (Widget, NavTab?)>{
   'mode': (const ModeScreen(), NavTab.play),
   'locker': (const LockerScreen(), NavTab.locker),
   'locker_item': (const LockerItemScreen(itemId: 'symbol.pixel'), null),
-  'setup_bot': (const SetupScreen(params: SetupParams(mode: GameMode.classic, vsBot: true)), null),
-  'setup_pass': (const SetupScreen(params: SetupParams(mode: GameMode.speed)), null),
+  'setup_bot': (const SetupScreen(params: SetupParams(vsBot: true)), null),
+  'setup_pass': (const SetupScreen(params: SetupParams(timeControl: TimeControl.speed)), null),
 };
 
 Future<void> _loadBundledFonts() async {
@@ -53,7 +53,6 @@ String _seedHistory() {
   MatchSummary m(int i, MatchOutcome o, {BotDifficulty? bot, bool online = false, int moves = 40}) => MatchSummary(
     matchId: 'm$i',
     completedAt: DateTime(2026, 12, 8 - i),
-    mode: GameMode.classic,
     bot: bot,
     outcome: o,
     moveCount: moves,

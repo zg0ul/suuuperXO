@@ -13,7 +13,8 @@ typedef MatchColors = ({MarkColors marks, MarkColors accents});
 /// - You and your marks share one colour, and it stays yours when a rematch swaps X and O ([mySide]).
 /// - A theme dresses both players: its first colour is yours, its second theirs.
 /// - On a board that keeps character colours, each mascot wears its own. If both picked the same one, the other
-///   player's wears its rival colour, so your own never changes.
+///   player's wears its rival colour, so your own never changes. A mascot that does not keep its colour
+///   ([CharacterDefinition.keepsColorOnBoard]), or one this build does not know, makes both fall back to the theme's.
 MatchColors matchColors(
   BoardThemeDefinition theme, {
   required String mine,
@@ -22,7 +23,8 @@ MatchColors matchColors(
 }) {
   final me = characterById(mine);
   final other = characterById(theirs);
-  final own = theme.charactersKeepColors && me != null && other != null;
+  final own =
+      theme.charactersKeepColors && me != null && other != null && me.keepsColorOnBoard && other.keepsColorOnBoard;
   final otherColor = mine == theirs ? other?.rivalColor : other?.color;
 
   MarkColors bySide(Color you, Color them) => mySide == Player.playerOne ? (x: you, o: them) : (x: them, o: you);

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_controller.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
@@ -12,15 +14,25 @@ import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart' as stats;
 
+import '../../support/recording_analytics.dart';
+import 'fake_room_client.dart' show wireMatch;
+
 void main() {
   late _RoomClient client;
   late ProviderContainer container;
   late RoomController controller;
+  late RecordingAnalytics analytics;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     client = _RoomClient();
-    container = ProviderContainer(overrides: [roomClientProvider.overrideWith((ref) async => client)]);
+    analytics = RecordingAnalytics();
+    container = ProviderContainer(
+      overrides: [
+        roomClientProvider.overrideWith((ref) async => client),
+        appAnalyticsProvider.overrideWithValue(analytics),
+      ],
+    );
     await container.read(roomClientProvider.future);
     // Keep the auto-dispose family alive for the whole test, as a mounted screen would.
     container.listen(onlineRoomProvider('room'), (_, _) {});
@@ -109,6 +121,81 @@ void main() {
     });
   });
 
+  group('Reset Rush', () {
+    // X holds two cells of board 0 and must play there; O has a mark on board 4.
+    final position = RoomMatch.fromWire(
+      wireMatch(nextBoard: 0, resetRush: (moves: 3, resets: 0, decidedBy: null))..update(
+        'board',
+        (board) => {
+          ...board as Map,
+          'cells': _cells({0: 'X', 1: 'X', 36: 'O'}),
+        },
+      ),
+    ).game;
+    BoardStatus status(int board) => controller.view.snapshot!.match!.game.boards[board].status;
+    Player? owner(int board, int cell) => controller.view.snapshot!.match!.game.boards[board].cells[cell].owner;
+
+    test('an unconfirmed capture clears the open boards at once, as the server will', () async {
+      client.emit(5, game: position, variant: GameVariant.resetRush);
+      client.reply = Completer();
+      final move = controller.move(0, 2);
+      final game = controller.view.snapshot!.match!.game;
+      expect(status(0), BoardStatus.wonByPlayerOne);
+      expect(owner(4, 0), isNull, reason: 'board 4 was cleared');
+      expect(game.resets, 1);
+      expect(game.moveCount, 4);
+      expect(game.nextBoardIndex, isNull, reason: 'O may restart anywhere');
+      client.reply!.completeError(const RoomFailure('illegal_move'));
+      await move;
+    });
+
+    test('a refused capture puts the cleared marks back', () async {
+      client.emit(5, game: position, variant: GameVariant.resetRush);
+      client.reply = Completer()..completeError(const RoomFailure('illegal_move'));
+      await controller.move(0, 2);
+      expect(controller.view.movePending, isFalse);
+      expect(status(0), BoardStatus.active);
+      expect(owner(4, 0), Player.playerTwo);
+      expect(controller.view.snapshot!.match!.game.resets, 0);
+      expect(controller.view.snapshot!.match!.game.moveCount, 3);
+    });
+
+    test('reconnecting mid-match restores the move and reset counts from the room', () {
+      final midway = RoomMatch.fromWire(wireMatch(resetRush: (moves: 23, resets: 2, decidedBy: null))).game;
+      client.emit(5, game: midway, variant: GameVariant.resetRush);
+      controller.reconnect();
+      expect(controller.view.fresh, isFalse);
+      client.emit(6, game: midway, variant: GameVariant.resetRush);
+      final game = controller.view.snapshot!.match!.game;
+      expect(controller.view.fresh, isTrue);
+      expect(controller.view.snapshot!.variant, GameVariant.resetRush);
+      expect(game.variant, GameVariant.resetRush);
+      expect(game.moveCount, 23);
+      expect(game.resets, 2);
+    });
+
+    test('a majority win is recorded and reported as Reset Rush', () async {
+      final won = RoomMatch.fromWire(
+        wireMatch(
+          boards: ['X', 'X', 'O', 'O', 'open', 'X', 'X', 'X', 'open'],
+          winner: 'X',
+          resetRush: (moves: 41, resets: 6, decidedBy: 'majority'),
+        ),
+      ).game;
+      client.emit(
+        5,
+        game: won,
+        variant: GameVariant.resetRush,
+        outcome: const MatchOutcome(reason: MatchEndReason.majority, winner: Player.playerOne),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final saved = await MatchHistoryStore().load();
+      expect(saved.single.variant, GameVariant.resetRush);
+      expect(saved.single.moveCount, 41);
+      expect(analytics.events.last, startsWith('match_end reset_rush untimed online private win 41'));
+    });
+  });
+
   group('stats recording', () {
     Future<List<stats.MatchSummary>> history() async {
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -152,6 +239,50 @@ void main() {
       expect((await history()).map((m) => m.matchId), ['match2', 'match']);
     });
   });
+
+  group('analytics', () {
+    test('a match starts once when first seen live, and ends once with this seat\'s result', () async {
+      client.seat = 'guest';
+      client.emit(4, fromCache: true);
+      expect(analytics.events, isEmpty, reason: 'a cached snapshot may be stale');
+      client
+        ..emit(5)
+        ..emit(6);
+      const win = MatchOutcome(reason: MatchEndReason.resign, winner: Player.playerTwo);
+      client
+        ..emit(7, outcome: win)
+        ..emit(8, outcome: win);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(analytics.events, [
+        'match_start classic untimed online private',
+        'match_end classic untimed online private win 0 resign boards=0-0',
+      ]);
+    });
+
+    test('reopening a room mid-match does not start the match again', () {
+      // As RoomMatch.fromWire builds it: two marks on the board, two moves played.
+      final played = GameState.initial().copyWith(
+        moveCount: 2,
+        boards: [
+          for (var b = 0; b < 9; b++)
+            BoardState.initial().copyWith(
+              cells: [
+                for (var c = 0; c < 9; c++)
+                  BoardState.initial().cells[c].copyWith(owner: b < 2 && c == 0 ? Player.playerOne : null),
+              ],
+            ),
+        ],
+      );
+      client.emit(5, game: played);
+      expect(analytics.events, isEmpty);
+    });
+
+    test('an expired match is not reported as ended', () async {
+      client.emit(5, outcome: const MatchOutcome(reason: MatchEndReason.expired, winner: null));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(analytics.events.where((e) => e.startsWith('match_end')), isEmpty);
+    });
+  });
 }
 
 class _RoomClient implements RoomClient {
@@ -183,7 +314,15 @@ class _RoomClient implements RoomClient {
     return const RoomReceipt(roomId: 'room', revision: 6, matchId: 'match', version: 2);
   }
 
-  void emit(int revision, {bool fromCache = false, MatchOutcome? outcome, String matchId = 'match', int version = 1}) {
+  void emit(
+    int revision, {
+    bool fromCache = false,
+    MatchOutcome? outcome,
+    String matchId = 'match',
+    int version = 1,
+    GameState? game,
+    GameVariant variant = GameVariant.classic,
+  }) {
     rooms.add(
       RoomUpdate(
         fromCache: fromCache,
@@ -197,6 +336,7 @@ class _RoomClient implements RoomClient {
           inviteCode: 'ABCDEFGH',
           createdAtMs: 0,
           rematchVotes: const [],
+          variant: variant,
           match: RoomMatch(
             id: matchId,
             version: version,
@@ -204,7 +344,7 @@ class _RoomClient implements RoomClient {
             oUid: 'guest',
             deadlineMs: null,
             outcome: outcome,
-            game: GameState.initial(),
+            game: game ?? GameState.initial(),
             lastMove: null,
           ),
         ),
@@ -215,3 +355,6 @@ class _RoomClient implements RoomClient {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// 81 cells with the given marks, by index.
+List<String?> _cells(Map<int, String> marks) => List.generate(81, (index) => marks[index]);

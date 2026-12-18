@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/how_to_play_route.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
@@ -23,6 +24,8 @@ import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 import 'package:suuuperxo/l10n/generated/app_localizations_en.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+
+import '../../support/recording_analytics.dart';
 
 /// O takes the centre board with (4, 2); X is sent back to it with (2, 4) and plays anywhere; O, sent to the
 /// finished centre, plays a free move with (0, 0). Every practice lesson happens on the way.
@@ -51,12 +54,17 @@ void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
   /// The practice game opened over a stand-in rules screen, as How to play opens it.
-  Future<(SharedPreferences, ProviderContainer)> pumpPractice(WidgetTester tester, {MatchHistoryStore? stats}) async {
+  Future<(SharedPreferences, ProviderContainer)> pumpPractice(
+    WidgetTester tester, {
+    MatchHistoryStore? stats,
+    AppAnalytics? analytics,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final sp = await SharedPreferences.getInstance();
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sp),
+        if (analytics != null) appAnalyticsProvider.overrideWithValue(analytics),
         if (stats != null) matchHistoryStoreProvider.overrideWithValue(stats),
       ],
     );
@@ -180,7 +188,8 @@ void main() {
 
   testWidgets('once every rule has come up, practice offers a real game or more practice', (tester) async {
     final l10n = AppLocalizationsEn();
-    final (_, container) = await pumpPractice(tester);
+    final analytics = RecordingAnalytics();
+    final (_, container) = await pumpPractice(tester, analytics: analytics);
     final controller = container.read(gameControllerProvider.notifier);
     // Ola waits for Next, so both sides can be played here; each position is shown, as in a real practice.
     for (final (i, (b, c)) in _everyLesson.indexed) {
@@ -192,6 +201,9 @@ void main() {
     expect(find.text(l10n.coachDoneTitle), findsOneWidget);
     expect(find.text(l10n.coachDoneBody('Ola')), findsOneWidget);
     expect(find.text(l10n.coachHint), findsNothing, reason: 'the panel takes the place of the buttons');
+    await tester.pump();
+    expect(analytics.events.where((e) => e == 'practice_complete'), hasLength(1));
+    expect(analytics.events.first, 'match_start classic untimed bot practice easy');
 
     // Keep practicing: the coach goes quiet and Ola answers by herself.
     await tester.tap(find.text(l10n.coachKeepPracticing));

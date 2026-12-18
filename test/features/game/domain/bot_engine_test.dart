@@ -5,6 +5,8 @@ import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 
 final _repo = GameRepository();
@@ -18,23 +20,34 @@ List<int> _repoMoves(GameState state) => [
 GameState _play(GameState state, BotMove move) => _repo.makeMove(state, move.boardIdx, move.cellIdx);
 
 void main() {
-  test('bot rules match GameRepository across random games', () {
-    final rng = Random(7);
-    for (var game = 0; game < 200; game++) {
-      var state = GameState.initial();
-      final pos = Position.fromState(state);
-      while (true) {
-        final legal = _repoMoves(state);
-        expect(pos.moves(), legal);
-        if (legal.isEmpty) break;
-        final move = legal[rng.nextInt(legal.length)];
-        state = _repo.makeMove(state, move ~/ 9, move % 9);
-        pos.play(move);
-        final expected = Position.fromState(state);
-        expect(pos.cells, expected.cells);
-        expect(pos.boards, expected.boards);
-        expect((pos.next, pos.toMove, pos.result), (expected.next, expected.toMove, expected.result));
-      }
+  for (final variant in GameVariant.values) {
+    test('bot rules match GameRepository across random ${variant.name} games', () {
+      _randomGamesAgree(variant, Random(7));
+    });
+  }
+
+  test('a Reset Rush bot takes an immediate majority win', () {
+    // O holds four boards with no line; capturing the left-middle board's last cell makes five.
+    var state = GameState.initial(variant: GameVariant.resetRush);
+    final boards = [...state.boards];
+    for (final (index, status) in [
+      (0, BoardStatus.wonByPlayerTwo),
+      (1, BoardStatus.wonByPlayerTwo),
+      (2, BoardStatus.wonByPlayerOne),
+      (4, BoardStatus.wonByPlayerOne),
+      (5, BoardStatus.wonByPlayerTwo),
+      (7, BoardStatus.wonByPlayerTwo),
+      (8, BoardStatus.wonByPlayerOne),
+    ]) {
+      boards[index] = boards[index].copyWith(status: status);
+    }
+    boards[3] = BoardState(
+      cells: [for (var c = 0; c < 9; c++) CellState(owner: c == 1 || c == 2 ? Player.playerTwo : null)],
+      status: BoardStatus.active,
+    );
+    state = state.copyWith(boards: boards, currentPlayer: Player.playerTwo, nextBoardIndex: 3);
+    for (final difficulty in BotDifficulty.values) {
+      expect(chooseBotMove(Position.fromState(state), difficulty, random: Random(1)), (boardIdx: 3, cellIdx: 0));
     }
   });
 
@@ -80,4 +93,23 @@ void main() {
     }
     expect(wins, greaterThanOrEqualTo(5));
   });
+}
+
+void _randomGamesAgree(GameVariant variant, Random rng) {
+  for (var game = 0; game < 200; game++) {
+    var state = GameState.initial(variant: variant);
+    final pos = Position.fromState(state);
+    while (true) {
+      final legal = _repoMoves(state);
+      expect(pos.moves(), legal);
+      if (legal.isEmpty) break;
+      final move = legal[rng.nextInt(legal.length)];
+      state = _repo.makeMove(state, move ~/ 9, move % 9);
+      pos.play(move);
+      final expected = Position.fromState(state);
+      expect(pos.cells, expected.cells);
+      expect(pos.boards, expected.boards);
+      expect((pos.next, pos.toMove, pos.result), (expected.next, expected.toMove, expected.result));
+    }
+  }
 }

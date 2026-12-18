@@ -1,37 +1,33 @@
 import 'dart:async';
 
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/achievements_route.dart';
 import 'package:suuuperxo/app/how_to_play_route.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/mode/presentation/widgets/mode_chips.dart';
+import 'package:suuuperxo/features/mode/presentation/widgets/play_actions.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/level_badge.dart';
+import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_link.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/backdrop_blob.dart';
 import 'package:suuuperxo/shared/widgets/logo_widget.dart';
 import 'package:suuuperxo/shared/widgets/speech_bubble.dart';
-import 'package:suuuperxo/shared/widgets/sticker_button.dart';
-import 'package:suuuperxo/shared/widgets/sticker_card.dart';
-import 'package:suuuperxo/shared/widgets/tab_chip.dart';
 
-part 'home_screen_parts/action_tile.dart';
 part 'home_screen_parts/hero.dart';
 part 'home_screen_parts/how_to_play_link.dart';
 
-class HomeScreen extends HookConsumerWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final mode = useState<GameMode>(GameMode.classic);
-
     return Scaffold(
       backgroundColor: AppTheme.canvas,
       body: Stack(
@@ -47,6 +43,14 @@ class HomeScreen extends HookConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      Row(
+                        children: [
+                          LevelBadge(onTap: () => unawaited(context.push<void>(AchievementsRoute.path))),
+                          const Spacer(),
+                          CoinPill(onTap: () => context.go('/locker')),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
                       const FittedBox(
                         fit: BoxFit.scaleDown,
                         child: LogoWidget(size: LogoSize.lg),
@@ -61,48 +65,13 @@ class HomeScreen extends HookConsumerWidget {
                           letterSpacing: AppTypography.wordmarkTracking,
                         ),
                       ),
-                      const _HowToPlayLink(),
+                      const Wrap(alignment: WrapAlignment.center, children: [_HowToPlayLink(), DailyPuzzleLink()]),
                       const SizedBox(height: AppSpacing.s8),
                       const _Hero(),
                       const SizedBox(height: AppSpacing.s28),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: AppSpacing.s8,
-                        runSpacing: AppSpacing.s8,
-                        children: [
-                          for (final m in [(GameMode.classic, l10n.classic), (GameMode.speed, l10n.speed)])
-                            TabChip(label: m.$2, selected: mode.value == m.$1, onTap: () => mode.value = m.$1),
-                        ],
-                      ),
+                      const ModeChips(),
                       const SizedBox(height: AppSpacing.s20),
-                      StickerButton(
-                        label: l10n.playVsBot,
-                        onPressed: () =>
-                            unawaited(context.push<void>('/setup', extra: SetupParams(mode: mode.value, vsBot: true))),
-                      ),
-                      const SizedBox(height: AppSpacing.s8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _ActionTile(
-                              icon: Icons.group_rounded,
-                              label: l10n.withAFriend,
-                              color: AppTheme.pink,
-                              onTap: () => unawaited(context.push<void>('/play-together', extra: mode.value)),
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.s14),
-                          Expanded(
-                            child: _ActionTile(
-                              icon: Icons.phone_android_rounded,
-                              label: l10n.passAndPlay,
-                              color: AppTheme.periwinkle,
-                              onTap: () =>
-                                  unawaited(context.push<void>('/setup', extra: SetupParams(mode: mode.value))),
-                            ),
-                          ),
-                        ],
-                      ),
+                      const PlayActions(),
                     ],
                   ),
                 ),

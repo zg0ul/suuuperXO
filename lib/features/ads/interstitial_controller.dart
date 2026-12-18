@@ -3,20 +3,27 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/ad_config.dart';
 import 'package:suuuperxo/features/ads/ad_gateway.dart';
 import 'package:suuuperxo/features/ads/interstitial_policy.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
+import 'package:suuuperxo/features/store/domain/store_ids.dart';
 
-/// Single source for the future "Remove Ads" purchase. Always false until that exists.
-final adsRemovedProvider = Provider<bool>((ref) => false);
+/// Single source for "ads are removed": the player owns Remove Ads or the Supporter Pack. Seeded from the copy kept
+/// on the phone, so it is right from the first frame, offline too.
+final adsRemovedProvider = Provider<bool>((ref) => ref.watch(storeEntitlementsProvider).contains(StoreIds.noAds));
 
 final adGatewayProvider = Provider<AdGateway>((ref) => AdMobGateway());
 final adConfigProvider = Provider<AdConfig?>((ref) => AdConfig.forFlavor(appFlavor, defaultTargetPlatform));
 final adClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// Whether banners may load: consent and SDK setup are done, ads are allowed and not removed.
-/// Invalidate it after the player changes their ad privacy choices.
+/// Invalidate it after the player changes their ad privacy choices. It watches [adsRemovedProvider] itself:
+/// the controller reads that lazily (rebuilding it would reset its match counters), so a purchase would otherwise
+/// leave the banner up until a restart.
 final bannerAdsReadyProvider = FutureProvider<bool>((ref) async {
+  if (ref.watch(adsRemovedProvider)) return false;
   final controller = ref.watch(interstitialControllerProvider);
   await controller.init();
   return controller.adsAllowed;
@@ -25,9 +32,10 @@ final bannerAdsReadyProvider = FutureProvider<bool>((ref) async {
 final bannerUnitIdProvider = Provider<String?>((ref) => ref.watch(adConfigProvider)?.bannerUnitId);
 
 /// Settings shows its "Ad privacy choices" row only when this is true.
-final adPrivacyOptionsRequiredProvider = FutureProvider<bool>(
-  (ref) => ref.watch(interstitialControllerProvider).privacyOptionsRequired(),
-);
+final adPrivacyOptionsRequiredProvider = FutureProvider<bool>((ref) async {
+  if (ref.watch(adsRemovedProvider)) return false;
+  return ref.watch(interstitialControllerProvider).privacyOptionsRequired();
+});
 
 final interstitialControllerProvider = Provider<InterstitialController>(
   (ref) => InterstitialController(
@@ -35,6 +43,7 @@ final interstitialControllerProvider = Provider<InterstitialController>(
     config: ref.watch(adConfigProvider),
     adsRemoved: () => ref.read(adsRemovedProvider),
     now: ref.watch(adClockProvider),
+    onShown: ref.watch(appAnalyticsProvider).adShown,
   ),
 );
 
@@ -47,6 +56,7 @@ class InterstitialController {
     required this.config,
     required this.adsRemoved,
     required this.now,
+    this.onShown,
     this.policy = const InterstitialPolicy(),
   });
 
@@ -54,6 +64,9 @@ class InterstitialController {
   final AdConfig? config;
   final bool Function() adsRemoved;
   final DateTime Function() now;
+
+  /// Called after an interstitial was shown.
+  final void Function()? onShown;
   final InterstitialPolicy policy;
 
   int _matchesSinceLastAd = 0;
@@ -64,8 +77,10 @@ class InterstitialController {
   Future<void>? _inFlight;
   Future<void>? _initialized;
 
-  /// Consent + SDK init + first preload. Safe to call unawaited; never throws.
-  Future<void> init() => _initialized ??= _init();
+  /// Consent + SDK init + first preload. Safe to call unawaited; never throws. A player who has removed ads never
+  /// sees the consent form or the tracking prompt: nothing is initialized, and nothing is remembered, so ads still
+  /// start later if the purchase is revoked.
+  Future<void> init() => adsRemoved() ? Future<void>.value() : _initialized ??= _init();
 
   Future<void> _init() async {
     if (config == null) {
@@ -85,7 +100,7 @@ class InterstitialController {
 
   /// Whether Settings must offer a way to change ad consent. False when ads are off for this build.
   Future<bool> privacyOptionsRequired() async {
-    if (config == null) return false;
+    if (config == null || adsRemoved()) return false;
     await init();
     try {
       return await gateway.privacyOptionsRequired();
@@ -119,7 +134,7 @@ class InterstitialController {
 
   Future<void> _showAtBreak() async {
     final ad = _ready;
-    if (!_enabled) return;
+    if (!_enabled || adsRemoved()) return;
     if (ad == null) {
       // A failed or expired preload is retried at the next break instead of disabling ads for the session.
       unawaited(_preload());
@@ -136,6 +151,7 @@ class InterstitialController {
     _ready = null;
     try {
       await ad.show();
+      onShown?.call();
     } catch (e) {
       debugPrint('Ads: show failed: $e');
     } finally {
@@ -147,7 +163,7 @@ class InterstitialController {
 
   Future<void> _preload() async {
     final cfg = config;
-    if (cfg == null || _loading || _ready != null) return;
+    if (cfg == null || adsRemoved() || _loading || _ready != null) return;
     _loading = true;
     try {
       _ready = await gateway.loadInterstitial(cfg.interstitialUnitId);

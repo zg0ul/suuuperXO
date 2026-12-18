@@ -5,6 +5,7 @@ class _RoomMatchView extends HookConsumerWidget {
   const _RoomMatchView({
     super.key,
     required this.room,
+    required this.variant,
     required this.match,
     required this.uid,
     required this.mine,
@@ -16,6 +17,9 @@ class _RoomMatchView extends HookConsumerWidget {
   });
 
   final RoomSnapshot room;
+
+  /// The room's rules, known to this build.
+  final GameVariant variant;
   final RoomMatch match;
   final String uid;
 
@@ -43,6 +47,10 @@ class _RoomMatchView extends HookConsumerWidget {
     final theirTurn = playing && !myTurn;
     final moves = movesPlayed(match.game);
     final showResult = useState(false);
+    // The jingle is for a match that ends while this screen watches it live. An old result reopened by Resume, a link
+    // or an app restart stays quiet; its jingle played when it ended.
+    final watchedItPlay = useRef(false);
+    if (!over && state.fresh) watchedItPlay.value = true;
     final announceMark = markChanged && playing && !hasMarks(match.game, me);
     // A room keeps only the last move, so a friend's free move is explained while it is theirs to make.
     final freeMove = !playing
@@ -118,6 +126,17 @@ class _RoomMatchView extends HookConsumerWidget {
                       ),
                     ),
                   ),
+                  // The friend picked the rules, so they stay named. Classic needs no name: it is what a room has
+                  // always been.
+                  if (variant != GameVariant.classic)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s4),
+                      child: Text(
+                        variantName(l10n, variant),
+                        textAlign: TextAlign.center,
+                        style: AppTypography.style(AppTypography.label, weight: FontWeight.w700, color: screenMuted),
+                      ),
+                    ),
                   _ConnectionStrip(
                     state: state,
                     controller: controller,
@@ -170,6 +189,7 @@ class _RoomMatchView extends HookConsumerWidget {
                   room: room,
                   match: match,
                   outcome: outcome,
+                  jingle: watchedItPlay.value,
                   uid: uid,
                   mine: mine,
                   theirs: theirs,

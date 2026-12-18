@@ -33,6 +33,9 @@ class PlayerIndicator extends ConsumerWidget {
     this.trailing = false,
   });
 
+  /// Below this width the mascot shrinks.
+  static const _roomyWidth = 128.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -45,29 +48,36 @@ class PlayerIndicator extends ConsumerWidget {
         style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w700, color: theme.screenText),
       ),
     );
-    final mark = SideMark(side);
-    final texts = Column(
-      crossAxisAlignment: trailing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(mainAxisSize: MainAxisSize.min, spacing: AppSpacing.s6, children: trailing ? [label, mark] : [mark, label]),
-        Text(
-          status,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.style(
-            AppTypography.label,
-            weight: FontWeight.w600,
-            color: active ? theme.screenHighlight : theme.screenMuted,
+    Widget texts(bool narrow) {
+      final mark = SideMark(side, size: narrow ? AppSpacing.s16 : AppSpacing.s24);
+      return Column(
+        crossAxisAlignment: trailing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: narrow ? AppSpacing.s4 : AppSpacing.s6,
+            children: trailing ? [label, mark] : [mark, label],
           ),
-        ),
-      ],
-    );
-    final mascot = AnimatedScale(
+          Text(
+            status,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.style(
+              AppTypography.label,
+              weight: FontWeight.w600,
+              color: active ? theme.screenHighlight : theme.screenMuted,
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget mascot(double size) => AnimatedScale(
       scale: active ? 1 : 0.78,
       duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
       curve: Curves.easeOut,
-      child: CharacterView(characterId: characterId, state: characterState, size: 48, side: side, showBadge: false),
+      child: CharacterView(characterId: characterId, state: characterState, size: size, side: side, showBadge: false),
     );
     final sideLabel = side == Player.playerOne ? l10n.sideX : l10n.sideO;
 
@@ -75,9 +85,16 @@ class PlayerIndicator extends ConsumerWidget {
       container: true,
       label: l10n.playerIndicatorLabel(name, sideLabel, status),
       excludeSemantics: true,
-      child: Row(
-        spacing: AppSpacing.s8,
-        children: trailing ? [Expanded(child: texts), mascot] : [mascot, Expanded(child: texts)],
+      // A narrow header (small phone, large text, a long turn count) gets a smaller mascot so the name still fits.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < _roomyWidth;
+          final face = mascot(narrow ? AppSpacing.s32 : AppSpacing.s48);
+          return Row(
+            spacing: narrow ? AppSpacing.s4 : AppSpacing.s8,
+            children: trailing ? [Expanded(child: texts(narrow)), face] : [face, Expanded(child: texts(narrow))],
+          );
+        },
       ),
     );
   }

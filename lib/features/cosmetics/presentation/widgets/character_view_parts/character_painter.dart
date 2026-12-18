@@ -71,6 +71,7 @@ class _CharacterPainter extends CustomPainter {
       ..scale(spec.faceScale);
     _paintFace(canvas, face, b, s, animated ? _blinkAmount(t) : 0);
     canvas.restore();
+    spec.decoration?.call(canvas, b, s);
     if (glyph != null) _paintBadge(canvas, b, s, glyph!);
     canvas.restore();
 

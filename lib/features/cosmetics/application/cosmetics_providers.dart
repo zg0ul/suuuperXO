@@ -9,17 +9,62 @@ import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/domain/entitlement_service.dart';
 import 'package:suuuperxo/features/cosmetics/domain/unlock_progress.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
+import 'package:suuuperxo/features/store/application/store_providers.dart';
 
-/// Reactive: owning an item can change when a match finishes, so the loadout re-resolves and equipping works at once.
-final entitlementsProvider = Provider<EntitlementService>(
-  (ref) => LocalEntitlements(matches: ref.watch(matchesCompletedProvider)),
-);
+/// Reactive: owning an item can change when a match finishes, a level or achievement is reached, an item is bought
+/// or a store purchase lands, so the loadout re-resolves and equipping works at once.
+final entitlementsProvider = Provider<EntitlementService>((ref) {
+  final progress = ref.watch(progressionProvider);
+  return LocalEntitlements(
+    matches: ref.watch(matchesCompletedProvider),
+    level: progress.level.level,
+    achievements: progress.achievements.keys.toSet(),
+    purchased: {...progress.purchased, ...ref.watch(grandfatheredCosmeticsProvider)},
+    storeEntitlements: ref.watch(storeEntitlementsProvider),
+  );
+});
 
 /// Progress toward unlocking [id]; null when the item is unknown or its condition has no measurable progress.
 final unlockProgressProvider = Provider.family<UnlockProgress?, String>((ref, id) {
   final def = cosmeticById(id);
-  return def == null ? null : UnlockProgress.of(def.unlock, matches: ref.watch(matchesCompletedProvider));
+  if (def == null) return null;
+  final progress = ref.watch(progressionProvider);
+  final matches = ref.watch(matchesCompletedProvider);
+  return UnlockProgress.of(
+    def.unlock,
+    matches: matches,
+    context: UnlockContext(
+      matches: matches,
+      level: progress.level.level,
+      achievements: progress.achievements.keys.toSet(),
+      coins: progress.coins,
+    ),
+  );
+});
+
+/// Items that were free when the player equipped them and are now earned by level, achievement or coins. Taken once,
+/// on the first launch that knows progression, from the stored loadout, and kept: nobody loses what they were using.
+final grandfatheredCosmeticsProvider = Provider<Set<String>>((ref) {
+  const key = 'cosmetics.grandfathered_v1';
+  try {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final stored = prefs.get(key);
+    if (stored is List) return {...stored.whereType<String>()};
+    final equipped = {
+      for (final category in CosmeticCategory.values) prefs.get('${LoadoutNotifier._prefix}${category.name}'),
+      LoadoutNotifier._legacyThemeId(prefs.get(LoadoutNotifier._legacyThemeKey)),
+    };
+    final kept = {
+      for (final id in equipped.whereType<String>())
+        if (cosmeticById(id)?.unlock case Level() || Achievement() || Coins()) id,
+    };
+    unawaited(prefs.setStringList(key, kept.toList()));
+    return kept;
+  } on Object {
+    return const {};
+  }
 });
 
 /// Equipped cosmetic id per category.
@@ -88,7 +133,7 @@ class LoadoutNotifier extends Notifier<Loadout> {
     if (!_equippable(def, category: category)) return false;
     state = {...state, def!.category: id};
     unawaited(_prefs.setString('$_prefix${def.category.name}', id));
-    if (def.category == CosmeticCategory.boardTheme) ref.read(appAnalyticsProvider).themeApplied(id);
+    ref.read(appAnalyticsProvider).cosmeticEquipped(category: def.category.name, item: id);
     return true;
   }
 }
@@ -119,4 +164,8 @@ final equippedSymbolStyleProvider = Provider<String>(
 
 final equippedPlacementProvider = Provider<String>(
   (ref) => ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.placementAnimation]!)),
+);
+
+final equippedVictoryProvider = Provider<String>(
+  (ref) => ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.victoryCelebration]!)),
 );
