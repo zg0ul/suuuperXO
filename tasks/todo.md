@@ -19,10 +19,13 @@ From a whole-repo audit; the owner approved fixing all of it, including adding `
 - [x] `createRoom` validates `turnSeconds` before counting a rate-limit attempt.
 - [x] Removed unused packages (dio, fpdart, flutter_secure_storage, flutter_screenutil, hugeicons, cupertino_icons) and `MetaBgWidget`.
 - [x] App Check on the client: DeviceCheck (iOS), Play Integrity (Android), debug providers in debug builds. Activated only on the online path.
-- [ ] Owner: register both prod apps under App Check in the Firebase console (DeviceCheck needs the .p8 key; Play Integrity needs the app's SHA-256). Add debug tokens for dev devices.
+- [x] App Check console (Codex, computer use, 2026-12-18): Apple key `V8GGB5Q6PM` (team `9T5A8JHLQQ`, DeviceCheck only; .p8 in the owner's Downloads). DeviceCheck registered for the iOS apps in `suuuperxo` (prod) and `suuuperxo-dev` (dev, staging, legacy). Nothing enforced.
+- [ ] Owner: Android Play Integrity. Linking the Play Integrity API to Google Cloud project `suuuperxo` (Play Console → App integrity) needs the owner to accept its terms; then register Play Integrity for the prod and staging Android apps in App Check, with the app signing SHA-256 in Firebase project settings. Move the .p8 out of Downloads to safe storage.
+- [x] `firebase_app_check` is pinned to 0.5.2: 0.5.3 needs Firebase iOS SDK 13.3, but `firebase_crashlytics` 6.1.0 pins 13.2.0, and the iOS build failed to resolve packages. Upgrade FlutterFire packages together.
 - [ ] Turn on enforcement (`enforceAppCheck: true` in `setGlobalOptions`, `functions/src/options.ts`) only after the console shows nearly all requests verified and builds without App Check are gone. Enforcing earlier refuses every older install online.
 - [x] Verified 2026-12-18: `tool/check.sh` passed (691 Flutter tests, 131 skipped; Functions lint + 36 unit tests). Emulator suite 18/19; the one failure, "a queued Speed turn finalizes at its stored deadline", also fails twice on unchanged HEAD on this Mac, so it predates these changes. Cross-family critic review: nothing blocking.
-- [ ] Not verified: App Check on a real device; iOS and Android builds with the new pod; why the queued Speed-turn emulator test fails locally (passes in CI?).
+- [x] Builds (2026-12-18, merged with `dev`): Android dev debug APK and iOS dev debug simulator app built.
+- [ ] Not verified: App Check on a real device. The queued Speed-turn emulator test fails on this Mac on unchanged code too and passes in CI: its task runs only after the test's 8 s window. Not the emulator ignoring `scheduleTime` alone, and not the metadata lookup timeout (both tried).
 
 # In-app purchases: Remove Ads + Supporter Pack (2026-12-15, `feat/store` off `feat/arcade`, local only)
 
