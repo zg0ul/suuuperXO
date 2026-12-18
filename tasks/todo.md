@@ -9,6 +9,21 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
+# Audit fixes (2026-12-18, uncommitted on `feat/store`)
+
+From a whole-repo audit; the owner approved fixing all of it, including adding `firebase_app_check`.
+
+- [x] `previewRoom` refuses an invite whose room is closed or gone (`expired_invite`). Emulator test failed first, then passed.
+- [x] Removed the unreachable write-then-throw branch in `joinRoom`.
+- [x] One `finishMatch` in `matches.ts` replaces four copies; receipt, command-id and room-id helpers live once in `rooms.ts`.
+- [x] `createRoom` validates `turnSeconds` before counting a rate-limit attempt.
+- [x] Removed unused packages (dio, fpdart, flutter_secure_storage, flutter_screenutil, hugeicons, cupertino_icons) and `MetaBgWidget`.
+- [x] App Check on the client: DeviceCheck (iOS), Play Integrity (Android), debug providers in debug builds. Activated only on the online path.
+- [ ] Owner: register both prod apps under App Check in the Firebase console (DeviceCheck needs the .p8 key; Play Integrity needs the app's SHA-256). Add debug tokens for dev devices.
+- [ ] Turn on enforcement (`enforceAppCheck: true` in `setGlobalOptions`, `functions/src/options.ts`) only after the console shows nearly all requests verified and builds without App Check are gone. Enforcing earlier refuses every older install online.
+- [x] Verified 2026-12-18: `tool/check.sh` passed (691 Flutter tests, 131 skipped; Functions lint + 36 unit tests). Emulator suite 18/19; the one failure, "a queued Speed turn finalizes at its stored deadline", also fails twice on unchanged HEAD on this Mac, so it predates these changes. Cross-family critic review: nothing blocking.
+- [ ] Not verified: App Check on a real device; iOS and Android builds with the new pod; why the queued Speed-turn emulator test fails locally (passes in CI?).
+
 # In-app purchases: Remove Ads + Supporter Pack (2026-12-15, `feat/store` off `feat/arcade`, local only)
 
 The owner approved this contract on 2026-12-15. App Store product IDs can never be reused, so don't rename them.
