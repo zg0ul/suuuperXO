@@ -555,3 +555,11 @@ Policy finalization results (2026-12-10):
 - [x] Verify post lengths, assets and release gates. Keep everything unpublished.
 
 Verified 22 drafts (maximum weighted length 262), 12 unique media files, embedded attachment bytes and ZIP integrity. Reviewed clip frames and puzzle position. tool/check.sh passed. Browser clipboard behavior and live store URLs were not tested. Nothing published.
+
+## r/iosgaming Developer Saturday video (2026-12-19)
+
+- [x] Check the thread requirements and Apple's public release information.
+- [x] Replay a legal Classic match and render a short, captioned tactical puzzle with the game's board and mascots.
+- [x] Check the solution, review the rendered frames and audio, validate the exports and run the project checks. Keep the video unpublished.
+
+The 19-second MP4, looping GIF and draft comment are in `work/reddit-showcase/`. The replay checked all 38 opening moves with GameRepository, then tapped both continuations through MetaBoardWidget. B gives O a win. A forces O's only reply and X wins. Both files decoded fully. Reviewed frames from each export and measured the stereo track at −16.0 LUFS and −1.1 dB true peak. `tool/check.sh` passed with 691 Flutter tests, 131 skipped and 36 Functions tests passed. No device recording, Reddit upload or publication. The comment attachment options for the owner's account were not verified.
