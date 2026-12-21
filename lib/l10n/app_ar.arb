@@ -33,7 +33,7 @@
   "onlineDataDeleteFailed": "تعذّر حذف بياناتك عبر الإنترنت. تحقق من اتصالك وحاول مرة أخرى.",
   "about": "حول التطبيق",
   "version": "الإصدار",
-  "prototypeVersion": "1.0.0",
+  "prototypeVersion": "1.1.0",
   "classic": "كلاسيكي",
   "speed": "سريع",
   "ultimateStrategyTag": "استراتيجية خارقة",

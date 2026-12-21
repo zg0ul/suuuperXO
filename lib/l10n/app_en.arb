@@ -59,7 +59,7 @@
   "onlineDataDeleteFailed": "Your online data could not be deleted. Check your connection and try again.",
   "about": "ABOUT",
   "version": "Version",
-  "prototypeVersion": "1.0.0",
+  "prototypeVersion": "1.1.0",
   "classic": "Classic",
   "speed": "Speed",
   "ultimateStrategyTag": "ULTIMATE STRATEGY",

@@ -35,7 +35,7 @@ From the owner's review of build 9. The owner rejected keeping an editable "what
   - Found, already there in build 10's code path: after the consent form closes, it stays in the accessibility tree for that session (invisible, taps pass through). It comes from Google's form. Check with VoiceOver on a phone.
 - [x] Support ID (the RevenueCat app user ID) in Settings → Purchases, copyable (2026-12-21). Checked on a simulator (dev) in English and Arabic; the clipboard held the whole id.
   - Review (Codex, 2026-12-21, working tree on `7f82fdc`): one finding, fixed with a test: something bought elsewhere later in a session was not reported until relaunch.
-- [ ] Settings shows version 1.0.0 in the 1.1.0 build: the text is fixed in the translations (`prototypeVersion`).
+- [x] Settings showed version 1.0.0 in the 1.1.0 build (2026-12-21). `localization_test.dart` now fails when the text differs from `pubspec.yaml`.
 - [ ] Ad revenue in RevenueCat: report AdMob's paid events from our own code. The ready-made `purchases_admob_flutter` needs `google_mobile_ads` 8.x and we use 9.x. Turn on "Impression-level ad revenue" in AdMob. Update the privacy page and App Privacy answers if needed.
 
 **Next version: optional accounts**
