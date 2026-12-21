@@ -9,6 +9,31 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
+# Plan: 1.1.0 purchase and ad fixes, then accounts (2026-12-21)
+
+From the owner's review of build 9. The owner rejected keeping an editable "what you own" list on the phone.
+
+**1.1.0, before release** (first item built, needs a device check)
+- [ ] Ownership comes from Apple's signed transactions (`Transaction.currentEntitlements`, checked on the phone). Code written 2026-12-21; tick after the TestFlight check below.
+  - Nothing saved on the phone grants anything: not the old `store.entitlements_v1`, not RevenueCat's cache (its "verified" flag is stored in editable `UserDefaults` too), not the saved coin purchases (these could unlock pack items before).
+  - Decided: entitlements granted by hand in RevenueCat unlock nothing. Give free copies with App Store offer codes (iOS 16.3+); the app has no redeem button yet.
+  - Also fixed: a payment Apple took is no longer reported as failed when RevenueCat is down. Ads wait until ownership is known.
+  - Review (Codex, 2026-12-21, against `fe2761a` plus the working tree): fixed the failed-read ad gate, overlapping reads and the RevenueCat-only refresh. Kept on purpose: a purchase that just succeeded counts for that session even if Apple's list lags.
+  - Verified on a simulator (dev, RevenueCat Test Store, 2026-12-21): buying the Supporter Pack unlocked Crown and removed the banner at once; after a relaunch, no consent form, no banner and no ownership list in the app's preferences. Faked saved lists (old ownership list, coin purchases, grandfathered items) on a fresh install left Crown locked and the banner up, and a failed purchase unlocked nothing.
+  - Verified by tests, for the App Store path: Dart side only (705 Flutter tests, 131 skipped; 36 Functions tests; all static checks). The Swift code compiles, but its StoreKit tests (`ios/RunnerTests`) never passed: the simulator refuses StoreKit test sessions (`notEntitled`), so they skip there.
+  - [ ] Run `ios/RunnerTests` on a real iPhone: buy, refund, Ask to Buy.
+  - [ ] TestFlight: buy, relaunch in airplane mode, reinstall. StoreKit's offline behaviour is not documented by Apple.
+- [ ] Automatic restore: on a new install, recover purchases at launch with no tap, using `syncPurchases` (never `restorePurchases`, which can open a sign-in prompt). Keep the Restore button. RevenueCat must stay on "Transfer to new App User ID". Check on TestFlight.
+- [ ] Ads start only after ownership is known and the first match is finished, back on a menu: consent form, tracking prompt and first ad request. Today `main.dart` starts them at launch.
+- [ ] Support ID (the RevenueCat app user ID) in Settings, copyable.
+- [ ] Ad revenue in RevenueCat: report AdMob's paid events from our own code. The ready-made `purchases_admob_flutter` needs `google_mobile_ads` 8.x and we use 9.x. Turn on "Impression-level ad revenue" in AdMob. Update the privacy page and App Privacy answers if needed.
+
+**Next version: optional accounts**
+- [ ] Sign in with Apple or Google, linked to the guest ID so it stays the same. Guests lose nothing; offline play still never needs the backend.
+- [ ] Progress sync: phone first, then the server. Merge by reward event, so two phones never lose or double coins. The server keeps the ledger; local coins are editable today.
+- [ ] The server learns purchases from RevenueCat and refuses paid mascots online that the player doesn't own. Today it checks only the shape of the mascot id (`functions/src/rooms.ts`).
+- [ ] Full account deletion in the app; update the privacy page, `docs/architecture.md` and store privacy answers.
+
 # Audit fixes (2026-12-18, uncommitted on `feat/store`)
 
 From a whole-repo audit; the owner approved fixing all of it, including adding `firebase_app_check`.
@@ -78,7 +103,8 @@ The owner approved this contract on 2026-12-15. App Store product IDs can never 
 - [x] Prod TestFlight build with payments: 1.1.0 (9) from ed7e8d8, uploaded 2026-12-16 23:42 with the API key and the manual "suuuperXO App Store" profile.
   - 1.0.0 was refused because Apple had approved it.
   - Processed VALID and added to the prod app's Internal group (IN_BETA_TESTING). Not added to the external Friends group.
-- [ ] A real purchase and restore on a device: Remove Ads, Supporter Pack, and Restore after a reinstall, in build 9 (sandbox).
+- [x] Sandbox purchase and Restore after a reinstall work on the owner's iPhone (owner's report, 2026-12-21). XP, coins and achievements were lost with the reinstall: they are stored only on the phone.
+- [ ] Owner: set up Apple Server Notifications in RevenueCat, so refunds of one-time purchases are detected. No record that this was done.
 - [x] TestFlight internal build (owner asked 2026-12-16, to see the new content away from the Mac): staging 1.0.0 (8) from 50227df, build number set by flag (pubspec stays +7).
   - Uploaded 2026-12-16 with App Store Connect API key JM4CM84594 (App Manager), after Xcode's Apple ID sign-in expired again.
   - The key can't use cloud-managed certificates, so it was exported with manual signing: local Apple Distribution certificate plus the new API-made profile "suuuperXO Staging App Store". The old Xcode-made staging store profile was moved aside to the session scratchpad.

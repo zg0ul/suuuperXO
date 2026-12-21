@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/features/store/data/revenuecat_store.dart';
 import 'package:suuuperxo/features/store/data/store_config.dart';
 import 'package:suuuperxo/features/store/data/unavailable_store.dart';
@@ -36,50 +35,44 @@ final storeOffersProvider = FutureProvider<List<StoreOffer>>(
 
 /// The entitlements the player holds (`StoreIds.noAds`, `StoreIds.supporterPack`).
 ///
-/// Starts from the copy kept on the phone, so a paying player never sees an ad or a lock while the store wakes up,
-/// or offline. [sync] and the store's change stream then keep it true and refresh the copy.
+/// Empty until the store answers, a moment after launch. Nothing is saved on the phone: a saved list could be edited to
+/// unlock everything. Wait for [StoreEntitlementsNotifier.ready] before doing something a paying player must not see.
 final storeEntitlementsProvider = NotifierProvider<StoreEntitlementsNotifier, Set<String>>(
   StoreEntitlementsNotifier.new,
 );
 
 class StoreEntitlementsNotifier extends Notifier<Set<String>> {
-  static const cacheKey = 'store.entitlements_v1';
+  Future<bool>? _ready;
 
   @override
   Set<String> build() {
     final subscription = ref.watch(storeRepositoryProvider).entitlementChanges.listen(_update);
     ref.onDispose(() => unawaited(subscription.cancel()));
-    return _cached();
+    return const {};
   }
 
-  Set<String> _cached() {
-    try {
-      return ref.read(sharedPreferencesProvider).getStringList(cacheKey)?.toSet() ?? const {};
-    } on Object {
-      // Unreadable storage means "owns nothing yet"; the store answers a moment later.
-      return const {};
-    }
-  }
+  /// Completes with true once the store has answered for the first time. False means it failed, so ownership is still
+  /// unknown; the next call asks again. Never throws.
+  Future<bool> get ready => _ready ??= sync().then((known) {
+    if (!known) _ready = null;
+    return known;
+  });
 
-  /// Asks the store what the player owns. Safe to call unawaited at any time: offline or failing, the cached answer
-  /// stays, because a player who paid must not lose it to a bad connection.
-  Future<void> sync() async {
+  /// Asks the store what the player owns. Safe to call unawaited at any time: when it fails, the last answer stays
+  /// and this returns false.
+  Future<bool> sync() async {
     final store = ref.read(storeRepositoryProvider);
-    if (!store.available) return;
+    if (!store.available) return true;
     try {
       _update(await store.entitlements());
+      return true;
     } on Object catch (e) {
       debugPrint('Store: could not read entitlements: $e');
+      return false;
     }
   }
 
   void _update(Set<String> owned) {
-    if (setEquals(owned, state)) return;
-    state = owned;
-    try {
-      unawaited(ref.read(sharedPreferencesProvider).setStringList(cacheKey, owned.toList()));
-    } on Object catch (e) {
-      debugPrint('Store: could not cache entitlements: $e');
-    }
+    if (!setEquals(owned, state)) state = owned;
   }
 }

@@ -2,10 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
 
-/// What a RevenueCat answer may grant, kept free of the SDK so it can be tested without it.
+/// What the products in Apple's signed record unlock. A product this app doesn't know grants nothing.
+Set<String> entitlementsForProducts(Iterable<String> productIds) => {
+  for (final product in StoreProduct.values)
+    if (productIds.contains(product.productId)) ...product.grants,
+};
+
+/// What a RevenueCat answer may grant in a Test Store build, kept free of the SDK so it can be tested without it.
 ///
 /// Null when the answer failed RevenueCat's own verification (a forged or tampered response): it grants nothing new
-/// and must not overwrite the copy kept on the phone. Not requested and verified answers are taken as they are.
+/// and must not replace what the store already confirmed. Not requested and verified answers are taken as they are.
 Set<String>? trustedEntitlements(Set<String> active, {required bool verificationFailed}) {
   if (!verificationFailed) return active;
   debugPrint('Store: entitlements failed verification; ignoring them.');

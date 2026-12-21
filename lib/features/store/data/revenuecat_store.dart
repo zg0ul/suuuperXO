@@ -12,15 +12,22 @@ import 'package:suuuperxo/features/store/domain/store_repository.dart';
 
 /// RevenueCat behind [StoreRepository]. The only file that imports `purchases_flutter`.
 ///
-/// The SDK starts on first use, which in a build with a store is the entitlement sync after the first frame of every
-/// launch. Players stay anonymous to RevenueCat: no Firebase uid or any other identity is passed, so purchases follow
-/// the Apple or Google account through Restore.
+/// It sells, restores and records purchases. In an App Store build it never decides what is owned: the SDK keeps its
+/// answer, and whether that answer was verified, in app storage that can be edited. Ownership is Apple's signed record,
+/// which iOS checks on the phone (`AppDelegate.swift`) and which needs neither RevenueCat nor our server. The Test Store
+/// has no Apple record, so there RevenueCat's answer is used.
+///
+/// The SDK starts at every launch, right after the first ownership read. Players stay anonymous to RevenueCat: no
+/// Firebase uid or any other identity is passed, so purchases follow the Apple account.
 class RevenueCatStore implements StoreRepository {
   RevenueCatStore(this._config);
+
+  static const _apple = MethodChannel('suuuperxo/purchases');
 
   final StoreConfig _config;
   final _changes = StreamController<Set<String>>.broadcast();
   Future<void>? _started;
+  Future<Set<String>> _reading = Future.value(const {});
 
   @override
   bool get available => true;
@@ -40,9 +47,37 @@ class RevenueCatStore implements StoreRepository {
     await Purchases.configure(
       PurchasesConfiguration(_config.apiKey)..entitlementVerificationMode = EntitlementVerificationMode.informational,
     );
-    Purchases.addCustomerInfoUpdateListener((info) {
-      if (_entitlementsOf(info) case final owned?) _changes.add(owned);
-    });
+    Purchases.addCustomerInfoUpdateListener((info) => unawaited(_publish(info)));
+  }
+
+  /// RevenueCat noticed a change (an approved Ask to Buy, a refund), so ownership is read again.
+  Future<void> _publish(CustomerInfo info) async {
+    try {
+      if (await _ownedAfter(info) case final owned?) _changes.add(owned);
+    } catch (e) {
+      debugPrint('Store: could not read ownership after a change: $e');
+    }
+  }
+
+  /// One read at a time, so an answer from before a purchase or refund can never arrive after a newer one.
+  Future<Set<String>> _readApple() => _reading = _reading.catchError((_) => const <String>{}).then((_) => _askApple());
+
+  Future<Set<String>> _askApple() async =>
+      entitlementsForProducts(await _apple.invokeListMethod<String>('ownedProducts') ?? const []);
+
+  /// What is owned once RevenueCat has answered with [info]. Null when nobody trustworthy could say.
+  Future<Set<String>?> _ownedAfter(CustomerInfo info) async =>
+      _config.isTestStore ? _entitlementsOf(info) : await _readApple();
+
+  /// What is owned when RevenueCat failed: Apple may still have the purchase. Null when nobody could say.
+  Future<Set<String>?> _ownedWithoutRevenueCat() async {
+    if (_config.isTestStore) return null;
+    try {
+      return await _readApple();
+    } catch (e) {
+      debugPrint('Store: could not read the Apple purchase record: $e');
+      return null;
+    }
   }
 
   /// Null when the answer failed verification (see [trustedEntitlements]).
@@ -56,6 +91,11 @@ class RevenueCatStore implements StoreRepository {
 
   @override
   Future<Set<String>> entitlements() async {
+    if (!_config.isTestStore) {
+      final owned = await _readApple();
+      unawaited(_start().catchError((Object e) => debugPrint('Store: RevenueCat did not start: $e')));
+      return owned;
+    }
     await _start();
     return _entitlementsOf(await Purchases.getCustomerInfo()) ?? (throw Exception('Entitlements failed verification.'));
   }
@@ -91,9 +131,10 @@ class RevenueCatStore implements StoreRepository {
       final package = (await _packages())[product.package];
       if (package == null) return const PurchaseFailed('product_unavailable');
       final result = await Purchases.purchase(PurchaseParams.package(package));
-      final owned = _entitlementsOf(result.customerInfo);
+      final owned = await _ownedAfter(result.customerInfo);
       if (owned == null) return const PurchaseFailed('unverified');
-      _changes.add(owned);
+      // The purchase just succeeded, so it counts now even if Apple's list is a moment behind.
+      _changes.add(_config.isTestStore ? owned : {...owned, ...product.grants});
       return const PurchaseSucceeded();
     } on StoreOffersException {
       return const PurchaseFailed('product_unavailable');
@@ -102,7 +143,7 @@ class RevenueCatStore implements StoreRepository {
         PurchasesErrorCode.purchaseCancelledError => const PurchaseCancelled(),
         PurchasesErrorCode.paymentPendingError => const PurchasePending(),
         PurchasesErrorCode.productAlreadyPurchasedError => await _alreadyPurchased(product),
-        final code => PurchaseFailed(code.name),
+        final code => await _paidAnyway(product, PurchaseFailed(code.name)),
       };
     } catch (e) {
       debugPrint('Store: purchase failed: $e');
@@ -110,29 +151,38 @@ class RevenueCatStore implements StoreRepository {
     }
   }
 
+  /// Apple can take the payment and RevenueCat fail right after. Someone who paid gets what they bought.
+  Future<PurchaseOutcome> _paidAnyway(StoreProduct product, PurchaseFailed failure) async {
+    final owned = await _ownedWithoutRevenueCat();
+    if (owned == null || !owned.contains(product.entitlement)) return failure;
+    _changes.add(owned);
+    return const PurchaseSucceeded();
+  }
+
   /// The store knows the player owns it but the app did not: sync, and report what the store now says.
   Future<PurchaseOutcome> _alreadyPurchased(StoreProduct product) async {
+    final owned = await _restored();
+    if (owned != null) _changes.add(owned);
+    return outcomeAfterAlreadyPurchased(product, owned);
+  }
+
+  /// What is owned after a restore. Null when it failed and Apple's record shows nothing either.
+  Future<Set<String>?> _restored() async {
     try {
-      final owned = _entitlementsOf(await Purchases.restorePurchases());
-      if (owned != null) _changes.add(owned);
-      return outcomeAfterAlreadyPurchased(product, owned);
+      await _start();
+      return await _ownedAfter(await Purchases.restorePurchases());
     } catch (e) {
-      debugPrint('Store: sync after "already purchased" failed: $e');
-      return outcomeAfterAlreadyPurchased(product, null);
+      debugPrint('Store: restore failed: $e');
+      final owned = await _ownedWithoutRevenueCat();
+      return owned == null || owned.isEmpty ? null : owned;
     }
   }
 
   @override
   Future<RestoreOutcome> restore() async {
-    try {
-      await _start();
-      final owned = _entitlementsOf(await Purchases.restorePurchases());
-      if (owned == null) return RestoreOutcome.failed;
-      _changes.add(owned);
-      return owned.isEmpty ? RestoreOutcome.nothingToRestore : RestoreOutcome.restored;
-    } catch (e) {
-      debugPrint('Store: restore failed: $e');
-      return RestoreOutcome.failed;
-    }
+    final owned = await _restored();
+    if (owned == null) return RestoreOutcome.failed;
+    _changes.add(owned);
+    return owned.isEmpty ? RestoreOutcome.nothingToRestore : RestoreOutcome.restored;
   }
 }

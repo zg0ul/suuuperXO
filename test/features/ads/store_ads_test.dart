@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,11 +38,12 @@ class _Gateway implements AdGateway {
 }
 
 Future<({ProviderContainer container, _Gateway gateway, FakeStore store})> _make({
-  Set<String> cached = const {},
+  Set<String> owned = const {},
+  Completer<void>? holdEntitlements,
 }) async {
-  SharedPreferences.setMockInitialValues({if (cached.isNotEmpty) StoreEntitlementsNotifier.cacheKey: cached.toList()});
+  SharedPreferences.setMockInitialValues({});
   final gateway = _Gateway();
-  final store = FakeStore();
+  final store = FakeStore(owned: owned)..holdEntitlements = holdEntitlements;
   final container = ProviderContainer(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
@@ -51,6 +54,7 @@ Future<({ProviderContainer container, _Gateway gateway, FakeStore store})> _make
   );
   addTearDown(container.dispose);
   container.listen(storeEntitlementsProvider, (_, _) {});
+  if (holdEntitlements == null) await container.read(storeEntitlementsProvider.notifier).ready;
   return (container: container, gateway: gateway, store: store);
 }
 
@@ -58,10 +62,14 @@ void main() {
   test('ads are removed exactly when the player owns no_ads', () async {
     final (:container, gateway: _, store: _) = await _make();
     expect(container.read(adsRemovedProvider), isFalse);
-    final owned = await _make(cached: {StoreIds.noAds});
+    final owned = await _make(owned: {StoreIds.noAds});
     expect(owned.container.read(adsRemovedProvider), isTrue);
-    final pack = await _make(cached: {StoreIds.supporterPack});
-    expect(pack.container.read(adsRemovedProvider), isFalse, reason: 'the pack grants no_ads in RevenueCat, not here');
+    final pack = await _make(owned: {StoreIds.supporterPack});
+    expect(
+      pack.container.read(adsRemovedProvider),
+      isFalse,
+      reason: 'the store maps the pack to no_ads, not the ads code',
+    );
   });
 
   test('buying Remove Ads takes the banner down without a restart, and keeps the controller', () async {
@@ -91,7 +99,7 @@ void main() {
   });
 
   test('owned at launch: AdMob is never initialized, so no consent form and no tracking prompt', () async {
-    final (:container, :gateway, store: _) = await _make(cached: {StoreIds.noAds});
+    final (:container, :gateway, store: _) = await _make(owned: {StoreIds.noAds});
     final controller = container.read(interstitialControllerProvider);
     await controller.init();
     expect(gateway.initialized, 0);
@@ -101,11 +109,40 @@ void main() {
   });
 
   test('owned at launch: Settings has no Ad privacy choices row', () async {
-    final (:container, :gateway, store: _) = await _make(cached: {StoreIds.noAds});
+    final (:container, :gateway, store: _) = await _make(owned: {StoreIds.noAds});
     expect(await container.read(interstitialControllerProvider).privacyOptionsRequired(), isFalse);
     expect(await container.read(adPrivacyOptionsRequiredProvider.future), isFalse);
     expect(gateway.optionsChecked, 0);
     expect(gateway.initialized, 0);
+  });
+
+  test('AdMob waits until ownership is known, so a payer never sees the consent form at launch', () async {
+    final hold = Completer<void>();
+    final (:container, :gateway, store: _) = await _make(owned: {StoreIds.noAds}, holdEntitlements: hold);
+    container
+      ..listen(bannerAdsReadyProvider, (_, _) {})
+      ..listen(adPrivacyOptionsRequiredProvider, (_, _) {});
+    final init = container.read(interstitialControllerProvider).init();
+    await pumpEventQueue();
+    expect(gateway.initialized, 0);
+
+    hold.complete();
+    await init;
+    expect(await container.read(bannerAdsReadyProvider.future), isFalse);
+    expect(await container.read(adPrivacyOptionsRequiredProvider.future), isFalse);
+    expect(gateway.initialized, 0);
+    expect(gateway.optionsChecked, 0);
+  });
+
+  test('ownership that cannot be read starts no ads, and they start once it can', () async {
+    final (:container, :gateway, :store) = await _make(holdEntitlements: Completer<void>()..complete());
+    store.entitlementsError = Exception('down');
+    final controller = container.read(interstitialControllerProvider);
+    await controller.init();
+    expect(gateway.initialized, 0);
+    store.entitlementsError = null;
+    await controller.init();
+    expect(gateway.initialized, 1);
   });
 
   test('not owned: AdMob starts as before', () async {

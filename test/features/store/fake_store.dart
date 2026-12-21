@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
-import 'package:suuuperxo/features/store/domain/store_ids.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
 import 'package:suuuperxo/features/store/domain/store_repository.dart';
 
@@ -34,6 +33,10 @@ class FakeStore implements StoreRepository {
   Completer<void>? holdOffers;
   Exception? entitlementsError;
   int offerCalls = 0;
+  int entitlementCalls = 0;
+
+  /// Completes [entitlements] when set, so a test can look at the app before ownership is known.
+  Completer<void>? holdEntitlements;
   final bought = <StoreProduct>[];
   final _changes = StreamController<Set<String>>.broadcast();
 
@@ -51,6 +54,8 @@ class FakeStore implements StoreRepository {
 
   @override
   Future<Set<String>> entitlements() async {
+    entitlementCalls++;
+    await holdEntitlements?.future;
     if (entitlementsError case final error?) throw error;
     return owned;
   }
@@ -69,7 +74,7 @@ class FakeStore implements StoreRepository {
     bought.add(product);
     await holdBuy?.future;
     if (nextBuy is PurchaseSucceeded) {
-      push({...owned, product.entitlement, if (product == StoreProduct.supporterPack) StoreIds.noAds});
+      push({...owned, ...product.grants});
     }
     return nextBuy;
   }

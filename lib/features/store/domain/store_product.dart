@@ -2,20 +2,37 @@ import 'package:suuuperxo/features/store/domain/store_ids.dart';
 
 /// The two things the store sells, both one-time purchases.
 enum StoreProduct {
-  removeAds(package: StoreIds.removeAdsPackage, entitlement: StoreIds.noAds, analyticsId: 'remove_ads'),
+  removeAds(
+    productId: StoreIds.removeAdsProduct,
+    package: StoreIds.removeAdsPackage,
+    entitlement: StoreIds.noAds,
+    analyticsId: 'remove_ads',
+  ),
   supporterPack(
+    productId: StoreIds.supporterPackProduct,
     package: StoreIds.supporterPackPackage,
     entitlement: StoreIds.supporterPack,
     analyticsId: 'supporter_pack',
   );
 
-  const StoreProduct({required this.package, required this.entitlement, required this.analyticsId});
+  const StoreProduct({
+    required this.productId,
+    required this.package,
+    required this.entitlement,
+    required this.analyticsId,
+  });
+
+  /// The id Apple signs into the purchase.
+  final String productId;
 
   /// The package inside the RevenueCat offering [StoreIds.offering].
   final String package;
 
-  /// What owning it grants. The Supporter Pack also grants [StoreIds.noAds], configured in RevenueCat.
+  /// The entitlement that shows it is owned.
   final String entitlement;
+
+  /// Everything owning it unlocks. Keep in step with the RevenueCat dashboard, which the Test Store answers from.
+  Set<String> get grants => {entitlement, StoreIds.noAds};
 
   /// Stable name in analytics events.
   final String analyticsId;

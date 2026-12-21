@@ -10,8 +10,8 @@ import 'package:suuuperxo/features/ads/interstitial_policy.dart';
 import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
 
-/// Single source for "ads are removed": the player owns Remove Ads or the Supporter Pack. Seeded from the copy kept
-/// on the phone, so it is right from the first frame, offline too.
+/// Single source for "ads are removed": the player owns Remove Ads or the Supporter Pack. False until the
+/// store has answered, so anything that starts ads waits for that first (see [InterstitialController.init]).
 final adsRemovedProvider = Provider<bool>((ref) => ref.watch(storeEntitlementsProvider).contains(StoreIds.noAds));
 
 final adGatewayProvider = Provider<AdGateway>((ref) => AdMobGateway());
@@ -41,6 +41,7 @@ final interstitialControllerProvider = Provider<InterstitialController>(
   (ref) => InterstitialController(
     gateway: ref.watch(adGatewayProvider),
     config: ref.watch(adConfigProvider),
+    ownershipKnown: () => ref.read(storeEntitlementsProvider.notifier).ready,
     adsRemoved: () => ref.read(adsRemovedProvider),
     now: ref.watch(adClockProvider),
     onShown: ref.watch(appAnalyticsProvider).adShown,
@@ -54,6 +55,7 @@ class InterstitialController {
   InterstitialController({
     required this.gateway,
     required this.config,
+    required this.ownershipKnown,
     required this.adsRemoved,
     required this.now,
     this.onShown,
@@ -62,6 +64,10 @@ class InterstitialController {
 
   final AdGateway gateway;
   final AdConfig? config;
+
+  /// True once [adsRemoved] can be trusted; false when ownership could not be read. Until it is true a paying player
+  /// looks like one who has not paid.
+  final Future<bool> Function() ownershipKnown;
   final bool Function() adsRemoved;
   final DateTime Function() now;
 
@@ -80,7 +86,10 @@ class InterstitialController {
   /// Consent + SDK init + first preload. Safe to call unawaited; never throws. A player who has removed ads never
   /// sees the consent form or the tracking prompt: nothing is initialized, and nothing is remembered, so ads still
   /// start later if the purchase is revoked.
-  Future<void> init() => adsRemoved() ? Future<void>.value() : _initialized ??= _init();
+  Future<void> init() async {
+    if (!await ownershipKnown() || adsRemoved()) return;
+    await (_initialized ??= _init());
+  }
 
   Future<void> _init() async {
     if (config == null) {
@@ -100,8 +109,9 @@ class InterstitialController {
 
   /// Whether Settings must offer a way to change ad consent. False when ads are off for this build.
   Future<bool> privacyOptionsRequired() async {
-    if (config == null || adsRemoved()) return false;
+    if (config == null) return false;
     await init();
+    if (adsRemoved()) return false;
     try {
       return await gateway.privacyOptionsRequired();
     } catch (e) {

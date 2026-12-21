@@ -33,8 +33,9 @@ class LocalEntitlements implements EntitlementService {
   }
 
   bool ownsDefinition(CosmeticDefinition def) {
-    if (purchased.contains(def.id)) return true;
+    // First, and the only way to own these: [purchased] is saved on the phone and could be edited to list them.
     if (def.unlock case Purchase(:final entitlement)) return storeEntitlements.contains(entitlement);
+    if (purchased.contains(def.id)) return true;
     // Coins only measure what the player can afford; a coin item is owned once bought.
     if (def.unlock is Coins) return false;
     final context = UnlockContext(matches: matches, level: level, achievements: achievements);

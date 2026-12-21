@@ -39,14 +39,14 @@ Future<void> main() async {
   container.listen(soundsProvider, (_, _) {});
   // Not awaited: Firebase/Crashlytics setup must never delay the first frame or offline play.
   unawaited(initTelemetry());
-  // Not awaited: consent + SDK init must never delay the first frame.
+  // Not awaited: the ownership check must never delay the first frame. It starts now so a paid mascot or board shows
+  // as early as possible; it asks Apple's record on the phone, and offline play never waits on it or on RevenueCat.
+  unawaited(container.read(storeEntitlementsProvider.notifier).ready);
+  // Coming back from the background: a refund or an Ask to Buy approval may have happened meanwhile.
+  AppLifecycleListener(onShow: () => unawaited(container.read(storeEntitlementsProvider.notifier).sync()));
+  // Not awaited: consent + SDK init must never delay the first frame. It waits for the ownership check by itself.
   unawaited(container.read(interstitialControllerProvider).init());
   runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
-  // After the first frame, not awaited: the store wakes up only once the app is on screen. What the player owns is
-  // already known from the copy on the phone, and offline play never waits on RevenueCat.
-  WidgetsBinding.instance.addPostFrameCallback(
-    (_) => unawaited(container.read(storeEntitlementsProvider.notifier).sync()),
-  );
 }
 
 class SuuuperXOApp extends ConsumerWidget {

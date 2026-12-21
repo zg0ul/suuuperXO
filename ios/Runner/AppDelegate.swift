@@ -1,4 +1,5 @@
 import Flutter
+import StoreKit
 import UIKit
 
 @main
@@ -13,6 +14,25 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerAppIconChannel(engineBridge.applicationRegistrar.messenger())
+    registerPurchasesChannel(engineBridge.applicationRegistrar.messenger())
+  }
+
+  /// Product ids the player owns now, from the purchase record Apple signs. Works without RevenueCat. StoreKit checks each
+  /// signature; an entry that fails is skipped, and refunded purchases are not in the list.
+  static func ownedProducts() async -> [String] {
+    var owned: [String] = []
+    for await entitlement in StoreKit.Transaction.currentEntitlements {
+      if case .verified(let transaction) = entitlement { owned.append(transaction.productID) }
+    }
+    return owned
+  }
+
+  private func registerPurchasesChannel(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "suuuperxo/purchases", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "ownedProducts" else { return result(FlutterMethodNotImplemented) }
+      Task { @MainActor in result(await Self.ownedProducts()) }
+    }
   }
 
   /// Dart name to alternate icon set in Assets.xcassets. `zoom` is the primary icon, which has no name.

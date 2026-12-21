@@ -34,21 +34,26 @@ void main() {
       expect(rich.ownsDefinition(_packItem), isFalse);
     });
 
+    test('writing a pack item into the coin purchases saved on the phone does not own it', () {
+      expect(const LocalEntitlements(purchased: {'symbol.test_pack'}).ownsDefinition(_packItem), isFalse);
+    });
+
     test('an unknown id is never owned', () {
       expect(const LocalEntitlements(storeEntitlements: {StoreIds.supporterPack}).owns('symbol.nope'), isFalse);
     });
   });
 
   group('entitlementsProvider', () {
-    Future<ProviderContainer> make(Set<String> cached) async {
-      SharedPreferences.setMockInitialValues({StoreEntitlementsNotifier.cacheKey: cached.toList()});
+    Future<ProviderContainer> make(Set<String> owned) async {
+      SharedPreferences.setMockInitialValues({});
       final container = ProviderContainer(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
-          storeRepositoryProvider.overrideWithValue(FakeStore()),
+          storeRepositoryProvider.overrideWithValue(FakeStore(owned: owned)),
         ],
       );
       addTearDown(container.dispose);
+      await container.read(storeEntitlementsProvider.notifier).ready;
       return container;
     }
 

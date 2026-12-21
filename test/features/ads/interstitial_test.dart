@@ -140,6 +140,7 @@ void main() {
     }) => InterstitialController(
       gateway: g,
       config: cfg,
+      ownershipKnown: () async => true,
       adsRemoved: () => removed,
       now: () => clock,
       onShown: () => reported++,
@@ -234,6 +235,7 @@ void main() {
       final c = InterstitialController(
         gateway: g,
         config: const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
+        ownershipKnown: () async => true,
         adsRemoved: () => removed,
         now: () => clock,
       );
