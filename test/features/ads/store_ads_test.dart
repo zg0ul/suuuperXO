@@ -16,16 +16,29 @@ import '../store/fake_store.dart';
 
 class _Gateway implements AdGateway {
   int initialized = 0;
+  int prompted = 0;
+
+  /// Set to keep the consent form loading.
+  Completer<void>? holdForm;
+
+  /// Set to keep the first interstitial downloading.
+  Completer<void>? holdAd;
   int optionsChecked = 0;
 
   @override
-  Future<bool> initialize() async {
+  Future<AdStart> initialize({required bool Function() mayStart}) async {
     initialized++;
-    return true;
+    await holdForm?.future;
+    if (!mayStart()) return AdStart.postponed;
+    prompted++;
+    return AdStart.allowed;
   }
 
   @override
-  Future<LoadedInterstitial?> loadInterstitial(String unitId) async => null;
+  Future<LoadedInterstitial?> loadInterstitial(String unitId) async {
+    await holdAd?.future;
+    return null;
+  }
 
   @override
   Future<bool> privacyOptionsRequired() async {
@@ -40,8 +53,9 @@ class _Gateway implements AdGateway {
 Future<({ProviderContainer container, _Gateway gateway, FakeStore store})> _make({
   Set<String> owned = const {},
   Completer<void>? holdEntitlements,
+  bool played = true,
 }) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({InterstitialController.matchFinishedKey: played});
   final gateway = _Gateway();
   final store = FakeStore(owned: owned)..holdEntitlements = holdEntitlements;
   final container = ProviderContainer(
@@ -58,7 +72,65 @@ Future<({ProviderContainer container, _Gateway gateway, FakeStore store})> _make
   return (container: container, gateway: gateway, store: store);
 }
 
+Future<void> _menu(ProviderContainer container) => container.read(adsStartedProvider.notifier).onScreen(menu: true);
+Future<void> _match(ProviderContainer container) => container.read(adsStartedProvider.notifier).onScreen(menu: false);
+
 void main() {
+  test('a new player is asked nothing until a match is finished and a menu is back on screen', () async {
+    final (:container, :gateway, store: _) = await _make(played: false);
+    container
+      ..listen(bannerAdsReadyProvider, (_, _) {})
+      ..listen(adPrivacyOptionsRequiredProvider, (_, _) {});
+    await _menu(container);
+    expect(await container.read(bannerAdsReadyProvider.future), isFalse);
+    expect(await container.read(adPrivacyOptionsRequiredProvider.future), isFalse);
+    await _match(container);
+    container.read(interstitialControllerProvider).onMatchFinished();
+    await pumpEventQueue();
+    expect(gateway.initialized, 0, reason: 'the result is still on screen');
+
+    await _menu(container);
+    expect(gateway.prompted, 1);
+    expect(await container.read(bannerAdsReadyProvider.future), isTrue);
+    expect(await container.read(adPrivacyOptionsRequiredProvider.future), isTrue);
+
+    await _match(container);
+    await _menu(container);
+    expect(gateway.initialized, 1, reason: 'ads start once per session');
+  });
+
+  test('a slow first interstitial does not hold back the banner or the privacy row', () async {
+    final (:container, :gateway, store: _) = await _make();
+    gateway.holdAd = Completer<void>();
+    await _menu(container);
+    expect(await container.read(bannerAdsReadyProvider.future), isTrue);
+    expect(await container.read(adPrivacyOptionsRequiredProvider.future), isTrue);
+  });
+
+  test('a finished match is remembered for the next launch', () async {
+    final (:container, gateway: _, store: _) = await _make(played: false);
+    container.read(interstitialControllerProvider).onMatchFinished();
+    await pumpEventQueue();
+    expect((await SharedPreferences.getInstance()).getBool(InterstitialController.matchFinishedKey), isTrue);
+  });
+
+  test('a match started while the consent form loads is not interrupted; the next menu asks', () async {
+    final (:container, :gateway, store: _) = await _make();
+    gateway.holdForm = Completer<void>();
+    final starting = _menu(container);
+    await pumpEventQueue();
+    expect(gateway.initialized, 1);
+    await _match(container);
+    gateway.holdForm!.complete();
+    await starting;
+    expect(gateway.prompted, 0);
+    expect(container.read(adsStartedProvider), isFalse);
+
+    await _menu(container);
+    expect(gateway.prompted, 1);
+    expect(container.read(adsStartedProvider), isTrue);
+  });
+
   test('ads are removed exactly when the player owns no_ads', () async {
     final (:container, gateway: _, store: _) = await _make();
     expect(container.read(adsRemovedProvider), isFalse);
@@ -75,6 +147,7 @@ void main() {
   test('buying Remove Ads takes the banner down without a restart, and keeps the controller', () async {
     final (:container, gateway: _, store: _) = await _make();
     container.listen(bannerAdsReadyProvider, (_, _) {});
+    await _menu(container);
     expect(await container.read(bannerAdsReadyProvider.future), isTrue);
     final controller = container.read(interstitialControllerProvider);
 
@@ -92,6 +165,7 @@ void main() {
   test('the Supporter Pack removes ads too', () async {
     final (:container, gateway: _, store: _) = await _make();
     container.listen(bannerAdsReadyProvider, (_, _) {});
+    await _menu(container);
     expect(await container.read(bannerAdsReadyProvider.future), isTrue);
     await container.read(purchaseControllerProvider.notifier).buy(StoreProduct.supporterPack);
     await container.pump();
@@ -101,7 +175,7 @@ void main() {
   test('owned at launch: AdMob is never initialized, so no consent form and no tracking prompt', () async {
     final (:container, :gateway, store: _) = await _make(owned: {StoreIds.noAds});
     final controller = container.read(interstitialControllerProvider);
-    await controller.init();
+    await _menu(container);
     expect(gateway.initialized, 0);
     expect(controller.adsAllowed, isFalse);
     expect(await container.read(bannerAdsReadyProvider.future), isFalse);
@@ -122,7 +196,7 @@ void main() {
     container
       ..listen(bannerAdsReadyProvider, (_, _) {})
       ..listen(adPrivacyOptionsRequiredProvider, (_, _) {});
-    final init = container.read(interstitialControllerProvider).init();
+    final init = _menu(container);
     await pumpEventQueue();
     expect(gateway.initialized, 0);
 
@@ -137,17 +211,16 @@ void main() {
   test('ownership that cannot be read starts no ads, and they start once it can', () async {
     final (:container, :gateway, :store) = await _make(holdEntitlements: Completer<void>()..complete());
     store.entitlementsError = Exception('down');
-    final controller = container.read(interstitialControllerProvider);
-    await controller.init();
+    await _menu(container);
     expect(gateway.initialized, 0);
     store.entitlementsError = null;
-    await controller.init();
+    await _menu(container);
     expect(gateway.initialized, 1);
   });
 
   test('not owned: AdMob starts as before', () async {
     final (:container, :gateway, store: _) = await _make();
-    await container.read(interstitialControllerProvider).init();
+    await _menu(container);
     expect(gateway.initialized, 1);
     expect(await container.read(adPrivacyOptionsRequiredProvider.future), isTrue);
   });
@@ -155,6 +228,7 @@ void main() {
   test('buying later removes the privacy row too', () async {
     final (:container, gateway: _, store: _) = await _make();
     container.listen(adPrivacyOptionsRequiredProvider, (_, _) {});
+    await _menu(container);
     expect(await container.read(adPrivacyOptionsRequiredProvider.future), isTrue);
     await container.read(purchaseControllerProvider.notifier).buy(StoreProduct.removeAds);
     await container.pump();

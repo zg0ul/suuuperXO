@@ -23,7 +23,7 @@ class _NoIcons implements AppIconService {
 
 class _NoConsent implements AdGateway {
   @override
-  Future<bool> initialize() async => true;
+  Future<AdStart> initialize({required bool Function() mayStart}) async => AdStart.allowed;
   @override
   Future<LoadedInterstitial?> loadInterstitial(String unitId) async => null;
   @override

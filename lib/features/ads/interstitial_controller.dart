@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/ad_config.dart';
 import 'package:suuuperxo/features/ads/ad_gateway.dart';
@@ -11,29 +12,42 @@ import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
 
 /// Single source for "ads are removed": the player owns Remove Ads or the Supporter Pack. False until the
-/// store has answered, so anything that starts ads waits for that first (see [InterstitialController.init]).
+/// store has answered, so anything that starts ads waits for that first (see [InterstitialController.start]).
 final adsRemovedProvider = Provider<bool>((ref) => ref.watch(storeEntitlementsProvider).contains(StoreIds.noAds));
 
 final adGatewayProvider = Provider<AdGateway>((ref) => AdMobGateway());
 final adConfigProvider = Provider<AdConfig?>((ref) => AdConfig.forFlavor(appFlavor, defaultTargetPlatform));
 final adClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
-/// Whether banners may load: consent and SDK setup are done, ads are allowed and not removed.
+/// True once ads have started in this session. `main.dart` reports every screen change; ads start on a menu, once the
+/// player has finished a match, so a new player meets the game before the consent form and the tracking prompt.
+final adsStartedProvider = NotifierProvider<AdsStartedNotifier, bool>(AdsStartedNotifier.new);
+
+class AdsStartedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// Call on every screen change. Until ads have started, each menu is another chance to start them.
+  Future<void> onScreen({required bool menu}) async {
+    final controller = ref.read(interstitialControllerProvider)..onMenu = menu;
+    if (menu && !state && await controller.start() && ref.mounted) state = true;
+  }
+}
+
+/// Whether banners may load: ads have started, consent allows them and they are not removed.
 /// Invalidate it after the player changes their ad privacy choices. It watches [adsRemovedProvider] itself:
 /// the controller reads that lazily (rebuilding it would reset its match counters), so a purchase would otherwise
 /// leave the banner up until a restart.
 final bannerAdsReadyProvider = FutureProvider<bool>((ref) async {
-  if (ref.watch(adsRemovedProvider)) return false;
-  final controller = ref.watch(interstitialControllerProvider);
-  await controller.init();
-  return controller.adsAllowed;
+  if (ref.watch(adsRemovedProvider) || !ref.watch(adsStartedProvider)) return false;
+  return ref.watch(interstitialControllerProvider).adsAllowed;
 });
 
 final bannerUnitIdProvider = Provider<String?>((ref) => ref.watch(adConfigProvider)?.bannerUnitId);
 
 /// Settings shows its "Ad privacy choices" row only when this is true.
 final adPrivacyOptionsRequiredProvider = FutureProvider<bool>((ref) async {
-  if (ref.watch(adsRemovedProvider)) return false;
+  if (ref.watch(adsRemovedProvider) || !ref.watch(adsStartedProvider)) return false;
   return ref.watch(interstitialControllerProvider).privacyOptionsRequired();
 });
 
@@ -49,7 +63,8 @@ final interstitialControllerProvider = Provider<InterstitialController>(
 );
 
 /// Shows an interstitial only at natural breaks, under [InterstitialPolicy].
-/// Counters are in-memory: they reset on app restart (a fresh launch never opens with an ad).
+/// Counters are in-memory: they reset on app restart (a fresh launch never opens with an ad). Only the fact that a match
+/// was ever finished is saved.
 /// Every failure is swallowed; ads are never allowed to break gameplay.
 class InterstitialController {
   InterstitialController({
@@ -75,43 +90,57 @@ class InterstitialController {
   final void Function()? onShown;
   final InterstitialPolicy policy;
 
+  /// Match history can't answer this: it leaves out two-player games on one phone.
+  static const matchFinishedKey = 'ads.match_finished';
+
+  /// Whether a menu is on screen: the only place the consent form and the tracking prompt may open.
+  bool onMenu = false;
+
   int _matchesSinceLastAd = 0;
   DateTime? _lastShown;
   LoadedInterstitial? _ready;
   bool _enabled = false;
   bool _loading = false;
   Future<void>? _inFlight;
-  Future<void>? _initialized;
+  bool _started = false;
+  Future<bool>? _starting;
 
-  /// Consent + SDK init + first preload. Safe to call unawaited; never throws. A player who has removed ads never
-  /// sees the consent form or the tracking prompt: nothing is initialized, and nothing is remembered, so ads still
-  /// start later if the purchase is revoked.
-  Future<void> init() async {
-    if (!await ownershipKnown() || adsRemoved()) return;
-    await (_initialized ??= _init());
-  }
+  /// Consent + SDK init + first preload, once per session. Returns false when it is not time yet: no match finished, no
+  /// menu on screen, ownership unknown or ads removed. Nothing is shown or remembered then, so a later call can still
+  /// start ads. Safe to call unawaited; never throws.
+  Future<bool> start() => _starting ??= _start().whenComplete(() => _starting = null);
 
-  Future<void> _init() async {
-    if (config == null) {
-      debugPrint('Ads: disabled for flavor "$appFlavor" (no ad unit ids configured).');
-      return;
-    }
+  Future<bool> _start() async {
+    if (_started) return true;
     try {
-      _enabled = await gateway.initialize();
-      if (_enabled) await _preload();
+      if (!await _matchEverFinished() || !await ownershipKnown() || !_mayStart()) return false;
+      if (config == null) {
+        debugPrint('Ads: disabled for flavor "$appFlavor" (no ad unit ids configured).');
+        return _started = true;
+      }
+      final result = await gateway.initialize(mayStart: _mayStart);
+      if (result == AdStart.postponed) return false;
+      _started = true;
+      _enabled = result == AdStart.allowed;
+      // Not awaited: the banner and the privacy row in Settings must not wait for an interstitial to download.
+      if (_enabled) unawaited(_preload());
     } catch (e) {
-      debugPrint('Ads: init failed: $e');
+      debugPrint('Ads: start failed: $e');
     }
+    return _started;
   }
 
-  /// Consent allows ad requests and the player has not removed ads. Meaningful once [init] completes.
+  bool _mayStart() => onMenu && !adsRemoved();
+
+  Future<bool> _matchEverFinished() async =>
+      _matchesSinceLastAd > 0 || ((await SharedPreferences.getInstance()).getBool(matchFinishedKey) ?? false);
+
+  /// Consent allows ad requests and the player has not removed ads. Meaningful once [start] has succeeded.
   bool get adsAllowed => config != null && _enabled && !adsRemoved();
 
   /// Whether Settings must offer a way to change ad consent. False when ads are off for this build.
   Future<bool> privacyOptionsRequired() async {
-    if (config == null) return false;
-    await init();
-    if (adsRemoved()) return false;
+    if (config == null || adsRemoved()) return false;
     try {
       return await gateway.privacyOptionsRequired();
     } catch (e) {
@@ -124,7 +153,6 @@ class InterstitialController {
   /// choices, so it is dropped either way.
   Future<void> showPrivacyOptions() async {
     if (config == null) return;
-    await init();
     try {
       _enabled = await gateway.showPrivacyOptions();
     } catch (e) {
@@ -136,7 +164,18 @@ class InterstitialController {
   }
 
   /// Call once each time a match finishes.
-  void onMatchFinished() => _matchesSinceLastAd++;
+  void onMatchFinished() {
+    _matchesSinceLastAd++;
+    unawaited(_rememberMatch());
+  }
+
+  Future<void> _rememberMatch() async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool(matchFinishedKey, true);
+    } catch (e) {
+      debugPrint('Ads: could not remember the finished match: $e');
+    }
+  }
 
   /// Call at a natural break (player leaves the result or starts the next match). Never mid-match.
   /// Concurrent callers (a double-tap) await the same ad instead of slipping past it.

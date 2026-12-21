@@ -26,7 +26,7 @@ class _Consent implements AdGateway {
   int shown = 0;
 
   @override
-  Future<bool> initialize() async => true;
+  Future<AdStart> initialize({required bool Function() mayStart}) async => AdStart.allowed;
   @override
   Future<LoadedInterstitial?> loadInterstitial(String unitId) async => null;
   @override
@@ -38,8 +38,8 @@ class _Consent implements AdGateway {
   }
 }
 
-Future<void> _pump(WidgetTester tester, _Consent consent, {AdConfig? config}) async {
-  SharedPreferences.setMockInitialValues({});
+Future<void> _pump(WidgetTester tester, _Consent consent, {AdConfig? config, bool played = true}) async {
+  SharedPreferences.setMockInitialValues({InterstitialController.matchFinishedKey: played});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
@@ -58,6 +58,9 @@ Future<void> _pump(WidgetTester tester, _Consent consent, {AdConfig? config}) as
     ),
   );
   await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)));
+  await container.read(adsStartedProvider.notifier).onScreen(menu: true);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -68,6 +71,13 @@ void main() {
     await tester.tap(find.text('Ad privacy choices'));
     await tester.pumpAndSettle();
     expect(consent.shown, 1);
+  });
+
+  testWidgets('before the first finished match, opening Settings starts no ads and shows no ad privacy row', (
+    tester,
+  ) async {
+    await _pump(tester, _Consent(required: true), played: false);
+    expect(find.text('Ad privacy choices'), findsNothing);
   });
 
   testWidgets('elsewhere the ad privacy row is hidden', (tester) async {

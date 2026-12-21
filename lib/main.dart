@@ -44,8 +44,11 @@ Future<void> main() async {
   unawaited(container.read(storeEntitlementsProvider.notifier).ready);
   // Coming back from the background: a refund or an Ask to Buy approval may have happened meanwhile.
   AppLifecycleListener(onShow: () => unawaited(container.read(storeEntitlementsProvider.notifier).sync()));
-  // Not awaited: consent + SDK init must never delay the first frame. It waits for the ownership check by itself.
-  unawaited(container.read(interstitialControllerProvider).init());
+  // Ads start on a menu, after the player's first finished match (see AdsStartedNotifier), never over a match.
+  appRouter.routerDelegate.addListener(() {
+    final placement = bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration));
+    unawaited(container.read(adsStartedProvider.notifier).onScreen(menu: placement == BannerPlacement.top));
+  });
   runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
 }
 
