@@ -97,7 +97,8 @@ void main() {
       if (failures[call.method] case final error?) throw error;
       return switch (call.method) {
         'getOfferings' => _offerings,
-        'getCustomerInfo' || 'restorePurchases' => _customerInfo(revenueCatSays),
+        'getAppUserID' => 'anonymous',
+        'getCustomerInfo' || 'restorePurchases' || 'syncPurchasesForResult' => _customerInfo(revenueCatSays),
         'purchasePackage' => {
           'customerInfo': _customerInfo(revenueCatSays),
           'transaction': {'transactionIdentifier': 't', 'productIdentifier': 'p', 'purchaseDate': _date},
@@ -158,6 +159,56 @@ void main() {
       await RevenueCatStore(_appStore).entitlements();
       await pumpEventQueue();
       expect(calls.take(2), ['ownedProducts', 'setupPurchases']);
+    });
+
+    group('after a reinstall RevenueCat has a new customer with no purchases', () {
+      int syncs() => calls.where((call) => call == 'syncPurchasesForResult').length;
+
+      test('a purchase it does not know is reported once, without the restore that can ask for a sign-in', () async {
+        appleOwns = [StoreIds.removeAdsProduct];
+        final store = RevenueCatStore(_appStore);
+        await Future.wait([store.entitlements(), store.entitlements()]);
+        await pumpEventQueue();
+        await store.entitlements();
+        await pumpEventQueue();
+        expect(syncs(), 1);
+        expect(calls, isNot(contains('restorePurchases')));
+      });
+
+      test('nothing is reported when it already knows, or when nothing is owned', () async {
+        await RevenueCatStore(_appStore).entitlements();
+        await pumpEventQueue();
+        appleOwns = [StoreIds.supporterPackProduct];
+        revenueCatSays = {StoreIds.noAds, StoreIds.supporterPack};
+        await RevenueCatStore(_appStore).entitlements();
+        await pumpEventQueue();
+        expect(syncs(), 0);
+      });
+
+      test('something bought elsewhere later in the same session is reported too', () async {
+        appleOwns = [StoreIds.removeAdsProduct];
+        revenueCatSays = {StoreIds.noAds};
+        final store = RevenueCatStore(_appStore);
+        await store.entitlements();
+        await pumpEventQueue();
+        expect(syncs(), 0);
+        appleOwns = [StoreIds.removeAdsProduct, StoreIds.supporterPackProduct];
+        await store.entitlements();
+        await pumpEventQueue();
+        expect(syncs(), 1);
+      });
+
+      test('a failed report keeps the purchase unlocked and is tried again at the next check', () async {
+        appleOwns = [StoreIds.removeAdsProduct];
+        failures['syncPurchasesForResult'] = PlatformException(code: '10');
+        final store = RevenueCatStore(_appStore);
+        expect(await store.entitlements(), {StoreIds.noAds});
+        await pumpEventQueue();
+        failures.clear();
+        expect(await store.entitlements(), {StoreIds.noAds});
+        await pumpEventQueue();
+        expect(syncs(), 2);
+      });
     });
 
     test('a change makes the app read Apple again: a refund locks', () async {
@@ -226,6 +277,12 @@ void main() {
       appleOwns = [StoreIds.removeAdsProduct];
       expect(await store.restore(), RestoreOutcome.restored);
     });
+  });
+
+  test('the support id is the RevenueCat customer id, and null when the SDK cannot start', () async {
+    expect(await RevenueCatStore(_appStore).supportId(), 'anonymous');
+    failures['setupPurchases'] = PlatformException(code: '10');
+    expect(await RevenueCatStore(_appStore).supportId(), isNull);
   });
 
   test('Test Store build: RevenueCat is the only record there is, and Apple is never asked', () async {

@@ -24,14 +24,18 @@ From the owner's review of build 9. The owner rejected keeping an editable "what
   - [ ] Run `ios/RunnerTests` on a real iPhone: buy, refund, Ask to Buy.
   - [x] Prod TestFlight build 1.1.0 (10) from `e073786`, uploaded 2026-12-21 with the API key and the manual "suuuperXO App Store" profile, for the Internal group only.
   - [x] TestFlight build 10 on the owner's iPhone: update, relaunch in airplane mode, reinstall. All worked, and purchases came back after the reinstall without tapping Restore (owner's report, 2026-12-21).
-- [ ] Automatic restore. Players on iOS already have it: the app reads Apple's record at launch (see above). What is left is moving the purchase to the new install's RevenueCat customer, so a Support ID finds it, and Android, which has no such read. Use `syncPurchases` (never `restorePurchases`, which can open a sign-in prompt). Keep the Restore button. RevenueCat must stay on "Transfer to new App User ID". Check on TestFlight.
+- [x] Automatic restore on iOS: the app reads Apple's record at launch (confirmed on the owner's iPhone, build 10). After a reinstall it also reports the purchase to RevenueCat (`syncPurchasesForResult`, never `restorePurchases`), so the new Support ID finds it (2026-12-21). RevenueCat merges the two anonymous customers.
+  - [ ] TestFlight: reinstall, copy the Support ID, find the purchase under it in RevenueCat. The simulator can't check this: the Test Store has no Apple record.
+  - [ ] Android has no such read, so it needs its own automatic restore before its store opens. RevenueCat must stay on "Transfer to new App User ID".
 - [x] Ads start only after ownership is known and the first match is finished, back on a menu: consent form, tracking prompt and first ad request (2026-12-21). Later launches start them on Home.
   - A saved flag (`ads.match_finished`) decides, because match history leaves out two-player games on one phone. People who already play finish one more match after updating before ads return.
   - Verified: 710 Flutter tests (131 skipped), 36 Functions tests and all static checks. On a simulator (dev): new player saw nothing on Home or in Settings, the prompt opened on Home after a finished two-player match, "Don't allow" was followed by the test banner, and a relaunch showed no prompt again.
   - Tests only: a match started while the form loads is not interrupted (the form loads too fast to beat by hand). Not checked: Android, a prod release build, the European consent form.
   - Review (Codex, 2026-12-21, working tree on `e073786`): fixed SDK start during a match and the banner waiting for the first interstitial. Not changed: an online match may not count if the player leaves within the milliseconds its history takes to save, or if saving fails; their next match counts.
   - Found, already there in build 10's code path: after the consent form closes, it stays in the accessibility tree for that session (invisible, taps pass through). It comes from Google's form. Check with VoiceOver on a phone.
-- [ ] Support ID (the RevenueCat app user ID) in Settings, copyable.
+- [x] Support ID (the RevenueCat app user ID) in Settings → Purchases, copyable (2026-12-21). Checked on a simulator (dev) in English and Arabic; the clipboard held the whole id.
+  - Review (Codex, 2026-12-21, working tree on `7f82fdc`): one finding, fixed with a test: something bought elsewhere later in a session was not reported until relaunch.
+- [ ] Settings shows version 1.0.0 in the 1.1.0 build: the text is fixed in the translations (`prototypeVersion`).
 - [ ] Ad revenue in RevenueCat: report AdMob's paid events from our own code. The ready-made `purchases_admob_flutter` needs `google_mobile_ads` 8.x and we use 9.x. Turn on "Impression-level ad revenue" in AdMob. Update the privacy page and App Privacy answers if needed.
 
 **Next version: optional accounts**

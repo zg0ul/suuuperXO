@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +36,7 @@ part 'settings_screen_parts/language_picker.dart';
 part 'settings_screen_parts/link_row.dart';
 part 'settings_screen_parts/restore_purchases_row.dart';
 part 'settings_screen_parts/section.dart';
+part 'settings_screen_parts/support_id_row.dart';
 part 'settings_screen_parts/toggle_row.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -46,6 +48,7 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final appIcon = ref.watch(appIconProvider).value;
     final adChoices = ref.watch(adPrivacyOptionsRequiredProvider).value ?? false;
+    final supportId = ref.watch(supportIdProvider).value;
     final notifier = ref.read(appSettingsProvider.notifier);
 
     return Scaffold(
@@ -84,7 +87,13 @@ class SettingsScreen extends ConsumerWidget {
             ],
             if (ref.watch(storeAvailableProvider)) ...[
               const SizedBox(height: AppSpacing.s8),
-              _Section(title: l10n.storePurchases, children: const [_RestorePurchasesRow()]),
+              _Section(
+                title: l10n.storePurchases,
+                children: [
+                  const _RestorePurchasesRow(),
+                  if (supportId != null) _SupportIdRow(id: supportId),
+                ],
+              ),
             ],
             const SizedBox(height: AppSpacing.s8),
             _Section(title: l10n.privacy, children: [if (adChoices) const _AdPrivacyRow(), const _DeleteDataRow()]),

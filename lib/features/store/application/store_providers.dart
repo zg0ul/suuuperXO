@@ -26,6 +26,9 @@ final storeRepositoryProvider = Provider<StoreRepository>((ref) {
 /// Whether this build sells anything. False hides the Locker cards and Settings' restore row.
 final storeAvailableProvider = Provider<bool>((ref) => ref.watch(storeRepositoryProvider).available);
 
+/// What a player sends us to find their purchases (see [StoreRepository.supportId]). Null hides the row in Settings.
+final supportIdProvider = FutureProvider<String?>((ref) => ref.watch(storeRepositoryProvider).supportId());
+
 /// Products and their store-formatted prices. A failure is shown as "Store unavailable right now" with a way to
 /// try again, never as a made-up price.
 final storeOffersProvider = FutureProvider<List<StoreOffer>>(

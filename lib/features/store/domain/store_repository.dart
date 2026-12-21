@@ -20,4 +20,8 @@ abstract interface class StoreRepository {
 
   /// Never throws: every failure is a [RestoreOutcome].
   Future<RestoreOutcome> restore();
+
+  /// The id this install's purchases are recorded under, which a player sends when they need help with one. Null when
+  /// there is none. Never throws.
+  Future<String?> supportId();
 }

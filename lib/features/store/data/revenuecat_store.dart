@@ -27,6 +27,9 @@ class RevenueCatStore implements StoreRepository {
   final StoreConfig _config;
   final _changes = StreamController<Set<String>>.broadcast();
   Future<void>? _started;
+
+  /// What RevenueCat was last checked against, so each purchase is reported at most once per launch.
+  Set<String> _recorded = const {};
   Future<Set<String>> _reading = Future.value(const {});
 
   @override
@@ -93,11 +96,27 @@ class RevenueCatStore implements StoreRepository {
   Future<Set<String>> entitlements() async {
     if (!_config.isTestStore) {
       final owned = await _readApple();
-      unawaited(_start().catchError((Object e) => debugPrint('Store: RevenueCat did not start: $e')));
+      unawaited(_record(owned));
       return owned;
     }
     await _start();
     return _entitlementsOf(await Purchases.getCustomerInfo()) ?? (throw Exception('Entitlements failed verification.'));
+  }
+
+  /// Starts RevenueCat and tells it about a purchase it doesn't know. After a reinstall the player is
+  /// a new anonymous customer there, so support couldn't find the purchase; reporting it merges the two customers.
+  /// Never `restorePurchases`: that can open a sign-in prompt.
+  Future<void> _record(Set<String> owned) async {
+    try {
+      await _start();
+      if (_recorded.containsAll(owned)) return;
+      _recorded = owned;
+      final info = await Purchases.getCustomerInfo();
+      if (!info.entitlements.active.keys.toSet().containsAll(owned)) await Purchases.syncPurchasesForResult();
+    } catch (e) {
+      _recorded = const {};
+      debugPrint('Store: RevenueCat is not up to date: $e');
+    }
   }
 
   Future<Map<String, Package>> _packages() async {
@@ -175,6 +194,17 @@ class RevenueCatStore implements StoreRepository {
       debugPrint('Store: restore failed: $e');
       final owned = await _ownedWithoutRevenueCat();
       return owned == null || owned.isEmpty ? null : owned;
+    }
+  }
+
+  @override
+  Future<String?> supportId() async {
+    try {
+      await _start();
+      return await Purchases.appUserID;
+    } catch (e) {
+      debugPrint('Store: no support id: $e');
+      return null;
     }
   }
 

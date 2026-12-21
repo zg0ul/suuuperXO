@@ -853,6 +853,8 @@
   "lockerUnlockSupporterPack": "Supporter Pack",
   "lockerGetSupporterPack": "See the Supporter Pack",
   "storePurchases": "PURCHASES",
+  "supportId": "Support ID",
+  "supportIdCopied": "Support ID copied",
   "cosmeticZig": "Zig",
   "cosmeticPuff": "Puff",
   "cosmeticCrown": "Crown",

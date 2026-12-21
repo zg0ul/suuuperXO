@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +58,7 @@ void main() {
     await _pump(tester);
     expect(find.text('Restore purchases'), findsNothing);
     expect(find.text('PURCHASES'), findsNothing);
+    expect(find.text('Support ID'), findsNothing);
   });
 
   testWidgets('with nothing bought, Restore says there is nothing to restore', (tester) async {
@@ -77,6 +79,29 @@ void main() {
     expect(find.text('Your purchases are back.'), findsOneWidget);
     expect(store.owned, {StoreIds.noAds});
     expect(analytics.events, ['restore_completed true']);
+  });
+
+  testWidgets('tapping the Support ID copies all of it', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final store = FakeStore();
+    await _pump(tester, store: store);
+    await tester.ensureVisible(find.text('Support ID'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Support ID'));
+    await tester.pumpAndSettle();
+    expect(copied, store.id);
+    expect(find.text('Support ID copied'), findsOneWidget);
+  });
+
+  testWidgets('without an id there is no Support ID row', (tester) async {
+    await _pump(tester, store: FakeStore()..id = null);
+    expect(find.text('Restore purchases'), findsOneWidget);
+    expect(find.text('Support ID'), findsNothing);
   });
 
   testWidgets('a failed Restore asks the player to check their connection', (tester) async {

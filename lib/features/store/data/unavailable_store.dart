@@ -23,4 +23,7 @@ class UnavailableStore implements StoreRepository {
 
   @override
   Future<RestoreOutcome> restore() async => RestoreOutcome.unavailable;
+
+  @override
+  Future<String?> supportId() async => null;
 }

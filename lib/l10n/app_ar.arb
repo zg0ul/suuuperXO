@@ -400,6 +400,8 @@
   "lockerUnlockSupporterPack": "حزمة الداعم",
   "lockerGetSupporterPack": "اعرض حزمة الداعم",
   "storePurchases": "المشتريات",
+  "supportId": "معرّف الدعم",
+  "supportIdCopied": "تم نسخ معرّف الدعم",
   "cosmeticZig": "زيغ",
   "cosmeticPuff": "بَف",
   "cosmeticCrown": "كراون",

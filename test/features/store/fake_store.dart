@@ -32,6 +32,7 @@ class FakeStore implements StoreRepository {
   /// Completes [offers] when set, so a test can look at the loading state.
   Completer<void>? holdOffers;
   Exception? entitlementsError;
+  String? id = r'$RCAnonymousID:0123456789abcdef0123456789abcdef';
   int offerCalls = 0;
   int entitlementCalls = 0;
 
@@ -84,4 +85,7 @@ class FakeStore implements StoreRepository {
     if (nextRestore != RestoreOutcome.failed && nextRestore != RestoreOutcome.unavailable) push(restorable ?? owned);
     return nextRestore;
   }
+
+  @override
+  Future<String?> supportId() async => id;
 }
