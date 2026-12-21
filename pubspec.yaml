@@ -2,7 +2,7 @@ name: suuuperxo
 description: "SuuuperXO - An Ultimate XO game"
 publish_to: "none"
 
-version: 1.1.0+10
+version: 1.1.0+11
 
 environment:
   sdk: ^3.14.0
