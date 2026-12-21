@@ -25,7 +25,9 @@ From the owner's review of build 9. The owner rejected keeping an editable "what
   - [x] Prod TestFlight build 1.1.0 (10) from `e073786`, uploaded 2026-12-21 with the API key and the manual "suuuperXO App Store" profile, for the Internal group only.
   - [x] TestFlight build 10 on the owner's iPhone: update, relaunch in airplane mode, reinstall. All worked, and purchases came back after the reinstall without tapping Restore (owner's report, 2026-12-21).
 - [x] Automatic restore on iOS: the app reads Apple's record at launch (confirmed on the owner's iPhone, build 10). After a reinstall it also reports the purchase to RevenueCat (`syncPurchasesForResult`, never `restorePurchases`), so the new Support ID finds it (2026-12-21). RevenueCat merges the two anonymous customers.
-  - [ ] TestFlight: reinstall, copy the Support ID, find the purchase under it in RevenueCat. The simulator can't check this: the Test Store has no Apple record.
+  - [x] Prod TestFlight build 1.1.0 (11) from `484f176`, uploaded 2026-12-21, in group Internal: Support ID, version 1.1.0, ad revenue reporting.
+  - [x] TestFlight build 11 on the owner's iPhone (2026-12-22): after a reinstall the new Support ID was merged into the original customer holding the Supporter Pack (checked with RevenueCat's API). The dashboard lists the customer under its original ID, so searching the new one finds nothing.
+  - [x] The Support ID row shows no id, only copies it (owner's request, 2026-12-22). Simulator: the clipboard held the whole id.
   - [ ] Android has no such read, so it needs its own automatic restore before its store opens. RevenueCat must stay on "Transfer to new App User ID".
 - [x] Ads start only after ownership is known and the first match is finished, back on a menu: consent form, tracking prompt and first ad request (2026-12-21). Later launches start them on Home.
   - A saved flag (`ads.match_finished`) decides, because match history leaves out two-player games on one phone. People who already play finish one more match after updating before ads return.
@@ -39,7 +41,7 @@ From the owner's review of build 9. The owner rejected keeping an editable "what
 - [ ] Ad revenue in RevenueCat: built 2026-12-21 from our own code (the ready-made `purchases_admob_flutter` needs `google_mobile_ads` 8.x; we use 9.x). Only revenue is sent, not impressions or clicks.
   - Verified: 724 Flutter tests, 36 Functions tests, all static checks. On a simulator (dev) the test banner's paid event reached RevenueCat's queue with the right placement, unit and ad view ID, was sent when the app came back from the background, and a refreshed banner got a new ID. Test ads earn 0. Tests only: the ad between matches. Not checked: the RevenueCat dashboard, real money.
   - Review (Codex, 2026-12-21, working tree on `556a8f4`): no blocker. Fixed: the callback no longer holds a provider ref, a refresh test, one wrong sentence in the docs.
-  - [ ] Owner: AdMob → Settings → turn on "Impression-level ad revenue".
+  - [x] AdMob "Impression-level ad revenue" turned on (Codex, 2026-12-21, account zg0ul.contact, pub-5540822569369217), still on after a reload.
   - [ ] Owner: App Privacy answers in App Store Connect may need "Advertising Data" for analytics too. The updated privacy page must be deployed before release.
 
 **Next version: optional accounts**

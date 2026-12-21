@@ -1,6 +1,7 @@
 part of '../settings_screen.dart';
 
-/// Copies the id a player sends when they need help with a purchase. The row shows its start; the copy is complete.
+/// Copies the id a player sends when they need help with a purchase. The id itself is never shown: it means nothing to
+/// the player and only takes up the row.
 class _SupportIdRow extends StatelessWidget {
   const _SupportIdRow({required this.id});
 
@@ -28,20 +29,7 @@ class _SupportIdRow extends StatelessWidget {
                 context.l10n.supportId,
                 style: AppTypography.style(AppTypography.titleSmall, weight: FontWeight.w600, color: Colors.white),
               ),
-              Expanded(
-                child: ExcludeSemantics(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      id,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.ltr,
-                      style: AppTypography.style(AppTypography.body, color: AppTheme.muted),
-                    ),
-                  ),
-                ),
-              ),
+              const Spacer(),
               Icon(
                 Icons.copy_rounded,
                 color: AppTheme.muted,

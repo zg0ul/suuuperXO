@@ -98,6 +98,13 @@ void main() {
     expect(find.text('Support ID copied'), findsOneWidget);
   });
 
+  testWidgets('the Support ID is copied, never shown on screen', (tester) async {
+    await _pump(tester, store: FakeStore());
+    await tester.ensureVisible(find.text('Support ID'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('RCAnonymousID'), findsNothing);
+  });
+
   testWidgets('without an id there is no Support ID row', (tester) async {
     await _pump(tester, store: FakeStore()..id = null);
     expect(find.text('Restore purchases'), findsOneWidget);
