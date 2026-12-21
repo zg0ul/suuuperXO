@@ -28,6 +28,10 @@ abstract interface class AdGateway {
 }
 
 class AdMobGateway implements AdGateway {
+  AdMobGateway({required this.onInterstitialPaid});
+
+  final OnPaidEventCallback onInterstitialPaid;
+
   @override
   Future<AdStart> initialize({required bool Function() mayStart}) async {
     try {
@@ -115,7 +119,7 @@ class AdMobGateway implements AdGateway {
       adUnitId: unitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) => done.complete(_Loaded(ad)),
+        onAdLoaded: (ad) => done.complete(_Loaded(ad..onPaidEvent = onInterstitialPaid)),
         onAdFailedToLoad: (e) {
           debugPrint('Ads: interstitial load failed: ${e.message}');
           done.complete(null);

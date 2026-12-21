@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/ad_config.dart';
 import 'package:suuuperxo/features/ads/ad_gateway.dart';
+import 'package:suuuperxo/features/ads/application/ad_revenue_reporter.dart';
 import 'package:suuuperxo/features/ads/interstitial_policy.dart';
 import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
@@ -15,7 +16,9 @@ import 'package:suuuperxo/features/store/domain/store_ids.dart';
 /// store has answered, so anything that starts ads waits for that first (see [InterstitialController.start]).
 final adsRemovedProvider = Provider<bool>((ref) => ref.watch(storeEntitlementsProvider).contains(StoreIds.noAds));
 
-final adGatewayProvider = Provider<AdGateway>((ref) => AdMobGateway());
+final adGatewayProvider = Provider<AdGateway>(
+  (ref) => AdMobGateway(onInterstitialPaid: ref.watch(adRevenueReporterProvider(AdPlacement.matchBreak))),
+);
 final adConfigProvider = Provider<AdConfig?>((ref) => AdConfig.forFlavor(appFlavor, defaultTargetPlatform));
 final adClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 

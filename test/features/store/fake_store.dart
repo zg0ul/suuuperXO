@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:suuuperxo/features/store/domain/ad_revenue.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
 import 'package:suuuperxo/features/store/domain/store_repository.dart';
@@ -39,6 +40,7 @@ class FakeStore implements StoreRepository {
   /// Completes [entitlements] when set, so a test can look at the app before ownership is known.
   Completer<void>? holdEntitlements;
   final bought = <StoreProduct>[];
+  final adRevenue = <AdRevenue>[];
   final _changes = StreamController<Set<String>>.broadcast();
 
   @override
@@ -88,4 +90,7 @@ class FakeStore implements StoreRepository {
 
   @override
   Future<String?> supportId() async => id;
+
+  @override
+  Future<void> recordAdRevenue(AdRevenue revenue) async => adRevenue.add(revenue);
 }

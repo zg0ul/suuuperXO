@@ -1,3 +1,4 @@
+import 'package:suuuperxo/features/store/domain/ad_revenue.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
 
@@ -24,4 +25,7 @@ abstract interface class StoreRepository {
   /// The id this install's purchases are recorded under, which a player sends when they need help with one. Null when
   /// there is none. Never throws.
   Future<String?> supportId();
+
+  /// Adds what an ad earned to the same reports as the purchases. Never throws: a lost report costs the player nothing.
+  Future<void> recordAdRevenue(AdRevenue revenue);
 }

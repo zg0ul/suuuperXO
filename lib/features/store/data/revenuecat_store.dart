@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' hide StoreProduct;
 import 'package:suuuperxo/features/store/data/entitlement_rules.dart';
 import 'package:suuuperxo/features/store/data/store_config.dart';
+import 'package:suuuperxo/features/store/domain/ad_revenue.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
@@ -205,6 +206,33 @@ class RevenueCatStore implements StoreRepository {
     } catch (e) {
       debugPrint('Store: no support id: $e');
       return null;
+    }
+  }
+
+  @override
+  Future<void> recordAdRevenue(AdRevenue revenue) async {
+    try {
+      await _start();
+      await Purchases.adTracker.trackAdRevenue(
+        AdRevenueData(
+          networkName: revenue.network,
+          mediatorName: AdMediatorName.adMob,
+          adFormat: revenue.fullScreen ? AdFormat.interstitial : AdFormat.banner,
+          placement: revenue.placement,
+          adUnitId: revenue.adUnitId,
+          impressionId: revenue.impressionId,
+          revenueMicros: revenue.micros,
+          currency: revenue.currency,
+          precision: switch (revenue.accuracy) {
+            AdRevenueAccuracy.exact => AdRevenuePrecision.exact,
+            AdRevenueAccuracy.publisherDefined => AdRevenuePrecision.publisherDefined,
+            AdRevenueAccuracy.estimated => AdRevenuePrecision.estimated,
+            AdRevenueAccuracy.unknown => AdRevenuePrecision.unknown,
+          },
+        ),
+      );
+    } catch (e) {
+      debugPrint('Store: ad revenue not reported: $e');
     }
   }
 

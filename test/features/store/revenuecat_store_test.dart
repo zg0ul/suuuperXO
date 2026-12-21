@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/store/data/revenuecat_store.dart';
 import 'package:suuuperxo/features/store/data/store_config.dart';
+import 'package:suuuperxo/features/store/domain/ad_revenue.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_ids.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
@@ -72,6 +73,7 @@ final _offerings = {
 void main() {
   final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   late List<String> calls;
+  Object? adReport;
   late List<String> appleOwns;
   late Set<String> revenueCatSays;
   late Map<String, Exception> failures;
@@ -80,6 +82,7 @@ void main() {
 
   setUp(() {
     calls = [];
+    adReport = null;
     appleOwns = [];
     revenueCatSays = {};
     failures = {};
@@ -94,6 +97,7 @@ void main() {
     messenger.setMockMethodCallHandler(_revenueCat, (call) async {
       calls.add(call.method);
       if (call.method == 'purchasePackage') onPurchase?.call();
+      if (call.method == 'trackAdRevenue') adReport = call.arguments;
       if (failures[call.method] case final error?) throw error;
       return switch (call.method) {
         'getOfferings' => _offerings,
@@ -283,6 +287,49 @@ void main() {
     expect(await RevenueCatStore(_appStore).supportId(), 'anonymous');
     failures['setupPurchases'] = PlatformException(code: '10');
     expect(await RevenueCatStore(_appStore).supportId(), isNull);
+  });
+
+  group('ad revenue', () {
+    const revenue = AdRevenue(
+      fullScreen: true,
+      placement: 'match_break',
+      adUnitId: 'unit',
+      impressionId: 'view-1',
+      network: 'AdMob',
+      micros: 1234,
+      currency: 'USD',
+      accuracy: AdRevenueAccuracy.estimated,
+    );
+
+    // The SDK may also announce a customer, which makes the app read Apple's record in between.
+    Iterable<String> sdkCalls() => calls.where((call) => call != 'ownedProducts');
+
+    test('reaches RevenueCat with everything it needs to add it up', () async {
+      await RevenueCatStore(_appStore).recordAdRevenue(revenue);
+      expect(sdkCalls(), ['setupPurchases', 'trackAdRevenue']);
+      expect(
+        adReport,
+        allOf([
+          containsPair('networkName', 'AdMob'),
+          containsPair('mediatorName', 'AdMob'),
+          containsPair('adFormat', 'interstitial'),
+          containsPair('placement', 'match_break'),
+          containsPair('adUnitId', 'unit'),
+          containsPair('impressionId', 'view-1'),
+          containsPair('revenueMicros', 1234),
+          containsPair('currency', 'USD'),
+          containsPair('precision', 'estimated'),
+        ]),
+      );
+    });
+
+    test('a report that fails is dropped quietly', () async {
+      failures['trackAdRevenue'] = PlatformException(code: '10');
+      await RevenueCatStore(_appStore).recordAdRevenue(revenue);
+      failures['setupPurchases'] = PlatformException(code: '10');
+      await RevenueCatStore(_appStore).recordAdRevenue(revenue);
+      expect(sdkCalls(), ['setupPurchases', 'trackAdRevenue', 'setupPurchases']);
+    });
   });
 
   test('Test Store build: RevenueCat is the only record there is, and Apple is never asked', () async {

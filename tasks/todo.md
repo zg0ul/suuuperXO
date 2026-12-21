@@ -36,7 +36,11 @@ From the owner's review of build 9. The owner rejected keeping an editable "what
 - [x] Support ID (the RevenueCat app user ID) in Settings → Purchases, copyable (2026-12-21). Checked on a simulator (dev) in English and Arabic; the clipboard held the whole id.
   - Review (Codex, 2026-12-21, working tree on `7f82fdc`): one finding, fixed with a test: something bought elsewhere later in a session was not reported until relaunch.
 - [x] Settings showed version 1.0.0 in the 1.1.0 build (2026-12-21). `localization_test.dart` now fails when the text differs from `pubspec.yaml`.
-- [ ] Ad revenue in RevenueCat: report AdMob's paid events from our own code. The ready-made `purchases_admob_flutter` needs `google_mobile_ads` 8.x and we use 9.x. Turn on "Impression-level ad revenue" in AdMob. Update the privacy page and App Privacy answers if needed.
+- [ ] Ad revenue in RevenueCat: built 2026-12-21 from our own code (the ready-made `purchases_admob_flutter` needs `google_mobile_ads` 8.x; we use 9.x). Only revenue is sent, not impressions or clicks.
+  - Verified: 724 Flutter tests, 36 Functions tests, all static checks. On a simulator (dev) the test banner's paid event reached RevenueCat's queue with the right placement, unit and ad view ID, was sent when the app came back from the background, and a refreshed banner got a new ID. Test ads earn 0. Tests only: the ad between matches. Not checked: the RevenueCat dashboard, real money.
+  - Review (Codex, 2026-12-21, working tree on `556a8f4`): no blocker. Fixed: the callback no longer holds a provider ref, a refresh test, one wrong sentence in the docs.
+  - [ ] Owner: AdMob → Settings → turn on "Impression-level ad revenue".
+  - [ ] Owner: App Privacy answers in App Store Connect may need "Advertising Data" for analytics too. The updated privacy page must be deployed before release.
 
 **Next version: optional accounts**
 - [ ] Sign in with Apple or Google, linked to the guest ID so it stays the same. Guests lose nothing; offline play still never needs the backend.

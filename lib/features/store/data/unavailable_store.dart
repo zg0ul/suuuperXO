@@ -1,3 +1,4 @@
+import 'package:suuuperxo/features/store/domain/ad_revenue.dart';
 import 'package:suuuperxo/features/store/domain/purchase_outcome.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
 import 'package:suuuperxo/features/store/domain/store_repository.dart';
@@ -26,4 +27,7 @@ class UnavailableStore implements StoreRepository {
 
   @override
   Future<String?> supportId() async => null;
+
+  @override
+  Future<void> recordAdRevenue(AdRevenue revenue) async {}
 }

@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
+import 'package:suuuperxo/features/ads/application/ad_revenue_reporter.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 
 /// Where the app-wide banner sits: at the top on menus, at the bottom in a match, nowhere in onboarding.
@@ -51,6 +52,7 @@ class AdBannerFrame extends HookConsumerWidget {
           size: AdSize.banner,
           request: const AdRequest(),
           listener: BannerAdListener(
+            onPaidEvent: ref.read(adRevenueReporterProvider(AdPlacement.banner)),
             onAdLoaded: (_) {
               if (active) loaded.value = (ad: ad!, request: request);
             },

@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
+
+import 'fake_ad_plugin.dart';
 
 Widget _frame({required bool ready, required ValueNotifier<BannerPlacement> placement}) => ProviderScope(
   overrides: [
@@ -43,48 +44,6 @@ class _CounterState extends State<_Counter> {
   }
 }
 
-/// Reads the method name, and the `adId` of a `loadBannerAd` call. The plugin's own codec is private, but `adId` is the first entry of
-/// the arguments, and every value before it is a plain string or int.
-class _AdCallReader extends StandardMessageCodec {
-  (String method, int? adId) read(ByteData message) {
-    final buffer = ReadBuffer(message);
-    final method = readValue(buffer)! as String;
-    if (method != 'loadBannerAd') return (method, null);
-    buffer.getUint8(); // the map tag
-    readSize(buffer);
-    readValue(buffer); // 'adId'
-    return (method, readValue(buffer)! as int);
-  }
-}
-
-/// Stands in for the AdMob plugin: every call succeeds, and [loaded] lets a test say "this ad finished loading".
-class _FakeAdPlugin {
-  _FakeAdPlugin(WidgetTester tester) : _messenger = tester.binding.defaultBinaryMessenger {
-    _messenger.setMockMessageHandler(_channel, (message) async {
-      if (_AdCallReader().read(message!) case ('loadBannerAd', final int id)) loads.add(id);
-      return const StandardMethodCodec().encodeSuccessEnvelope(null);
-    });
-    // The ad itself is a native view; nothing here renders it.
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform_views, (_) async => null);
-    addTearDown(() {
-      _messenger.setMockMessageHandler(_channel, null);
-      _messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
-    });
-  }
-
-  static const _channel = 'plugins.flutter.io/google_mobile_ads';
-  final TestDefaultBinaryMessenger _messenger;
-
-  /// The id of every banner the app asked to load, in order.
-  final loads = <int>[];
-
-  Future<void> loaded(int adId) => _messenger.handlePlatformMessage(
-    _channel,
-    const StandardMethodCodec().encodeMethodCall(MethodCall('onAdEvent', {'adId': adId, 'eventName': 'onAdLoaded'})),
-    (_) {},
-  );
-}
-
 final _adsAllowed = NotifierProvider<_Flag, bool>(_Flag.new);
 
 class _Flag extends Notifier<bool> {
@@ -116,7 +75,7 @@ void main() {
   testWidgets('ads turned off and on again load a fresh banner instead of showing the disposed one', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final plugin = _FakeAdPlugin(tester);
+    final plugin = FakeAdPlugin(tester);
     final container = ProviderContainer(
       overrides: [
         bannerAdsReadyProvider.overrideWith((ref) async => ref.watch(_adsAllowed)),
