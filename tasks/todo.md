@@ -609,3 +609,38 @@ Verified 22 drafts (maximum weighted length 262), 12 unique media files, embedde
 - [x] Check the solution, review the rendered frames and audio, validate the exports and run the project checks. Keep the video unpublished.
 
 The 19-second MP4, looping GIF and draft comment are in `work/reddit-showcase/`. The replay checked all 38 opening moves with GameRepository, then tapped both continuations through MetaBoardWidget. B gives O a win. A forces O's only reply and X wins. Both files decoded fully. Reviewed frames from each export and measured the stereo track at −16.0 LUFS and −1.1 dB true peak. `tool/check.sh` passed with 691 Flutter tests, 131 skipped and 36 Functions tests passed. No device recording, Reddit upload or publication. The comment attachment options for the owner's account were not verified.
+
+# FigCraft evaluation (2026-12-21)
+- [x] Verify official CLI and file boundaries. Project registrations superseded and removed.
+- [x] Exercise persistence, simultaneous writers, headless endurance and per-process costs.
+- [x] Rebuild Home, Arcade and a match, compare with Flutter and refine. Review three original directions at mobile sizes.
+- [x] Deliver editable sources, previews, workflow, verdict and verification gaps. No production edits.
+- [x] Superseding scope. Install once per user, verify client working directories and repository isolation, add a shared skill and exercise a disposable unrelated project.
+
+At e073786 with concurrent unrelated app changes, tool/check.sh passed (709 Flutter tests, 131 skipped, 36 Functions tests). The capture suite passed 35 tests. FigCraft 0.21.0 passed the 24 operations, eight reopened PNG comparisons and two short unattended runs. Both providers discovered the user skill and correct roots. See evaluation for artifacts, costs and rollback.
+
+Review follow-up. Idle discovery no longer creates a temporary writable root. A fresh-repo probe left design/ absent until first use. Added bounded replies, notification handling and child cleanup. A child ignoring termination was reaped in 5.34 seconds. The tracker and designs are uncommitted.
+- [ ] Before unattended reliance, verify a real display-off, locked, remote T3 session. Awake-only tests cannot establish this.
+- [ ] Before claiming every T3 project works, exercise new-project authoring in fresh T3 chats for each provider. Codex app-server isolation passed. Claude connected in the temporary repo but T3 prevented cross-project delegation. Desktop assessment rejected the unnotarized app. Recheck before attached use.
+
+## One FigCraft document per project (2026-12-21)
+- [x] Update the shared skill to use one native document, pages for alternatives, milestone saves, one writer and optional Git history.
+- [x] Preserve the source designs, merge the current and Arena screens with shared masters, then compare all eight exports after reopening.
+- [x] Update the index, verification script and cross-laptop instructions. Leave app work and Git history alone.
+
+At 7f82fdc, [the merged file](../design/screens/suuuperXO.figcraft) reopened in native MCP with six pages and no repairs. Verification matched all eight screen hashes, 328 linked instances and no orphans. In a disposable copy extracted from the transfer ZIP on this Mac, changing the primary master updated seven screen instances with labels and widths preserved. Original sources are under design/.runs/merge/. Other laptop and live editor refresh were not tested. Skill validator passed. tool/check.sh passed with 716 Flutter tests, 131 skipped and 36 Functions tests on the shared checkout.
+
+## Complete app design coverage and next features (2026-12-21)
+- [x] Inventory Flutter routes, nested views and main modal states. Extend the existing document on page 03 with editable frames, then check references, component links and reopened exports.
+- [x] Plan upcoming UI on page 04 from the current release tracker and roadmap. No production changes.
+- [x] Require future UI and FigCraft sync in agent rules. Add a coverage check and index. Verify the final working file and project checks.
+
+At 7f82fdc plus the local Settings and Support ID work, coverage maps 18 screen classes and the router fallback to 76 current frames. [Next features](../design/NEXT.md) maps 11 proposals. Native MCP reopened the 9,343-layer document with no repairs. Verification reproduced 90 indexed PNGs including three experiments and found 1,751 linked instances, zero orphans. Reviewed native exports and compared representative Flutter references. Transient feedback, OS surfaces, all combinations of states, RTL and device sizes were not exhaustively matched.
+
+The original coverage check missed nested screens, edits within an existing source and banner placement. Added recursive Screen discovery and a review record for visible inputs. The six regression tests and offline check passed. tool/check.sh passed with 717 Flutter tests, 131 skipped and 36 Functions tests. The final banner regression was also checked separately. The review record includes the working tree's existing uncommitted Settings, localization and support_id_row.dart changes. Keep these changes together when integrating or re-review against the intended checkout. Nothing committed.
+
+## Workspace cleanup (2026-12-22)
+- [x] Moved superseded local files to the Trash (folder `suuuperxo-cleanup-2026-12-22`): FigCraft scratch runs, prod builds 1.0.0 (3) to (6), the first store screenshots in `work/app-store/`, logo drafts and the duplicate X posts ZIP. Older entries above still name some of these paths.
+- [x] `work/` is now ignored by Git. It holds the store screenshot generator, the Play graphics, build 1.0.0 (7) and unpublished posts, so it has no backup in the repo.
+- [x] Removed the eight merged worktrees and their local branches, and cleared `build/` and Flutter's build cache. Saved first, in `work/`: the 1.1.0 (11) archive with its dSYMs and IPA, and the Reddit video sources (`reddit-showcase/source.zip`, zipped so the analyzer skips them).
+- [x] Trimmed `design/` to the FigCraft file, `DESIGN.md` and `NEXT.md` at the owner's request. The previews, reports, scripts and screen coverage check named in the entries above are gone, and `tool/check.sh` no longer checks the design.
