@@ -60,16 +60,39 @@ void main() {
     expect(find.byType(AdWidget), findsNothing);
   });
 
-  testWidgets('moving the banner between top, bottom and off never resets the screen under it', (tester) async {
+  testWidgets('a loaded banner moves between top, bottom and off, and never resets the screen under it', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final plugin = FakeAdPlugin(tester);
     final placement = ValueNotifier(BannerPlacement.top);
-    await tester.pumpWidget(_frame(ready: false, placement: placement));
+    await tester.pumpWidget(_frame(ready: true, placement: placement));
     await tester.tap(find.byType(TextButton));
-    await tester.pump();
-    for (final next in [BannerPlacement.bottom, BannerPlacement.none, BannerPlacement.top]) {
+    await tester.pumpAndSettle();
+    expect(find.text('taps 1, top 47.0, bottom 34.0'), findsOneWidget, reason: 'nothing is reserved before it loads');
+
+    await plugin.loaded(plugin.loads.single);
+    await tester.pumpAndSettle();
+    // The frame hands the banner's room on as padding: 4 + 50 + 8 on top of the safe area, or 8 + 50 + 24 below.
+    expect(find.text('taps 1, top 109.0, bottom 34.0'), findsOneWidget);
+    final ad = tester.widget<AdWidget>(find.byType(AdWidget)).ad;
+
+    for (final (next, padding) in [
+      (BannerPlacement.bottom, 'top 47.0, bottom 116.0'),
+      (BannerPlacement.none, 'top 47.0, bottom 34.0'),
+      (BannerPlacement.top, 'top 109.0, bottom 34.0'),
+    ]) {
       placement.value = next;
       await tester.pump();
+      expect(find.byType(AdWidget), findsNothing, reason: 'it waits out the page transition');
+      expect(find.text('taps 1, $padding'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      if (next != BannerPlacement.none) expect(tester.widget<AdWidget>(find.byType(AdWidget)).ad, same(ad));
     }
-    expect(find.text('taps 1, top 47.0, bottom 34.0'), findsOneWidget);
+    expect(plugin.loads, hasLength(1), reason: 'the same ad all along');
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('ads turned off and on again load a fresh banner instead of showing the disposed one', (tester) async {

@@ -16,7 +16,6 @@ import 'package:suuuperxo/core/telemetry/crash_reporting.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
-import 'package:suuuperxo/features/cosmetics/application/cosmetics_providers.dart';
 import 'package:suuuperxo/features/store/application/store_providers.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
@@ -46,8 +45,8 @@ Future<void> main() async {
   AppLifecycleListener(onShow: () => unawaited(container.read(storeEntitlementsProvider.notifier).sync()));
   // Ads start on a menu, after the player's first finished match (see AdsStartedNotifier), never over a match.
   appRouter.routerDelegate.addListener(() {
-    final placement = bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration));
-    unawaited(container.read(adsStartedProvider.notifier).onScreen(menu: placement == BannerPlacement.top));
+    final menu = adsMayStartOn(currentLocation(appRouter.routerDelegate.currentConfiguration));
+    unawaited(container.read(adsStartedProvider.notifier).onScreen(menu: menu));
   });
   runApp(UncontrolledProviderScope(container: container, child: const SuuuperXOApp()));
 }
@@ -69,19 +68,10 @@ class SuuuperXOApp extends ConsumerWidget {
       // One banner for the whole app: on top on menus, at the bottom in a match, none in onboarding.
       builder: (context, child) => ListenableBuilder(
         listenable: appRouter.routerDelegate,
-        builder: (context, _) {
-          final placement = bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration));
-          // Under a match the strip wears the board theme's screen colour; on menus, the app's.
-          return Consumer(
-            builder: (context, ref, _) => AdBannerFrame(
-              placement: placement,
-              color: placement == BannerPlacement.bottom
-                  ? ref.watch(equippedBoardThemeProvider).screen
-                  : AppTheme.canvas,
-              child: child!,
-            ),
-          );
-        },
+        builder: (context, _) => AdBannerFrame(
+          placement: bannerPlacementFor(currentLocation(appRouter.routerDelegate.currentConfiguration)),
+          child: child!,
+        ),
       ),
     );
   }

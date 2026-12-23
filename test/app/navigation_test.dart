@@ -8,16 +8,20 @@ import 'package:suuuperxo/app/router.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/presentation/screens/game_screen.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
+import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/coached_game_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/how_to_play_screen.dart';
 import 'package:suuuperxo/features/onboarding/presentation/screens/practice_game_screen.dart';
+import 'package:suuuperxo/features/progression/presentation/widgets/coin_pill.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/join_room_screen.dart';
 import 'package:suuuperxo/features/rooms/presentation/screens/room_screen.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
+import 'package:suuuperxo/features/stats/presentation/screens/stats_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 
 import '../features/rooms/fake_room_client.dart';
 
@@ -93,62 +97,112 @@ void main() {
     await expectSlidesBack(tester, from: HowToPlayScreen, to: HomeScreen);
   });
 
-  testWidgets('Settings opens How to play, and back returns to Settings', (tester) async {
-    await mount(tester, '/settings');
+  testWidgets('the gear on Me opens Settings, which opens How to play; each goes back', (tester) async {
+    await mount(tester, '/me');
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
     await tester.tap(find.text('How to play'));
     await tester.pumpAndSettle();
-    expect(find.byType(HowToPlayScreen), findsOneWidget);
     await tester.tap(back);
     await expectSlidesBack(tester, from: HowToPlayScreen, to: SettingsScreen);
+    await tester.tap(back);
+    await expectSlidesBack(tester, from: SettingsScreen, to: StatsScreen);
   });
 
-  testWidgets('back from setup returns to the tab that opened it', (tester) async {
-    await mount(tester, '/modes');
-    await tester.ensureVisible(find.text('Pass & play'));
-    await tester.tap(find.text('Pass & play'));
+  testWidgets('the coins keep the same place and size on every tab', (tester) async {
+    await mount(tester, '/home');
+    final rects = <String, Rect>{};
+    for (final tab in NavTab.values) {
+      appRouter.go(tab.path);
+      await tester.pumpAndSettle();
+      rects[tab.name] = tester.getRect(find.byType(CoinPill));
+    }
+    expect(rects.values.toSet(), hasLength(1), reason: '$rects');
+  });
+
+  testWidgets('tabs scroll behind the bar, and their last item can be scrolled clear of it', (tester) async {
+    await mount(tester, '/locker');
+    final bar = tester.getRect(find.byType(BottomNavWidget));
+    final list = find.descendant(of: find.byType(LockerScreen), matching: find.byType(CustomScrollView));
+    expect(tester.getRect(list).bottom, greaterThan(bar.top));
+    await tester.tap(find.text('Boards'));
+    await tester.pumpAndSettle();
+    await tester.drag(list, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Synthwave')).bottom, lessThan(bar.top));
+  });
+
+  testWidgets('a try-on survives opening the item, and comes off when the Locker is left', (tester) async {
+    await mount(tester, '/locker');
+    await tester.tap(find.text('Puff'));
+    await tester.pumpAndSettle();
+    expect(find.text('Puff'), findsNWidgets(2), reason: 'its tile and the preview');
+
+    await tester.tap(find.byIcon(Icons.open_in_full_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.text('Puff'), findsNWidgets(2));
+
+    await tester.tap(find.text('Me'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Locker'));
+    await tester.pumpAndSettle();
+    expect(find.text('Puff'), findsOneWidget);
+    expect(find.text('Exo'), findsNWidgets(2));
+  });
+
+  testWidgets('back from setup returns to the Play tab', (tester) async {
+    await mount(tester, '/home');
+    await tester.ensureVisible(find.text('Two players'));
+    await tester.tap(find.text('Two players'));
     await tester.pumpAndSettle();
     expect(find.byType(SetupScreen), findsOneWidget);
     await tester.tap(back);
-    await expectSlidesBack(tester, from: SetupScreen, to: ModeScreen);
+    await expectSlidesBack(tester, from: SetupScreen, to: HomeScreen);
   });
 
-  testWidgets('the Arcade starts the mode and clock the player picked', (tester) async {
-    await mount(tester, '/modes');
+  testWidgets('the picked mode and clock show on the Play tab and start the match', (tester) async {
+    await mount(tester, '/home');
+    expect(find.text('No timer'), findsOneWidget);
+    await tester.tap(find.text('Classic'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ModeScreen), findsOneWidget);
     await tester.tap(find.text('Reset Rush'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('15s per turn'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('15s per turn'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Pass & play'));
-    await tester.tap(find.text('Pass & play'));
+    await tester.tap(find.text('Done'));
+    await expectSlidesBack(tester, from: ModeScreen, to: HomeScreen);
+    expect(find.text('Reset Rush'), findsOneWidget);
+    expect(find.text('15s per turn'), findsOneWidget);
+    await tester.ensureVisible(find.text('Two players'));
+    await tester.tap(find.text('Two players'));
     await tester.pumpAndSettle();
     expect(find.byType(SetupScreen), findsOneWidget);
     expect(find.text('Reset Rush · 15s'), findsOneWidget);
   });
 
-  testWidgets('Home and the Arcade share the picked mode', (tester) async {
-    await mount(tester, '/home');
-    await tester.ensureVisible(find.text('Reset Rush'));
+  testWidgets('only the picked mode is ticked and shows its rules', (tester) async {
+    await mount(tester, '/modes');
+    expect(find.text('Win three small boards in a line.'), findsOneWidget);
+    expect(find.textContaining('every open board is wiped'), findsNothing);
+    // One tick for the mode, one for the clock.
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
     await tester.tap(find.text('Reset Rush'));
     await tester.pumpAndSettle();
-    appRouter.go('/modes');
-    await tester.pumpAndSettle();
-    final card = find.ancestor(
-      of: find.text('Reset Rush'),
-      matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true),
-    );
-    expect(card, findsWidgets);
-    await tester.ensureVisible(find.text('Pass & play'));
-    await tester.tap(find.text('Pass & play'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reset Rush'), findsOneWidget);
+    expect(find.text('Win three small boards in a line.'), findsNothing);
+    expect(find.textContaining('every open board is wiped'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsNWidgets(2));
   });
 
   testWidgets('a running match opens the menu on back, and quitting slides back to Home', (tester) async {
     await mount(tester, '/home');
-    await tester.ensureVisible(find.text('Pass & play'));
-    await tester.tap(find.text('Pass & play'));
+    await tester.ensureVisible(find.text('Two players'));
+    await tester.tap(find.text('Two players'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start game'));
     await tester.pumpAndSettle();
@@ -183,8 +237,8 @@ void main() {
 
   testWidgets('a typed code opens the invitation, and back returns to the code field', (tester) async {
     await mount(tester, '/home');
-    await tester.ensureVisible(find.text('With a friend'));
-    await tester.tap(find.text('With a friend'));
+    await tester.ensureVisible(find.text('Friend online'));
+    await tester.tap(find.text('Friend online'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ABCD1234');
     await tester.pump();

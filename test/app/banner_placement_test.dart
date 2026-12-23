@@ -8,16 +8,43 @@ import 'package:suuuperxo/app/splash_route.dart';
 import 'package:suuuperxo/features/ads/presentation/widgets/ad_banner_frame.dart';
 
 void main() {
-  test('the banner sits on top on menus, at the bottom in a match, and is off in onboarding and How to play', () {
+  test('the banner sits on top wherever there is a back button, and at the bottom of anything played like a match', () {
     expect(bannerPlacementFor('/splash'), BannerPlacement.none);
-    expect(bannerPlacementFor(HowToPlayRoute.path), BannerPlacement.none);
-    expect(bannerPlacementFor(HowToPlayRoute.practice), BannerPlacement.none);
-    for (final menu in ['/home', '/stats', '/modes', '/locker', '/settings', '/setup', '/play-together', '/locker/x']) {
-      expect(bannerPlacementFor(menu), BannerPlacement.top, reason: menu);
+    for (final top in [
+      '/home',
+      '/puzzles',
+      '/locker',
+      '/me',
+      '/modes',
+      '/settings',
+      '/setup',
+      '/play-together',
+      '/locker/x',
+      HowToPlayRoute.path,
+      PuzzleRoute.path,
+    ]) {
+      expect(bannerPlacementFor(top), BannerPlacement.top, reason: top);
     }
-    expect(bannerPlacementFor('/game'), BannerPlacement.bottom);
-    expect(bannerPlacementFor('/room/abc123'), BannerPlacement.bottom);
-    expect(bannerPlacementFor(PuzzleRoute.path), BannerPlacement.bottom, reason: 'a puzzle is played like a match');
+    for (final match in ['/game', '/room/abc123', HowToPlayRoute.practice]) {
+      expect(bannerPlacementFor(match), BannerPlacement.bottom, reason: match);
+    }
+  });
+
+  test('ads, with their consent form and tracking prompt, never start on the rules, practice or a puzzle', () {
+    for (final menu in ['/home', '/puzzles', '/locker', '/me', '/settings', '/setup']) {
+      expect(adsMayStartOn(menu), isTrue, reason: menu);
+    }
+    for (final other in [
+      '',
+      '/splash',
+      '/game',
+      '/room/abc123',
+      HowToPlayRoute.path,
+      HowToPlayRoute.practice,
+      PuzzleRoute.path,
+    ]) {
+      expect(adsMayStartOn(other), isFalse, reason: other);
+    }
   });
 
   // Wired like main.dart. go_router announces the first route while the app is still building, so the

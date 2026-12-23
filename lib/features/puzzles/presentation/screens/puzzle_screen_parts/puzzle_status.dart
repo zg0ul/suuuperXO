@@ -2,18 +2,20 @@ part of '../puzzle_screen.dart';
 
 /// What is happening now: your move and how many are left, the check, the answer, a miss or the win.
 class _PuzzleStatus extends ConsumerWidget {
-  const _PuzzleStatus({required this.view, required this.isToday});
+  const _PuzzleStatus({required this.view, required this.day});
 
   final PuzzleView view;
 
-  /// Only today's win promises a new puzzle tomorrow.
-  final bool isToday;
+  final DateTime day;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final solved = view.phase == PuzzlePhase.solved;
-    final streak = puzzleStreak(ref.watch(puzzleProgressProvider), ref.read(puzzleClockProvider)());
+    final streak = ref.watch(puzzleStreakProvider);
+    final late = ref.watch(puzzleProgressProvider).late.contains(day);
+    // Only today's win promises a new puzzle tomorrow.
+    final isToday = day == ref.watch(puzzleTodayProvider);
     final (title, body) = switch (view.phase) {
       PuzzlePhase.loading => (l10n.puzzleLoading, null),
       PuzzlePhase.unavailable => (l10n.puzzleUnavailable, null),
@@ -25,6 +27,8 @@ class _PuzzleStatus extends ConsumerWidget {
         l10n.puzzleSolved,
         view.hintUsed
             ? l10n.puzzleSolvedWithHint
+            : late
+            ? l10n.puzzleSolvedLate
             : isToday
             ? '${l10n.puzzleSolvedBody} ${l10n.puzzleStreak(streak)}'
             : l10n.puzzleStreak(streak),

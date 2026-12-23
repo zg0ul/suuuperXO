@@ -30,11 +30,13 @@ class AchievementsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppTheme.canvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             ScreenHeader(
               title: l10n.achievements,
               subtitle: l10n.achievementsSubtitle(unlocked, achievementCatalog.length),
+              trailing: const CoinPill(),
               onBack: () => leaveScreen(context),
             ),
             Padding(
@@ -49,13 +51,17 @@ class AchievementsScreen extends ConsumerWidget {
                       style: AppTypography.style(AppTypography.title, weight: FontWeight.w700, color: Colors.white),
                     ),
                   ),
-                  const CoinPill(),
                 ],
               ),
             ),
             Expanded(
               child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.s20, AppSpacing.s8, AppSpacing.s20, AppSpacing.s20),
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.s20,
+                  AppSpacing.s8,
+                  AppSpacing.s20,
+                  AppSpacing.s20 + MediaQuery.paddingOf(context).bottom,
+                ),
                 itemCount: achievementCatalog.length,
                 separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s8),
                 itemBuilder: (context, i) {

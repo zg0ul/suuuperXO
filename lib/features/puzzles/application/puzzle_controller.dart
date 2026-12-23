@@ -147,7 +147,7 @@ class PuzzleController extends Notifier<PuzzleView> {
       final today = _isToday;
       final progression = ref.read(progressionProvider.notifier);
       final solvedBefore =
-          ref.read(puzzleProgressProvider).contains(DateTime(day.year, day.month, day.day)) ||
+          ref.read(puzzleProgressProvider).solved.contains(DateTime(day.year, day.month, day.day)) ||
           progression.puzzleRewarded(day);
       if (!solvedBefore) {
         ref.read(appAnalyticsProvider).puzzleSolved(winIn: puzzle.winIn, today: today, hinted: _hintUsed);

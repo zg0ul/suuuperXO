@@ -11,7 +11,7 @@ import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/action_tile.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
 
-/// Play vs Bot, With a friend and Pass & play, each starting the mode and clock in [playSelectionProvider].
+/// Play vs Bot, Friend online and Two players, each starting the mode and clock in [playSelectionProvider].
 class PlayActions extends ConsumerWidget {
   const PlayActions({super.key});
 
@@ -37,8 +37,9 @@ class PlayActions extends ConsumerWidget {
           children: [
             Expanded(
               child: ActionTile(
-                icon: Icons.group_rounded,
-                label: l10n.withAFriend,
+                icon: Icons.link_rounded,
+                label: l10n.friendOnline,
+                hint: l10n.friendOnlineHint,
                 color: AppTheme.pink,
                 onTap: () => unawaited(
                   context.push<void>(
@@ -52,7 +53,8 @@ class PlayActions extends ConsumerWidget {
             Expanded(
               child: ActionTile(
                 icon: Icons.phone_android_rounded,
-                label: l10n.passAndPlay,
+                label: l10n.twoPlayers,
+                hint: l10n.twoPlayersHint,
                 color: AppTheme.periwinkle,
                 onTap: () => unawaited(
                   context.push<void>(

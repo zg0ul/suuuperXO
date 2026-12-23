@@ -106,10 +106,11 @@ class PlayTogetherScreen extends HookConsumerWidget {
     return Scaffold(
       backgroundColor: AppTheme.canvas,
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             ScreenHeader(
-              title: l10n.withAFriend,
+              title: l10n.friendOnline,
               subtitle: l10n.playFriendSubtitle,
               onBack: () => leaveScreen(context),
             ),
@@ -118,7 +119,12 @@ class PlayTogetherScreen extends HookConsumerWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                      AppSpacing.s16 + MediaQuery.paddingOf(context).bottom,
+                    ),
                     children: [
                       _CreateRoomCard(
                         variant: variant.value,

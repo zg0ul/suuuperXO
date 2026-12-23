@@ -3,9 +3,8 @@ part of '../mode_screen.dart';
 class _Pill extends StatelessWidget {
   final String label;
   final Color fill;
-  final Color text;
 
-  const _Pill({required this.label, required this.fill, required this.text});
+  const _Pill({required this.label, required this.fill});
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +18,7 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8, vertical: AppSpacing.s2),
         child: Text(
           label,
-          style: AppTypography.style(AppTypography.labelSmall, weight: FontWeight.w700, color: text),
+          style: AppTypography.style(AppTypography.labelSmall, weight: FontWeight.w700, color: AppTheme.ink),
         ),
       ),
     );

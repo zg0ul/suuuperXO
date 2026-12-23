@@ -16,8 +16,8 @@ import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/features/progression/presentation/widgets/reward_summary_view.dart';
 import 'package:suuuperxo/features/puzzles/application/puzzle_controller.dart';
 import 'package:suuuperxo/features/puzzles/application/puzzle_providers.dart';
+import 'package:suuuperxo/features/puzzles/application/puzzle_today.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
-import 'package:suuuperxo/features/puzzles/domain/puzzle_streak.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/screen_header.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
@@ -26,16 +26,18 @@ import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 part 'puzzle_screen_parts/day_stepper.dart';
 part 'puzzle_screen_parts/puzzle_status.dart';
 
-/// The daily puzzle: find the one move that forces a win in the moves given. It opens on today's; the arrows step
-/// back through earlier days. Every puzzle is made on the phone from its date (see `generateDailyPuzzle`).
+/// The daily puzzle: find the one move that forces a win in the moves given. It opens on [day], or today's when
+/// null; the arrows step back through earlier days. Every puzzle is made on the phone from its date (see `generateDailyPuzzle`).
 class PuzzleScreen extends HookConsumerWidget {
-  const PuzzleScreen({super.key});
+  const PuzzleScreen({super.key, this.day});
+
+  final DateTime? day;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final today = calendarDay(ref.read(puzzleClockProvider)());
-    final day = useState(today);
+    final today = ref.watch(puzzleTodayProvider);
+    final day = useState(this.day ?? today);
     final view = ref.watch(puzzleControllerProvider(day.value));
     final controller = ref.read(puzzleControllerProvider(day.value).notifier);
     final theme = ref.watch(equippedBoardThemeProvider);
@@ -97,7 +99,7 @@ class PuzzleScreen extends HookConsumerWidget {
                 ),
               ),
             ),
-            _PuzzleStatus(view: view, isToday: day.value == today),
+            _PuzzleStatus(view: view, day: day.value),
             if (view.phase == PuzzlePhase.solved)
               Padding(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s8, AppSpacing.s16, AppSpacing.none),

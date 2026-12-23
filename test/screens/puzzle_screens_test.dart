@@ -15,7 +15,7 @@ import 'package:suuuperxo/features/puzzles/application/puzzle_providers.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_play.dart';
 import 'package:suuuperxo/features/puzzles/presentation/screens/puzzle_screen.dart';
-import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_link.dart';
+import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_card.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
 import '../features/puzzles/puzzle_controller_test.dart' show directEngine;
@@ -81,7 +81,7 @@ void main() {
       tester,
       const Scaffold(
         backgroundColor: AppTheme.canvas,
-        body: Center(child: DailyPuzzleLink()),
+        body: Center(child: DailyPuzzleCard()),
       ),
     );
     await _shot(tester, 'puzzle_home_card');

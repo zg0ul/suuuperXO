@@ -5,18 +5,24 @@ class PuzzleProgressStore {
   PuzzleProgressStore(this._prefs);
 
   static const solvedKey = 'puzzles.solved_v1';
+  static const lateKey = 'puzzles.late_v1';
   static const hintedKey = 'puzzles.hinted_v1';
 
   final SharedPreferences _prefs;
 
   Set<DateTime> solvedDays() => _days(solvedKey);
 
+  /// The solved days whose puzzle was solved after its own day. Days saved before this list existed count as on time.
+  Set<DateTime> lateDays() => _days(lateKey);
+
   /// Days a hint was shown. Such a day is never marked solved afterwards, however often it is reopened.
   Set<DateTime> hintedDays() => _days(hintedKey);
 
   /// Does nothing for a day with a hint. A day solved before any hint stays solved.
-  Future<void> markSolved(DateTime day) async {
+  Future<void> markSolved(DateTime day, {bool late = false}) async {
     if (hintedDays().contains(_date(day))) return;
+    // First, so an app killed between the two writes never leaves a late day counting toward the streak.
+    if (late) await _add(lateKey, day);
     await _add(solvedKey, day);
   }
 

@@ -11,7 +11,7 @@ import 'package:suuuperxo/features/puzzles/application/puzzle_providers.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_play.dart';
 import 'package:suuuperxo/features/puzzles/presentation/screens/puzzle_screen.dart';
-import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_link.dart';
+import 'package:suuuperxo/features/puzzles/presentation/widgets/daily_puzzle_card.dart';
 import 'package:suuuperxo/l10n/generated/app_localizations_en.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
@@ -38,7 +38,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/home',
-          builder: (_, _) => const Scaffold(body: Center(child: DailyPuzzleLink())),
+          builder: (_, _) => const Scaffold(body: Center(child: DailyPuzzleCard())),
         ),
         GoRoute(path: PuzzleRoute.path, builder: (_, _) => const PuzzleScreen()),
       ],
@@ -68,7 +68,7 @@ void main() {
   }
 
   Future<void> openPuzzle(WidgetTester tester) async {
-    await tester.tap(find.byType(DailyPuzzleLink));
+    await tester.tap(find.byType(DailyPuzzleCard));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
@@ -108,10 +108,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(
-      find.bySemanticsLabel('${l10n.puzzleTitle}, ${l10n.puzzleSolvedTag} · ${l10n.puzzleStreak(1)}'),
+      find.bySemanticsLabel('${l10n.puzzleSolvedCard}, ${l10n.puzzleNextTomorrow}, ${l10n.puzzleStreak(1)}'),
       findsOneWidget,
     );
-    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
 
   testWidgets('a miss says so, and Try again puts the position back', (tester) async {
@@ -160,7 +160,8 @@ void main() {
     }
     expect(find.text(l10n.puzzleSolved), findsOneWidget);
     expect(find.textContaining(l10n.puzzleSolvedBody), findsNothing);
-    expect(find.text(l10n.puzzleStreak(1)), findsOneWidget);
+    expect(find.text(l10n.puzzleStreak(1)), findsNothing, reason: 'a late solve starts no streak');
+    expect(find.text(l10n.puzzleSolvedLate), findsOneWidget);
   });
 
   testWidgets('a weekend puzzle is a win in 3', (tester) async {

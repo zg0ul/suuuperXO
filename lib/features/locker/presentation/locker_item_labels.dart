@@ -60,14 +60,24 @@ extension LockerItemLabels on CosmeticDefinition {
     Rarity.legendary => (label: l10n.lockerRarityLegendary, kind: TagKind.legendary),
   };
 
-  String unlockText(AppLocalizations l10n) => switch (unlock) {
+  /// What it takes to get this. [sold] is false on a build with no store: a pack item then has no way to be unlocked.
+  String unlockText(AppLocalizations l10n, {bool sold = true}) => switch (unlock) {
     MatchesCompleted(:final count) => l10n.lockerUnlockMatches(count),
     Level(:final level) => l10n.lockerUnlockLevel(level),
     Achievement(:final id) => l10n.lockerUnlockAchievement(achievementName(l10n, id)),
     Coins(:final price) => l10n.lockerUnlockCoins(price),
-    Purchase() => l10n.lockerUnlockSupporterPack,
+    Purchase() when sold => l10n.lockerUnlockSupporterPack,
     _ => l10n.lockerUnlockUnavailable,
   };
+
+  /// Sorts locked items: earned by playing first, then coins from cheap to dear, then the pack.
+  int get unlockOrder => switch (unlock) {
+    MatchesCompleted() || Level() || Achievement() => 0,
+    Coins(:final price) => price,
+    _ => _lastInOrder,
+  };
+
+  static const _lastInOrder = 1 << 30;
 
   /// Null when the condition has no measurable progress.
   String? progressText(AppLocalizations l10n, UnlockProgress? progress) => switch (unlock) {

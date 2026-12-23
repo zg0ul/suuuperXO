@@ -5,28 +5,27 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
-import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/ads/application/ad_revenue_reporter.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
+import 'package:suuuperxo/features/ads/presentation/widgets/banner_insets.dart';
 
-/// Where the app-wide banner sits: at the top on menus, at the bottom in a match, nowhere in onboarding.
-enum BannerPlacement { none, top, bottom }
+export 'package:suuuperxo/features/ads/presentation/widgets/banner_insets.dart' show BannerPlacement;
 
-/// Puts one standard 320×50 banner above or below [child] for the whole app, so it survives navigation
-/// instead of reloading on every screen. The banner takes over that edge's safe-area inset while it shows.
+/// Lays one standard 320×50 banner over the top or bottom of [child] for the whole app, so it survives navigation
+/// instead of reloading on every screen. Each page keeps clear of it by itself (`BannerSpace` in `app/`).
 ///
 /// Nothing is reserved until an ad has loaded, and a failure leaves the layout untouched:
 /// ads never block or break a match. It also steps aside while the keyboard is open.
 class AdBannerFrame extends HookConsumerWidget {
-  const AdBannerFrame({super.key, required this.placement, required this.child, this.color = AppTheme.canvas});
+  const AdBannerFrame({super.key, required this.placement, required this.child});
 
   final BannerPlacement placement;
   final Widget child;
 
-  /// The strip around the ad. Under a match it takes the board theme's screen colour, so it reads as part of it.
-  final Color color;
-
   static const _retryAfter = Duration(minutes: 1);
+
+  /// How long a page takes to slide in on iOS, the slower of the two platforms.
+  static const _pageTransition = Duration(milliseconds: 500);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,50 +77,49 @@ class AdBannerFrame extends HookConsumerWidget {
     final current = loaded.value;
     final ad = current != null && current.request == request && identical(current.ad, live.value) ? current.ad : null;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final showing = ready && ad != null && !keyboardOpen ? placement : BannerPlacement.none;
-    // One key for the ad, so moving between top and bottom carries the same platform view along.
-    final adKey = useMemoized(GlobalKey.new);
+    final showing = ready && ad != null && !keyboardOpen;
+    // Changing edges, the banner waits out the page transition: it must not land on the page being left, where a
+    // finger may be about to tap.
+    final settled = useState(placement);
+    useEffect(() {
+      if (settled.value == placement) return null;
+      return Timer(_pageTransition, () => settled.value = placement).cancel;
+    }, [placement]);
 
-    Widget strip({required bool top}) => ColoredBox(
-      color: color,
-      child: SafeArea(
-        top: top,
-        bottom: !top,
-        child: Padding(
-          // On menus the ad sits under the status bar with a little air below it. In a match it floats
-          // low with a wide gap above, clear of the board and buttons.
-          padding: top
-              ? const EdgeInsets.only(top: AppSpacing.s4, bottom: AppSpacing.s8)
-              : const EdgeInsets.only(top: AppSpacing.s24, bottom: AppSpacing.s8),
-          // The strip spans the screen in the app's colour; the ad keeps its own 320×50 size.
-          child: Center(
-            heightFactor: 1,
-            child: SizedBox(
-              key: adKey,
-              width: ad!.size.width.toDouble(),
-              height: ad.size.height.toDouble(),
-              child: AdWidget(ad: ad),
+    final media = MediaQuery.of(context);
+    final strip = showing ? bannerStrip(placement, media.padding) : EdgeInsets.zero;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Pages read [BannerInsets]. The padding is for what opens over them, such as bottom sheets.
+        MediaQuery(
+          data: media.copyWith(
+            padding: media.padding.copyWith(
+              top: strip.top > 0 ? strip.top : null,
+              bottom: strip.bottom > 0 ? strip.bottom : null,
             ),
           ),
+          child: BannerInsets(showing: showing, safeArea: media.padding, child: child),
         ),
-      ),
-    );
-
-    // The screen is keyed, so it keeps its state (and the app's navigator) wherever the banner goes.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showing == BannerPlacement.top) strip(top: true),
-        Expanded(
-          key: const ValueKey(BannerPlacement),
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: showing == BannerPlacement.top,
-            removeBottom: showing == BannerPlacement.bottom,
-            child: child,
+        if (showing && placement != BannerPlacement.none)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: placement == BannerPlacement.top ? media.padding.top + AppSpacing.s4 : null,
+            bottom: placement == BannerPlacement.bottom ? media.padding.bottom + AppSpacing.s8 : null,
+            child: Offstage(
+              offstage: settled.value != placement,
+              // The ad keeps its own 320×50 size.
+              child: Center(
+                heightFactor: 1,
+                child: SizedBox(
+                  width: ad.size.width.toDouble(),
+                  height: ad.size.height.toDouble(),
+                  child: AdWidget(ad: ad),
+                ),
+              ),
+            ),
           ),
-        ),
-        if (showing == BannerPlacement.bottom) strip(top: false),
       ],
     );
   }

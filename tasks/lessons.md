@@ -66,3 +66,6 @@
 - **When two branches each pass, the merge can still fail.** New catalog items made store tests ambiguous ("Buy for", "Supporter Pack" appeared twice). Scope finders to the widget under test.
 - **Ask before switching a test build's flavor.** TestFlight test builds are staging by default. Payments only work in prod, because Apple ties the products to `com.zg0ul.suuuperxo`. I started a prod build without asking, and the owner stopped it. Next time, explain the constraint first; the owner then chose prod.
 - **A version Apple has approved is closed for new builds.** After 1.0.0 was approved, uploading 1.0.0 (9) failed with "train version '1.0.0' is closed". Bump `version:` in `pubspec.yaml` before building a prod upload.
+
+## Test runs (2026-12-23)
+- Run one `flutter test` at a time in a checkout, and not beside an iOS build. Every run rebuilds `build/native_assets`, so two at once fail with "can't open file … objective_c.dylib", which looks like a broken test. Use `flutter test --no-pub -j 6` for speed; static checks and the Functions tests can run beside it.

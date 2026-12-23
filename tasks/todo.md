@@ -9,6 +9,62 @@ This is the latest release status. The detailed sections below retain the eviden
 - **Ads:** prod release builds request real AdMob ads from build 4 (interstitials) and build 5 (plus a bottom banner and iOS ATT). AdMob consent messages (EU, US) and the iOS IDFA explainer are published. Real ads get no fill until AdMob approves the account and apps.
 - **Next:** wait for Play's review and AdMob approval; associate the AdMob apps with public store listings when available. Real ads stay empty until AdMob approves (the owner's TestFlight install shows no banner for that reason). A staging build (Google test ads) is installed on the owner's iPhone to see the ad layout.
 
+# Four tabs: Play, Puzzles, Locker, Me (2026-12-23)
+
+Owner approved the FigCraft design and one rule: only puzzles solved on their own day count toward the streak. The owner has more UI changes to list before 1.1.0 is published.
+
+- [x] Home and Play are one tab. It shows today's puzzle, the picked mode and three ways to play (bot, friend online, two players on one phone). The mode list opens from the mode card.
+- [x] Puzzles tab: today's puzzle, the streak and a calendar back to the first puzzle (2026-12-14). A dot on the tab until today's puzzle is finished.
+- [x] Me tab: level, achievements and results, with Settings behind the gear.
+- [x] One header (`TabHeader`) on every tab, so the coins do not move. Tabs scroll behind the navbar. The picked mode has a check mark; the others have no coloured outline.
+- [x] Design file: approved frames moved to Current screens, old Home, Arcade and Stats to Archive. Compared with the backup from before the sync: only the frames meant to change differ. The smaller Play layout for the ad banner is not drawn.
+- Review (Codex, 2026-12-23, working tree on `ac94ec9`): two clock findings.
+  - Fixed, test failed first: a puzzle finished before its day, after moving the phone's clock back, counted toward the streak.
+  - Kept on purpose: if the clock or time zone jumps while the app stays open, "today" is stale until the app is reopened or its midnight timer fires.
+- Checks: 745 Flutter tests (132 skipped), 36 Functions tests, formatting, architecture, UI and analyzer all pass.
+- [x] Simulator (dev, iPhone, iOS 26.4, with the test banner): coins in the same place on all four tabs; Settings and back; Reset Rush with 15 s picked, shown on Play and used by the match; December 22 solved late turned green with no streak; today's puzzle gave a 1-day streak and cleared the dot; both survived a relaunch; Arabic with the real font.
+  - Found there and fixed, test failed first: with the ad banner, the tiles touched the navbar and "How to play" was hidden. The mascots and logo now shrink when height is short.
+- Debt: `_roomyHeight` in `home_screen.dart` is a measured number (623). Adding a row to Play means measuring it again; `tabs_screens_test.dart` fails if it no longer fits.
+- Not checked: a real phone, Android, VoiceOver. Tests only: Play without an ad (a new player's first screen; exact fit at 390×844), friend online, hinted days in the calendar, and midnight passing while the app is open. On an iPhone SE, Play still scrolls to "How to play".
+
+# Locker redesign and navigation lag (2026-12-23)
+
+Owner approved the "Locker you can try on" frames and reported a bit of lag when moving between screens.
+
+**Lag**: measured on the owner's iPhone (60 Hz) in a release build that sends real taps and records every frame, 15 moves, 2 rounds, three setups: normal, without vibration, without ads.
+- [x] Before: no dropped frames in 90 moves; the first new frame is on screen 6 to 30 ms after the finger lifts. Vibration makes no difference. The one fault: with an ad showing, starting a match moved the page being left by 62 pt during the slide (0 pt without an ad).
+- [x] Cause: `AdBannerFrame` resized the whole navigator, so both pages took the new page's layout. Fix: the banner lies over the pages, each page keeps its own room (`BannerSpace`), and the ad hides during the slide.
+- [x] After: the page being left moves 0 pt with an ad showing (2 of 2 match starts; 62 pt in 4 of 4 before), still no dropped frames, and the slowest frame when a match starts takes 7 ms to build instead of 12. Only the first round counts (48 moves): the app went to the background during the second.
+- Not changed: the page slide itself is iOS's standard 500 ms. Android was not measured.
+
+**Locker**
+- [x] The preview at the top wears what you tap: an owned item is equipped at once, a locked one is tried on with one action (buy, see the pack, or how to unlock). After buying, the action becomes Equip.
+- [x] Leaving the tab, or picking another category, goes back to what you wear. Coming back from an item's own page keeps the try-on.
+- [x] Four categories in one row, three items per row, "Yours" then "Still to get" (earned by playing, then coins by price, then the pack). Every locked item shows its price, level or progress.
+- [x] The preview stays in place when there is room for it and the grid; on a small phone or with large text it scrolls with the grid.
+- [x] Buying and equipping live in one place for the preview and the item page (`lockerAction`).
+- [x] Design file: approved frames in Current screens, old Locker frames in Archive, the four Store frames redrawn with the new top.
+- Review (Codex, 2026-12-23, working tree on `ac94ec9`): no blocker. Three findings, all closed: the preview ignored Reduce Motion when scrolling back (test failed first); a tall sheet opened from an item page could go under the top ad (reproduced: its top was at 0; now stops below); the test for moving the banner never loaded an ad (it does now).
+- Simulator (dev, iPhone, iOS 26.4, test banner): categories, Lava and Candy Pop tried on, effects, and a recording of a match starting: the page being left does not move, and the ad comes back once the match is in place.
+- Checks: 764 Flutter tests (132 skipped) and all static checks pass. Functions were not touched.
+- Known, cosmetic: swiping back from practice, an online room or a finished match shows the ad over the bottom of the page underneath until the finger lifts.
+- Last check before the commit (simulator, dev): equipping, leaving the tab and opening an item page during a try-on, the Supporter Pack popup and the delete-data sheet below the ad, and the Locker in Arabic. Found and fixed there: with the real Arabic font the preview's button was cut off by 1 pt (tests use a shorter placeholder font); a card alone in its row was as wide as the row for screen readers (test failed first).
+- Not checked: Android, VoiceOver itself. Tests only: buying with coins.
+
+# Owner's notes on the new tabs (2026-12-23)
+
+- [x] The ad banner shows at the top of How to play and puzzles and below the practice match, so the back button no longer moves. The consent form still never opens there (`adsMayStartOn`).
+- [x] Locker item page: the coins stay where the tabs have them, and the button reads "Buy for", a coin and the price. Screen readers still say "Buy for 900 coins".
+- [x] Settings, Achievements and Play together run behind the home indicator instead of being cut off above it.
+- [x] Pressing a card moves only the card. Cards without a fixed height used to grow by 4 pt.
+- [x] Popups dim the page to 85% ink (sheets 54% before, match menu 70%). The Supporter Pack popup has its own background; "Restore purchases" used to sit on the page's button.
+- [x] Locker redesign: approved and built, see the section above.
+- Review (Codex, 2026-12-23, working tree on `ac94ec9`): no blocker. One suspected layout issue, reproduced and fixed, test failed first: very large text on a small phone pushed the item page off the screen. The header's text now grows to 1.3x at most. The Supporter Pack background came after this review.
+- Simulator (dev, iPhone, iOS 26.4, test banner): every fix above, plus the Buy button in Arabic. The yellow "you have enough coins" button was seen only with a temporary edit, since reverted.
+- Known: the banner is outside the page, so popups do not dim it. On a 320 pt phone, Reset beside "Tap a cell to try it" overflows sideways in a widget test (test font) from 2x text in Arabic and 3.1x in English; that row was not touched in this round.
+- Checks: 752 Flutter tests (132 skipped) and all static checks pass. Functions were not touched.
+- Not checked: Android, VoiceOver.
+
 # Plan: 1.1.0 purchase and ad fixes, then accounts (2026-12-21)
 
 From the owner's review of build 9. The owner rejected keeping an editable "what you own" list on the phone.

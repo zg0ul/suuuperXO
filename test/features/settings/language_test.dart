@@ -12,6 +12,7 @@ import 'package:suuuperxo/features/settings/application/app_icon_controller.dart
 import 'package:suuuperxo/features/settings/domain/app_icon.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 
 class _NoIcons implements AppIconService {
   @override
@@ -72,6 +73,26 @@ Future<void> _tap(WidgetTester tester, String label) async {
 TextDirection _direction(WidgetTester tester) => Directionality.of(tester.element(find.byType(SettingsScreen)));
 
 void main() {
+  testWidgets('a popup dims the screen behind it enough to stand out', (tester) async {
+    await _pumpSettings(tester, await _prefs());
+    await _tap(tester, 'Delete online data');
+    expect(tester.widgetList<ModalBarrier>(find.byType(ModalBarrier)).last.color, AppTheme.scrim);
+  });
+
+  testWidgets('Settings scrolls behind the home indicator and still ends above it', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 700);
+    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+    addTearDown(tester.view.reset);
+    await _pumpSettings(tester, await _prefs());
+    expect(tester.getRect(find.byType(ListView)).bottom, 700);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    final version = find.ancestor(of: find.text('1.1.0'), matching: find.byType(StickerCard)).first;
+    expect(tester.getRect(version).bottom, lessThanOrEqualTo(700 - 34));
+  });
+
   testWidgets('picking Arabic in Settings turns the app Arabic, right to left, and remembers it', (tester) async {
     final prefs = await _prefs();
     await _pumpSettings(tester, prefs);

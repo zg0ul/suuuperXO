@@ -9,6 +9,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/nav_shell.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
@@ -72,20 +73,7 @@ Future<void> _pump(
             key: const ValueKey('shot'),
             child: ColoredBox(
               color: AppTheme.canvas,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Builder(
-                      builder: (context) => MediaQuery.removePadding(
-                        context: context,
-                        removeBottom: true,
-                        child: screen ?? const LockerScreen(),
-                      ),
-                    ),
-                  ),
-                  if (screen == null) MediaQuery.withNoTextScaling(child: const BottomNavWidget(active: NavTab.locker)),
-                ],
-              ),
+              child: screen ?? const NavShell(active: NavTab.locker, child: LockerScreen()),
             ),
           ),
         ),

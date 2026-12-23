@@ -15,7 +15,7 @@ class _MenuModal extends StatelessWidget {
     return GestureDetector(
       onTap: onDismiss,
       child: Container(
-        color: AppTheme.ink.withValues(alpha: 0.7),
+        color: AppTheme.scrim,
         alignment: Alignment.bottomCenter,
         child: GestureDetector(
           onTap: () {},

@@ -49,9 +49,10 @@ class StickerCard extends HookConsumerWidget {
     final face = AnimatedContainer(
       duration: duration,
       curve: Curves.easeOut,
-      margin: EdgeInsets.only(top: drop),
+      // The face moves down into its shadow and the two margins always add up to [depth], so nothing around it shifts.
+      margin: EdgeInsets.only(top: drop, bottom: depth - drop),
       width: width,
-      height: height == null ? null : height! - drop,
+      height: height,
       padding: padding,
       decoration: BoxDecoration(
         color: color,
@@ -62,14 +63,11 @@ class StickerCard extends HookConsumerWidget {
       child: child,
     );
 
-    // Reserve the shadow's depth so layout does not shift while pressing.
-    final body = Padding(
-      padding: EdgeInsets.only(bottom: depth),
-      child: face,
-    );
-    if (onTap == null) return body;
+    if (onTap == null) return face;
 
     return Semantics(
+      // Its own node: a card alone in a row would otherwise take the row's width for screen readers.
+      container: true,
       button: true,
       selected: selected,
       label: semanticLabel,
@@ -84,7 +82,7 @@ class StickerCard extends HookConsumerWidget {
           if (haptic) ref.read(hapticsProvider).place();
           onTap!();
         },
-        child: body,
+        child: face,
       ),
     );
   }

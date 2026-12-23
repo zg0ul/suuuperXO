@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
+import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/store/domain/store_product.dart';
 import 'package:suuuperxo/features/store/presentation/widgets/store_section.dart';
 
@@ -23,8 +24,10 @@ class PackOfferSheet extends StatelessWidget {
 void showPackOffer(BuildContext context) => unawaited(
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppTheme.canvas,
     isScrollControlled: true,
+    // Stops below the ad banner, however tall it gets.
+    useSafeArea: true,
     builder: (_) => const PackOfferSheet(),
   ),
 );

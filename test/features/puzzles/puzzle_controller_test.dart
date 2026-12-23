@@ -8,6 +8,7 @@ import 'package:suuuperxo/features/puzzles/application/puzzle_providers.dart';
 import 'package:suuuperxo/features/puzzles/data/puzzle_progress_store.dart';
 import 'package:suuuperxo/features/puzzles/domain/daily_puzzle.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_play.dart';
+import 'package:suuuperxo/features/puzzles/domain/puzzle_progress.dart';
 import 'package:suuuperxo/features/puzzles/domain/puzzle_streak.dart';
 
 /// The real search, called directly instead of on an isolate.
@@ -62,9 +63,9 @@ void main() {
       if (view().phase == PuzzlePhase.yourMove) expect(view().movesLeft, left - 1);
     }
     expect(view().phase, PuzzlePhase.solved);
-    expect(container.read(puzzleProgressProvider), {tuesday});
+    expect(container.read(puzzleProgressProvider).solved, {tuesday});
     expect(PuzzleProgressStore(prefs).solvedDays(), {tuesday}, reason: 'kept on the phone');
-    expect(puzzleStreak(container.read(puzzleProgressProvider), tuesday), 1);
+    expect(container.read(puzzleProgressProvider).streak(tuesday), 1);
   });
 
   test('a wrong first move is a miss that shows the escape, and Try again starts over', () async {
@@ -74,7 +75,7 @@ void main() {
     await controller().move(wrong ~/ 9, wrong % 9);
     expect(view().phase, PuzzlePhase.missed);
     expect(view().lastMove, isNot((boardIdx: wrong ~/ 9, cellIdx: wrong % 9)), reason: 'the escape is shown');
-    expect(container.read(puzzleProgressProvider), isEmpty);
+    expect(container.read(puzzleProgressProvider).solved, isEmpty);
 
     controller().retry();
     expect(view().phase, PuzzlePhase.yourMove);
@@ -98,7 +99,7 @@ void main() {
       if (judged.reply != null) position.play(judged.reply!);
     }
     expect(view().phase, PuzzlePhase.solved);
-    expect(container.read(puzzleProgressProvider), isEmpty);
+    expect(container.read(puzzleProgressProvider).solved, isEmpty);
   });
 
   Future<void> playWinningLine() async {
@@ -125,7 +126,7 @@ void main() {
 
     await playWinningLine();
     expect(view().phase, PuzzlePhase.solved);
-    expect(container.read(puzzleProgressProvider), isEmpty);
+    expect(container.read(puzzleProgressProvider).solved, isEmpty);
     expect(PuzzleProgressStore(prefs).solvedDays(), isEmpty);
   });
 
@@ -139,6 +140,42 @@ void main() {
     await store.markSolved(tuesday);
     await store.markHinted(tuesday);
     expect(store.solvedDays(), {tuesday});
+  });
+
+  test('a puzzle solved after its day turns green but never repairs the streak', () async {
+    final notifier = container.read(puzzleProgressProvider.notifier);
+    await notifier.markSolved(tuesday);
+    await notifier.markSolved(DateTime(2026, 12, 14, 20));
+
+    final monday = DateTime(2026, 12, 14);
+    for (final (progress, from) in [
+      (container.read(puzzleProgressProvider), 'this session'),
+      ((container..invalidate(puzzleProgressProvider)).read(puzzleProgressProvider), 'the phone, after a restart'),
+    ]) {
+      expect(progress.resultOf(monday), PuzzleDayResult.solved, reason: from);
+      expect(progress.streak(tuesday), 1, reason: from);
+    }
+  });
+
+  test('a puzzle finished before its day, after the clock moved back, does not count either', () async {
+    final wednesday = DateTime(2026, 12, 16);
+    await container.read(puzzleProgressProvider.notifier).markSolved(wednesday);
+    final progress = container.read(puzzleProgressProvider);
+    expect(progress.resultOf(wednesday), PuzzleDayResult.solved);
+    expect(progress.streak(wednesday), 0);
+  });
+
+  test('days solved before late solves were recorded still count', () async {
+    await prefs.setStringList(PuzzleProgressStore.solvedKey, ['2026-12-14', '2026-12-15']);
+    container.invalidate(puzzleProgressProvider);
+    expect(container.read(puzzleProgressProvider).streak(tuesday), 2);
+  });
+
+  test('a day reads as solved, hinted or open', () async {
+    await container.read(puzzleProgressProvider.notifier).markHinted(DateTime(2026, 12, 14, 9));
+    final progress = container.read(puzzleProgressProvider);
+    expect(progress.resultOf(DateTime(2026, 12, 14)), PuzzleDayResult.hinted);
+    expect(progress.resultOf(tuesday), PuzzleDayResult.open);
   });
 
   test('an illegal tap does nothing', () async {

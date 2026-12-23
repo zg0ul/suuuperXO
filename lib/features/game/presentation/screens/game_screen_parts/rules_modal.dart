@@ -16,7 +16,7 @@ class _RulesModal extends StatelessWidget {
         child: GestureDetector(
           onTap: onDismiss,
           child: Container(
-            color: AppTheme.ink.withValues(alpha: 0.7),
+            color: AppTheme.scrim,
             alignment: Alignment.center,
             child: GestureDetector(
               onTap: () {},

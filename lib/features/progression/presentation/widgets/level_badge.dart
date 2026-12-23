@@ -68,7 +68,7 @@ class LevelBadge extends ConsumerWidget {
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: AppSpacing.s48, minHeight: AppSpacing.s48),
-          child: Center(child: badge),
+          child: Center(widthFactor: 1, heightFactor: 1, child: badge),
         ),
       ),
     );

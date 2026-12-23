@@ -1,5 +1,6 @@
 part of '../mode_screen.dart';
 
+/// A mode. Only the picked one is filled, ticked and shows its rules; the rest stay short, so the list can grow.
 class _VariantCard extends StatelessWidget {
   final GameVariant variant;
   final bool selected;
@@ -17,7 +18,6 @@ class _VariantCard extends StatelessWidget {
 
     return StickerCard(
       color: selected ? look.accent : AppTheme.card,
-      borderColor: selected ? AppTheme.ink : look.accent,
       radius: AppSpacing.s24,
       depth: AppSpacing.s6,
       padding: const EdgeInsets.all(AppSpacing.s14),
@@ -42,53 +42,63 @@ class _VariantCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: AppSpacing.s8,
-                  runSpacing: AppSpacing.s4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      style: AppTypography.style(AppTypography.headlineSmall, weight: FontWeight.w700, color: ink),
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: AppTypography.style(AppTypography.headlineSmall, weight: FontWeight.w700, color: ink),
+                      ),
                     ),
-                    _Pill(
-                      label: look.personality,
-                      fill: selected ? AppTheme.ink : look.accent,
-                      text: selected ? look.accent : AppTheme.ink,
-                    ),
-                    if (look.isNew) _Pill(label: l10n.arcadeNew, fill: AppTheme.yellow, text: AppTheme.ink),
+                    _SelectionMark(selected: selected, accent: look.accent),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s4),
                 Text(
                   tagline,
-                  style: AppTypography.style(AppTypography.body, weight: FontWeight.w700, color: ink, height: 1.25),
+                  style: AppTypography.style(
+                    AppTypography.body,
+                    weight: FontWeight.w700,
+                    color: selected ? ink : AppTheme.muted,
+                    height: 1.25,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.s6),
-                for (final rule in look.rules)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.s2),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: AppSpacing.s6),
-                          child: Icon(Icons.circle, size: AppSpacing.s6, color: ink),
-                        ),
-                        const SizedBox(width: AppSpacing.s6),
-                        Expanded(
-                          child: Text(
-                            rule,
-                            style: AppTypography.style(
-                              AppTypography.label,
-                              weight: FontWeight.w500,
-                              color: ink,
-                              height: 1.3,
+                if (selected)
+                  for (final rule in look.rules)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: AppSpacing.s6),
+                            child: Icon(Icons.circle, size: AppSpacing.s6, color: ink),
+                          ),
+                          const SizedBox(width: AppSpacing.s6),
+                          Expanded(
+                            child: Text(
+                              rule,
+                              style: AppTypography.style(
+                                AppTypography.label,
+                                weight: FontWeight.w500,
+                                color: ink,
+                                height: 1.3,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    )
+                else
+                  Wrap(
+                    spacing: AppSpacing.s8,
+                    runSpacing: AppSpacing.s4,
+                    children: [
+                      _Pill(label: look.personality, fill: look.accent),
+                      if (look.isNew) _Pill(label: l10n.modeNew, fill: AppTheme.yellow),
+                    ],
                   ),
               ],
             ),

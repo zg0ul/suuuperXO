@@ -37,7 +37,7 @@ Status key: ✅ done · 🟡 partial · ⬜ proposed · 🧪 experimental · ⛔
 - ✅ Settings persisted (SharedPreferences); onboarding only on first launch
 - ✅ Stats from real local history: games vs the bot and online rooms (same-device games not counted). ✅ Online results that finish while the app is closed (synced from `players/{uid}/results` when Stats opens, server completion time, dedup survives the 100-entry cap). 🟡 Results now store their mode and move count (2026-12-14), so a match whose room has moved on no longer shows as Classic with 0 moves; needs a Functions deploy
 - 🟡 Sound effects (moves, captures, Speed countdown, result jingles; Settings toggle). ⬜ Music, move hints
-- ✅ Bottom nav: Home · Stats · raised Play (3×3 brand mark) · Shop · Settings, persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add Puzzles/Ranked tabs when they ship. Play label aligned with side labels
+- ✅ Bottom nav (Play · Puzzles · Locker · Me since 2026-12-23; first Home · Stats · raised Play · Shop · Settings), persistent `StatefulShellRoute`, animated selection, haptic, hidden in matches. Add a Ranked tab when it ships
 - ✅ Board accessibility: per-cell and per-board screen-reader labels; semantic tap plays the move
 - ✅ Bot opponents (Easy → Impossible, MCTS on a background isolate)
 - ✅ Game feel v1: placement spring, capture animation, state-driven haptics (local, bot, online), reduced motion
