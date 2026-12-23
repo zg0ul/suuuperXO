@@ -83,6 +83,8 @@ From the owner's review of build 9. The owner rejected keeping an editable "what
 - [x] Automatic restore on iOS: the app reads Apple's record at launch (confirmed on the owner's iPhone, build 10). After a reinstall it also reports the purchase to RevenueCat (`syncPurchasesForResult`, never `restorePurchases`), so the new Support ID finds it (2026-12-21). RevenueCat merges the two anonymous customers.
   - [x] Prod TestFlight build 1.1.0 (11) from `484f176`, uploaded 2026-12-21, in group Internal: Support ID, version 1.1.0, ad revenue reporting.
   - [x] TestFlight build 11 on the owner's iPhone (2026-12-22): after a reinstall the new Support ID was merged into the original customer holding the Supporter Pack (checked with RevenueCat's API). The dashboard lists the customer under its original ID, so searching the new one finds nothing.
+  - [x] Prod TestFlight build 1.1.0 (12) from `102b299`, uploaded 2026-12-23, in group Internal: the four tabs, the new Locker and the steadier page changes.
+  - [ ] Build 12 on the owner's iPhone: update from 11, purchases still there, page changes with a real ad.
   - [x] The Support ID row shows no id, only copies it (owner's request, 2026-12-22). Simulator: the clipboard held the whole id.
   - [ ] Android has no such read, so it needs its own automatic restore before its store opens. RevenueCat must stay on "Transfer to new App User ID".
 - [x] Ads start only after ownership is known and the first match is finished, back on a menu: consent form, tracking prompt and first ad request (2026-12-21). Later launches start them on Home.
