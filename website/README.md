@@ -51,4 +51,5 @@ The owner confirmed that `suuuperXO@zg0ul.com` receives requests and will be mon
 - [ ] Implement and test deletion of online identity, profile and history, closing active rooms, and removing identifying details from opponents’ results and public rankings where offered. Check provider-held account-linked data, backups and any necessary retention.
 - [ ] Establish and test a practical guest identity and minimal verification process for requests. Add a discoverable in-app path to the public deletion request page before store launch.
 - [ ] Configure and verify production Firebase, analytics, crash reporting, ads and consent against the policy and store disclosures. Update disclosures as actual integrations and data practices change.
-- [ ] Confirm app store links and availability before adding download buttons. Provide reviewer access appropriate to the released online features.
+- [x] App Store link (`https://apps.apple.com/app/id6846118685`) checked and added to `index.html` and `join/index.html` (2026-12-24).
+- [ ] When Android goes public, add its Play link to both pages and remove the "in testing" text. `assets/join.js` hides the App Store button on Android; show the Play one there instead.
