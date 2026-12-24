@@ -55,7 +55,7 @@
 - Wrapping a board tile in an extra widget only while an effect runs rebuilds the board and cuts its own animations. Keep the wrapper there all the time and make it do nothing when idle.
 - Two branches added the same ARB keys (`resetRushRuleWipe`, `resetRushRuleWin`) with different text and placeholders. When parallel work adds copy, prefix new keys by feature or agree on names before starting.
 - Run the Functions formatter with the repo's config (Prettier `--print-width 120 --single-quote`); default Prettier rewraps untouched code.
-- An emulator deadline test must expect the Cloud Tasks queue to finalize first: wait for the outcome instead of racing it.
+- An emulator deadline test must expect the Cloud Tasks queue to finalize first: wait for the outcome instead of racing it. The Cloud Tasks emulator (firebase-tools 15.38.1) also ignores `scheduleTime` and delivers at once, so a task can arrive before its deadline and be used up. Only a live project shows real timer behaviour.
 - Riverpod: `progress ?? ref.watch(provider)` infers a nullable type for `watch`. Annotate the variable's type.
 - Arabic: the imperative of فاز is فُز, not "افز". Have a native speaker check new verbs.
 

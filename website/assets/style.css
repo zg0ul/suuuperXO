@@ -491,6 +491,11 @@ h2 em {
   color: #4e401c;
   margin: 25px auto;
 }
+.final-cta .button {
+  position: relative;
+  background: var(--canvas);
+  color: #fff;
+}
 .cta-star {
   position: absolute;
   font-size: 150px;
@@ -715,6 +720,10 @@ h2 em {
   color: var(--muted);
   font-size: 18px;
   line-height: 1.5;
+}
+.join .join-note {
+  font-size: 16px;
+  margin: 20px 0 0;
 }
 .join-card {
   background: var(--card);
