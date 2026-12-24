@@ -15,6 +15,8 @@ class CoachNote {
     this.lastForced = false,
     this.sentTo,
     this.freeFrom,
+    this.wiped = false,
+    this.lastAfterWipe = false,
   });
 
   /// The move that made this position. Null before the first move.
@@ -38,6 +40,12 @@ class CoachNote {
   /// The side to move may play anywhere because they were sent to this finished board.
   final int? freeFrom;
 
+  /// Reset Rush: [last] captured a board and wiped every open board, so the side to move may play anywhere.
+  final bool wiped;
+
+  /// Reset Rush: [last] was played anywhere because the move before it wiped the boards.
+  final bool lastAfterWipe;
+
   bool get opening => last == null;
 }
 
@@ -49,17 +57,27 @@ CoachNote coachNote(GameState game, {CoachMove? last, CoachMove? previous}) {
   final playing = game.result == GameResult.inProgress;
   final next = game.nextBoardIndex;
   final sentTo = playing && next != null && game.boards[next].status == BoardStatus.active ? next : null;
+  final rush = game.variant == GameVariant.resetRush;
+  // In Reset Rush every capture that leaves the game running wipes the open boards.
+  final wiped = rush && playing && _won(closed);
+  // A won board never reopens and nobody plays in one, so the move before [last] captured it: a wipe.
+  final afterWipe = rush && previous != null && _won(game.boards[previous.boardIdx].status);
+  final elsewhere = previous != null && previous.cellIdx != last.boardIdx;
   return CoachNote(
     last: last,
     lastMover: game.boards[last.boardIdx].cells[last.cellIdx].owner,
     closed: closed == BoardStatus.active ? null : closed,
     // A constrained move lands in the board the previous move pointed at; any other board means it was free.
-    lastFreeFrom: previous != null && previous.cellIdx != last.boardIdx ? previous.cellIdx : null,
-    lastForced: previous != null && previous.cellIdx == last.boardIdx,
+    lastFreeFrom: elsewhere && !afterWipe ? previous.cellIdx : null,
+    lastForced: previous != null && !afterWipe && previous.cellIdx == last.boardIdx,
     sentTo: sentTo,
-    freeFrom: playing && sentTo == null ? last.cellIdx : null,
+    freeFrom: playing && sentTo == null && !wiped ? last.cellIdx : null,
+    wiped: wiped,
+    lastAfterWipe: elsewhere && afterWipe,
   );
 }
+
+bool _won(BoardStatus status) => status == BoardStatus.wonByPlayerOne || status == BoardStatus.wonByPlayerTwo;
 
 /// The rules a new player should see happen once in the practice game before it calls them done.
 enum CoachLesson {

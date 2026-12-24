@@ -13,7 +13,6 @@ import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/cell.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/small_board.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
@@ -26,10 +25,15 @@ double _contrast(Color a, Color b) {
   return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
 }
 
-Future<ProviderContainer> _container(Map<String, Object> prefsValues) async {
+Future<ProviderContainer> _container(Map<String, Object> prefsValues, {bool ownsAll = false}) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
-  final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+  final c = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      if (ownsAll) entitlementsProvider.overrideWithValue(_EverythingOwned()),
+    ],
+  );
   addTearDown(c.dispose);
   return c;
 }
@@ -105,7 +109,6 @@ void main() {
     MatchSummary match(int i) => MatchSummary(
       matchId: 'm$i',
       completedAt: DateTime(2026, 1, 1).add(Duration(minutes: i)),
-      mode: GameMode.classic,
       bot: null,
       outcome: MatchOutcome.win,
       moveCount: 20,
@@ -130,7 +133,16 @@ void main() {
       expect((p.fraction, p.satisfied), (0.4, false));
       const done = UnlockProgress(current: 12, target: 10);
       expect((done.fraction, done.satisfied), (1.0, true));
-      expect(UnlockProgress.of(const Level(3), matches: 99), isNull);
+      final level = UnlockProgress.of(const Level(3), matches: 99, context: const UnlockContext(level: 2))!;
+      expect((level.current, level.target, level.satisfied), (2, 3, false));
+      final coins = UnlockProgress.of(const Coins(900), matches: 0, context: const UnlockContext(coins: 1200))!;
+      expect((coins.current, coins.target), (900, 900), reason: 'capped at the price');
+      final badge = UnlockProgress.of(
+        const Achievement('x'),
+        matches: 0,
+        context: const UnlockContext(achievements: {'x'}),
+      );
+      expect(badge!.satisfied, isTrue);
       expect(UnlockProgress.of(const Purchase('x'), matches: 99), isNull);
       expect(UnlockProgress.of(const Free(), matches: 0)!.satisfied, isTrue);
     });
@@ -304,7 +316,8 @@ void main() {
       tester,
     ) async {
       for (final theme in cosmeticsIn(CosmeticCategory.boardTheme).cast<BoardThemeDefinition>()) {
-        final c = await _container({'loadout.boardTheme': theme.id});
+        // A theme earned by matches or bought would otherwise fall back to the default board while locked.
+        final c = await _container({'loadout.boardTheme': theme.id}, ownsAll: true);
         for (final style in cosmeticsIn(CosmeticCategory.symbolStyle)) {
           for (final p in Player.values) {
             final key = GlobalKey();
@@ -410,4 +423,9 @@ void main() {
 class _NothingOwned implements EntitlementService {
   @override
   bool owns(String id) => false;
+}
+
+class _EverythingOwned implements EntitlementService {
+  @override
+  bool owns(String id) => true;
 }

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
+import { initialBoard, knownVariants, type VariantId, type WireBoard } from './game_rules.js';
 
 export type TurnSeconds = null | 15 | 30 | 60;
 export type RoomPhase = 'waiting' | 'playing' | 'finished' | 'closed';
@@ -23,6 +24,8 @@ export interface RoomRecord {
   hostCharacter?: string | null;
   guestCharacter?: string | null;
   turnSeconds: TurnSeconds;
+  /** The rules every match in the room plays. Absent on rooms created before variants, which are Classic. */
+  variant?: VariantId;
   inviteCode: string;
   createdAtMs: number;
   match: null | {
@@ -30,14 +33,7 @@ export interface RoomRecord {
     version: number;
     xUid: string;
     oUid: string;
-    board: {
-      cells: Array<'X' | 'O' | null>;
-      boards: Array<'open' | 'X' | 'O' | 'draw'>;
-      turn: 'X' | 'O';
-      nextBoard: number | null;
-      winner: 'X' | 'O' | 'draw' | null;
-      lastMove: { board: number; cell: number } | null;
-    };
+    board: WireBoard;
     deadlineMs: number | null;
     outcome: { reason: string; winner: 'X' | 'O' | null } | null;
   };
@@ -54,6 +50,7 @@ interface InviteRecord {
   mode: 'classic' | 'speed';
   turnSeconds: TurnSeconds;
   hostCharacter: string | null;
+  variant: VariantId;
 }
 
 if (getApps().length === 0) initializeApp();
@@ -99,13 +96,49 @@ function parseInvite(input: unknown): InviteRecord {
     (data.turnSeconds !== null && data.turnSeconds !== 15 && data.turnSeconds !== 30 && data.turnSeconds !== 60)
   )
     throw new HttpsError('internal', 'invalid_invite_record');
+  // Invites written before variants have no `variant` and are Classic.
+  const variant = data.variant ?? 'classic';
+  if (!isKnownVariant(variant)) throw new HttpsError('internal', 'invalid_invite_record');
   return {
     roomId: data.roomId,
     expiresAtMs: data.expiresAtMs,
     mode: data.mode,
     turnSeconds: data.turnSeconds,
     hostCharacter: typeof data.hostCharacter === 'string' ? data.hostCharacter : null,
+    variant,
   };
+}
+
+function isKnownVariant(value: unknown): value is VariantId {
+  return typeof value === 'string' && (knownVariants as readonly string[]).includes(value);
+}
+
+/** The rules a room plays; absent means Classic. Unknown ids are refused, so no room is ever created as the wrong game. */
+export function parseVariant(value: unknown): VariantId {
+  if (value === undefined || value === null) return 'classic';
+  if (!isKnownVariant(value)) throw new HttpsError('invalid-argument', 'unknown_variant');
+  return value;
+}
+
+/**
+ * The variants the calling app can play. Apps that predate variants send nothing and only know Classic, so they are
+ * refused a room of any other variant instead of playing it under the wrong rules. Ids this server does not know are
+ * kept: a newer app may list them.
+ */
+export function parseSupportedVariants(value: unknown): string[] {
+  if (value === undefined || value === null) return ['classic'];
+  if (
+    !Array.isArray(value) ||
+    value.length > 32 ||
+    value.some((entry) => typeof entry !== 'string' || entry.length < 1 || entry.length > 32)
+  ) {
+    throw new HttpsError('invalid-argument', 'invalid_request');
+  }
+  return value as string[];
+}
+
+function assertSupported(variant: VariantId, supported: string[]): void {
+  if (!supported.includes(variant)) throw new HttpsError('failed-precondition', 'unsupported_variant');
 }
 
 /**
@@ -126,11 +159,21 @@ function codeToString(): string {
   return [...bytes].map((byte) => alphabet[byte % alphabet.length]).join('');
 }
 
-function validateCommandId(value: unknown): string {
-  if (typeof value !== 'string' || value.length < 1 || value.length > 128) {
+/** The receipt document for a caller's command ID. */
+export function commandRef(uid: string, commandId: unknown) {
+  if (typeof commandId !== 'string' || commandId.length < 1 || commandId.length > 128) {
     throw new HttpsError('invalid-argument', 'invalid_command_id');
   }
-  return createHash('sha256').update(value).digest('hex');
+  const key = createHash('sha256').update(commandId).digest('hex');
+  return db.collection('receipts').doc(`${uid}_${key}`);
+}
+
+/** The room document for a client-supplied room ID. */
+export function roomDoc(roomId: unknown) {
+  if (typeof roomId !== 'string' || roomId.trim().length === 0 || roomId.includes('/') || roomId.length > 128) {
+    throw new HttpsError('invalid-argument', 'invalid_room_id');
+  }
+  return db.collection('rooms').doc(roomId);
 }
 
 async function countAttempt(uid: string, kind: 'create' | 'lookup' | 'join'): Promise<void> {
@@ -148,14 +191,11 @@ async function countAttempt(uid: string, kind: 'create' | 'lookup' | 'join'): Pr
           ? current.count
           : 0;
     if (count >= max) throw new HttpsError('resource-exhausted', 'rate_limited');
-    transaction.set(ref, {
-      startedAtMs: count === 0 ? now : startedAtMs,
-      count: count + 1,
-    });
+    transaction.set(ref, { startedAtMs: count === 0 ? now : startedAtMs, count: count + 1 });
   });
 }
 
-function assertCommandReceipt(
+export function assertCommandReceipt(
   existing: FirebaseFirestore.DocumentSnapshot,
   fingerprint: string,
 ): CommandReceipt | null {
@@ -167,7 +207,7 @@ function assertCommandReceipt(
   return data.receipt as CommandReceipt;
 }
 
-function makeReceipt(room: RoomRecord): CommandReceipt {
+export function makeReceipt(room: RoomRecord): CommandReceipt {
   return {
     roomId: room.id,
     revision: room.revision,
@@ -176,24 +216,33 @@ function makeReceipt(room: RoomRecord): CommandReceipt {
   };
 }
 
+/**
+ * Opens a waiting room. The answer repeats the room's [variant], so an app can tell this server applied it: a server
+ * from before variants ignores the field and would open a Classic room instead.
+ */
 export async function createRoom(
   uid: string,
   commandId: unknown,
   turnSeconds: unknown,
   characterInput?: unknown,
-): Promise<CommandReceipt> {
+  variantInput?: unknown,
+): Promise<CommandReceipt & { variant: VariantId }> {
   const hostCharacter = parseCharacter(characterInput);
-  const commandKey = validateCommandId(commandId);
-  const payload = { operation: 'createRoom', turnSeconds };
+  const variant = parseVariant(variantInput);
+  const receipt = commandRef(uid, commandId);
+  // Classic keeps the fingerprint it had before variants, so a retry across the deploy still matches.
+  const payload =
+    variant === 'classic'
+      ? { operation: 'createRoom', turnSeconds }
+      : { operation: 'createRoom', turnSeconds, variant };
   const fingerprint = commandFingerprint(payload);
-  const receipt = db.collection('receipts').doc(`${uid}_${commandKey}`);
   const existing = await receipt.get();
   const previousReceipt = assertCommandReceipt(existing, fingerprint);
-  if (previousReceipt) return previousReceipt;
-  await countAttempt(uid, 'create');
+  if (previousReceipt) return { ...previousReceipt, variant };
   if (turnSeconds !== null && turnSeconds !== 15 && turnSeconds !== 30 && turnSeconds !== 60) {
     throw new HttpsError('invalid-argument', 'invalid_turn_seconds');
   }
+  await countAttempt(uid, 'create');
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const roomId = db.collection('rooms').doc().id;
@@ -217,6 +266,7 @@ export async function createRoom(
         hostCharacter,
         guestCharacter: null,
         turnSeconds,
+        variant,
         inviteCode,
         createdAtMs: Date.now(),
         match: null,
@@ -232,11 +282,12 @@ export async function createRoom(
         mode: turnSeconds === null ? 'classic' : 'speed',
         turnSeconds,
         hostCharacter,
+        variant,
       });
       transaction.create(receipt, { fingerprint, receipt: result });
       return result;
     });
-    if (result !== null) return result;
+    if (result !== null) return { ...result, variant };
   }
   throw new HttpsError('internal', 'room_creation_failed');
 }
@@ -244,7 +295,14 @@ export async function createRoom(
 export async function previewRoom(
   uid: string,
   codeInput: unknown,
-): Promise<{ mode: 'classic' | 'speed'; turnSeconds: TurnSeconds; hostCharacter: string | null }> {
+  supportedInput?: unknown,
+): Promise<{
+  mode: 'classic' | 'speed';
+  turnSeconds: TurnSeconds;
+  hostCharacter: string | null;
+  variant?: VariantId;
+}> {
+  const supported = parseSupportedVariants(supportedInput);
   await countAttempt(uid, 'lookup');
   const code = normalizeCode(codeInput);
   const snapshot = await db.collection('invites').doc(code).get();
@@ -252,7 +310,19 @@ export async function previewRoom(
   const inviteData: unknown = snapshot.data();
   const invite = parseInvite(inviteData);
   if (isInviteExpired(invite.expiresAtMs, Date.now())) throw new HttpsError('failed-precondition', 'expired_invite');
-  return { mode: invite.mode, turnSeconds: invite.turnSeconds, hostCharacter: invite.hostCharacter };
+  // A host who left closes the room but not the invite, so the room decides whether the link is still good.
+  const room = await db.collection('rooms').doc(invite.roomId).get();
+  if (!room.exists || (room.data() as RoomRecord).phase === 'closed') {
+    throw new HttpsError('failed-precondition', 'expired_invite');
+  }
+  assertSupported(invite.variant, supported);
+  // A Classic answer stays as it was before variants; apps read a missing variant as Classic.
+  return {
+    mode: invite.mode,
+    turnSeconds: invite.turnSeconds,
+    hostCharacter: invite.hostCharacter,
+    ...(invite.variant === 'classic' ? {} : { variant: invite.variant }),
+  };
 }
 
 export async function joinRoom(
@@ -260,9 +330,11 @@ export async function joinRoom(
   commandId: unknown,
   codeInput: unknown,
   characterInput?: unknown,
+  supportedInput?: unknown,
 ): Promise<CommandReceipt> {
   const guestCharacter = parseCharacter(characterInput);
-  const commandKey = validateCommandId(commandId);
+  const supported = parseSupportedVariants(supportedInput);
+  const receipt = commandRef(uid, commandId);
   let code: string;
   try {
     code = normalizeCode(codeInput);
@@ -271,7 +343,6 @@ export async function joinRoom(
     throw error;
   }
   const fingerprint = commandFingerprint({ operation: 'joinRoom', code });
-  const receipt = db.collection('receipts').doc(`${uid}_${commandKey}`);
   const existing = await receipt.get();
   const previousReceipt = assertCommandReceipt(existing, fingerprint);
   if (previousReceipt) return previousReceipt;
@@ -297,12 +368,9 @@ export async function joinRoom(
       transaction.create(receipt, { fingerprint, receipt: result });
       return result;
     }
-    if (room.phase === 'waiting' && Date.now() >= room.createdAtMs + inviteLifetimeMs) {
-      transaction.update(roomRef, { phase: 'closed', revision: room.revision + 1, dueAtMs: null });
-      transaction.delete(inviteRef);
-      throw new HttpsError('failed-precondition', 'expired_invite');
-    }
     if (room.phase !== 'waiting' || room.guestUid !== null) throw new HttpsError('failed-precondition', 'room_full');
+    // Checked only for a new seat: a guest already in the room joined with an app that plays it.
+    assertSupported(room.variant ?? 'classic', supported);
     const updated = { ...room, guestUid: uid, guestCharacter, revision: room.revision + 1 };
     const result = makeReceipt(updated);
     transaction.update(roomRef, { guestUid: uid, guestCharacter, revision: updated.revision });
@@ -312,18 +380,9 @@ export async function joinRoom(
 }
 
 export async function startMatch(uid: string, commandId: unknown, roomIdInput: unknown): Promise<CommandReceipt> {
-  if (
-    typeof roomIdInput !== 'string' ||
-    roomIdInput.trim().length === 0 ||
-    roomIdInput.includes('/') ||
-    roomIdInput.length > 128
-  ) {
-    throw new HttpsError('invalid-argument', 'invalid_room_id');
-  }
-  const commandKey = validateCommandId(commandId);
+  const roomRef = roomDoc(roomIdInput);
+  const receipt = commandRef(uid, commandId);
   const fingerprint = commandFingerprint({ operation: 'startMatch', roomId: roomIdInput });
-  const receipt = db.collection('receipts').doc(`${uid}_${commandKey}`);
-  const roomRef = db.collection('rooms').doc(roomIdInput);
   return db.runTransaction(async (transaction) => {
     const receiptSnapshot = await transaction.get(receipt);
     const replay = assertCommandReceipt(receiptSnapshot, fingerprint);
@@ -342,14 +401,7 @@ export async function startMatch(uid: string, commandId: unknown, roomIdInput: u
       version: 1,
       xUid: room.hostUid,
       oUid: room.guestUid,
-      board: {
-        cells: Array.from({ length: 81 }, () => null),
-        boards: Array.from({ length: 9 }, () => 'open'),
-        turn: 'X',
-        nextBoard: null,
-        winner: null,
-        lastMove: null,
-      },
+      board: initialBoard(room.variant ?? 'classic'),
       deadlineMs: room.turnSeconds === null ? null : now + room.turnSeconds * 1000,
       outcome: null,
     };
@@ -370,15 +422,7 @@ export async function startMatch(uid: string, commandId: unknown, roomIdInput: u
 }
 
 export async function getRoomClock(uid: string, roomIdInput: unknown): Promise<{ serverNowMs: number }> {
-  if (
-    typeof roomIdInput !== 'string' ||
-    roomIdInput.trim().length === 0 ||
-    roomIdInput.includes('/') ||
-    roomIdInput.length > 128
-  ) {
-    throw new HttpsError('invalid-argument', 'invalid_room_id');
-  }
-  const snapshot = await db.collection('rooms').doc(roomIdInput).get();
+  const snapshot = await roomDoc(roomIdInput).get();
   if (!snapshot.exists) throw new HttpsError('not-found', 'invalid_room');
   const room = snapshot.data() as RoomRecord;
   if (room.hostUid !== uid && room.guestUid !== uid) throw new HttpsError('permission-denied', 'forbidden');

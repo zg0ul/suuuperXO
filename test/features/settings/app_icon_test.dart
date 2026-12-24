@@ -77,7 +77,8 @@ void main() {
   testWidgets('the picker is hidden when the device cannot change icons', (tester) async {
     await _pumpSettings(tester, _FakeIcons(null));
     expect(find.text('APP ICON'), findsNothing);
-    expect(find.text('ABOUT'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('ABOUT'), 100);
+    expect(find.text('APP ICON'), findsNothing);
   });
 
   testWidgets('only Android warns that the app restarts', (tester) async {

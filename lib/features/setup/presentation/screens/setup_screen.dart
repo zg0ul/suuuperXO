@@ -15,8 +15,8 @@ import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/side_mark.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
+import 'package:suuuperxo/features/game/presentation/variant_copy.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 import 'package:suuuperxo/shared/widgets/screen_header.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
@@ -42,26 +42,26 @@ class SetupScreen extends HookConsumerWidget {
     void startGame() {
       ref
           .read(gameControllerProvider.notifier)
-          .startGame(mode: params.mode, bot: params.vsBot ? difficulty.value : null);
+          .startGame(
+            variant: params.variant,
+            timeControl: params.timeControl,
+            bot: params.vsBot ? difficulty.value : null,
+          );
       // Replaces setup, so leaving the match goes back to where the player started.
       context.pushReplacement(
         '/game',
         extra: GameParams(
           p1Name: p1Name.text.trim().isEmpty ? null : p1Name.text.trim(),
           p2Name: p2Name.text.trim().isEmpty ? null : p2Name.text.trim(),
-          mode: params.mode,
+          variant: params.variant,
+          timeControl: params.timeControl,
           vsBot: params.vsBot,
           difficulty: difficulty.value,
         ),
       );
     }
 
-    final modeLabel = switch (params.mode) {
-      GameMode.classic => l10n.classic,
-      GameMode.speed => l10n.speed,
-      GameMode.wild => l10n.wild,
-      GameMode.tournament => l10n.tournament,
-    };
+    final modeLabel = matchSetupLabel(l10n, params.variant, params.timeControl);
 
     return Scaffold(
       backgroundColor: AppTheme.canvas,

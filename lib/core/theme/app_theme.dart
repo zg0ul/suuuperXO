@@ -10,7 +10,7 @@ class AppTheme {
 
   // Borders / overlays
   static const Color border = Color(0x14FFFFFF); // 8% white
-  static const Color overlay = Color(0xB20D0F1A); // 70% bg
+  static const Color scrim = Color(0xD90D0F1A); // 85% ink, behind every popup: the app is already dark
 
   // Text
   static const Color textPrimary = Color(0xEBFFFFFF); // 92% white
@@ -52,6 +52,7 @@ class AppTheme {
     fontFamily: AppTypography.family,
     scaffoldBackgroundColor: canvas,
     colorScheme: const ColorScheme.dark(surface: surface, primary: xDefault, onSurface: textPrimary),
+    bottomSheetTheme: const BottomSheetThemeData(modalBarrierColor: scrim),
     // Snackbars float as a small sticker: raised card fill, ink border, rounded corners.
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,

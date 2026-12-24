@@ -1,6 +1,6 @@
 part of '../home_screen.dart';
 
-/// A quiet link under the title to the rules and the practice game, where a new player looks first.
+/// A quiet link under the play buttons to the rules and the practice game.
 class _HowToPlayLink extends StatelessWidget {
   const _HowToPlayLink();
 

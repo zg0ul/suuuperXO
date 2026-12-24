@@ -1,0 +1,27 @@
+{
+  "identifier" : "5C1D7A10",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "5C1D7A11",
+      "localizations" : [ { "description" : "No ads", "displayName" : "Remove Ads", "locale" : "en_US" } ],
+      "productID" : "com.zg0ul.suuuperxo.remove_ads",
+      "referenceName" : "Remove Ads",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "5C1D7A12",
+      "localizations" : [ { "description" : "Six cosmetics and no ads", "displayName" : "Supporter Pack", "locale" : "en_US" } ],
+      "productID" : "com.zg0ul.suuuperxo.supporter_pack",
+      "referenceName" : "Supporter Pack",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {},
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

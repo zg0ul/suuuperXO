@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 
@@ -11,7 +12,17 @@ class FakeRoomClient implements RoomClient {
   final joinCommands = <String>[];
   List<String> joinFailures = [];
   int? previewSeconds;
+  GameVariant? previewVariant = GameVariant.classic;
+
+  /// Fails the invite lookup with this code, e.g. `unsupported_variant` for a room this build cannot play.
+  String? previewFailure;
   String? previewCharacter;
+
+  /// The variants sent with create, in order.
+  final createdVariants = <GameVariant>[];
+
+  /// Fails the next create with this code, e.g. `unknown_variant` from a server that cannot open the variant.
+  String? createFailure;
 
   /// The mascots sent with create and join, in order.
   final characters = <String>[];
@@ -42,7 +53,8 @@ class FakeRoomClient implements RoomClient {
   @override
   Future<RoomPreview> previewRoom(String code) async {
     calls.add('preview $code');
-    return (turnSeconds: previewSeconds, hostCharacter: previewCharacter);
+    if (previewFailure case final code?) throw RoomFailure(code);
+    return (turnSeconds: previewSeconds, hostCharacter: previewCharacter, variant: previewVariant);
   }
 
   @override
@@ -58,8 +70,11 @@ class FakeRoomClient implements RoomClient {
     required String commandId,
     required int? turnSeconds,
     required String character,
+    required GameVariant variant,
   }) async {
     characters.add(character);
+    createdVariants.add(variant);
+    if (createFailure case final code?) throw RoomFailure(code);
     return _receipt('create $turnSeconds');
   }
 
@@ -110,6 +125,7 @@ Map<String, Object?> wireRoom({
   List<String> votes = const [],
   Object? hostCharacter,
   Object? guestCharacter,
+  Object? variant,
 }) => {
   'id': 'room',
   'revision': revision,
@@ -124,6 +140,8 @@ Map<String, Object?> wireRoom({
   // Rooms written before mascots were synced have no such fields.
   'hostCharacter': ?hostCharacter,
   'guestCharacter': ?guestCharacter,
+  // Rooms written before variants have none, and are Classic.
+  'variant': ?variant,
 };
 
 /// [moves] fills cells from the top-left board in order, as '.', 'X' or 'O'.
@@ -137,6 +155,7 @@ Map<String, Object?> wireMatch({
   int? nextBoard,
   Object? winner,
   Map<String, Object?>? outcome,
+  ({int moves, int resets, String? decidedBy})? resetRush,
 }) => {
   'id': id,
   'version': 1,
@@ -151,5 +170,11 @@ Map<String, Object?> wireMatch({
     'nextBoard': nextBoard,
     'winner': winner,
     'lastMove': null,
+    if (resetRush != null) ...{
+      'variant': 'reset_rush',
+      'moves': resetRush.moves,
+      'resets': resetRush.resets,
+      'decidedBy': resetRush.decidedBy,
+    },
   },
 };

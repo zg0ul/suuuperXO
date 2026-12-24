@@ -16,7 +16,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$GameState {
 
- List<BoardState> get boards; Player get currentPlayer; int? get nextBoardIndex; GameStatus get status; GameResult get result; DateTime get createdAt; DateTime? get lastMoveAt; GameMode get mode; bool get isOnline;
+ List<BoardState> get boards; Player get currentPlayer; int? get nextBoardIndex; GameStatus get status; GameResult get result; DateTime get createdAt; DateTime? get lastMoveAt; GameVariant get variant; bool get isOnline;/// Moves played. Reset Rush clears marks, so counting marks is not the same.
+ int get moveCount;/// Reset Rush: how many captures have cleared the open boards.
+ int get resets;/// Set when [result] is decided on the board.
+ ResultReason? get reason;
 /// Create a copy of GameState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +33,20 @@ $GameStateCopyWith<GameState> get copyWith => _$GameStateCopyWithImpl<GameState>
 @override
 bool operator ==(Object other) {
   final _this = this as GameState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GameState&&const DeepCollectionEquality().equals(other.boards, _this.boards)&&(identical(other.currentPlayer, _this.currentPlayer) || other.currentPlayer == _this.currentPlayer)&&(identical(other.nextBoardIndex, _this.nextBoardIndex) || other.nextBoardIndex == _this.nextBoardIndex)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.result, _this.result) || other.result == _this.result)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.lastMoveAt, _this.lastMoveAt) || other.lastMoveAt == _this.lastMoveAt)&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.isOnline, _this.isOnline) || other.isOnline == _this.isOnline));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GameState&&const DeepCollectionEquality().equals(other.boards, _this.boards)&&(identical(other.currentPlayer, _this.currentPlayer) || other.currentPlayer == _this.currentPlayer)&&(identical(other.nextBoardIndex, _this.nextBoardIndex) || other.nextBoardIndex == _this.nextBoardIndex)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.result, _this.result) || other.result == _this.result)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.lastMoveAt, _this.lastMoveAt) || other.lastMoveAt == _this.lastMoveAt)&&(identical(other.variant, _this.variant) || other.variant == _this.variant)&&(identical(other.isOnline, _this.isOnline) || other.isOnline == _this.isOnline)&&(identical(other.moveCount, _this.moveCount) || other.moveCount == _this.moveCount)&&(identical(other.resets, _this.resets) || other.resets == _this.resets)&&(identical(other.reason, _this.reason) || other.reason == _this.reason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as GameState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.boards),_this.currentPlayer,_this.nextBoardIndex,_this.status,_this.result,_this.createdAt,_this.lastMoveAt,_this.mode,_this.isOnline);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.boards),_this.currentPlayer,_this.nextBoardIndex,_this.status,_this.result,_this.createdAt,_this.lastMoveAt,_this.variant,_this.isOnline,_this.moveCount,_this.resets,_this.reason);
 }
 
 @override
 String toString() {
   final _this = this as GameState;
-  return 'GameState(boards: ${_this.boards}, currentPlayer: ${_this.currentPlayer}, nextBoardIndex: ${_this.nextBoardIndex}, status: ${_this.status}, result: ${_this.result}, createdAt: ${_this.createdAt}, lastMoveAt: ${_this.lastMoveAt}, mode: ${_this.mode}, isOnline: ${_this.isOnline})';
+  return 'GameState(boards: ${_this.boards}, currentPlayer: ${_this.currentPlayer}, nextBoardIndex: ${_this.nextBoardIndex}, status: ${_this.status}, result: ${_this.result}, createdAt: ${_this.createdAt}, lastMoveAt: ${_this.lastMoveAt}, variant: ${_this.variant}, isOnline: ${_this.isOnline}, moveCount: ${_this.moveCount}, resets: ${_this.resets}, reason: ${_this.reason})';
 }
 
 
@@ -54,7 +57,7 @@ abstract mixin class $GameStateCopyWith<$Res>  {
   factory $GameStateCopyWith(GameState value, $Res Function(GameState) _then) = _$GameStateCopyWithImpl;
 @useResult
 $Res call({
- List<BoardState> boards, Player currentPlayer, int? nextBoardIndex, GameStatus status, GameResult result, DateTime createdAt, DateTime? lastMoveAt, GameMode mode, bool isOnline
+ List<BoardState> boards, Player currentPlayer, int? nextBoardIndex, GameStatus status, GameResult result, DateTime createdAt, DateTime? lastMoveAt, GameVariant variant, bool isOnline, int moveCount, int resets, ResultReason? reason
 });
 
 
@@ -71,7 +74,7 @@ class _$GameStateCopyWithImpl<$Res>
 
 /// Create a copy of GameState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? boards = null,Object? currentPlayer = null,Object? nextBoardIndex = freezed,Object? status = null,Object? result = null,Object? createdAt = null,Object? lastMoveAt = freezed,Object? mode = null,Object? isOnline = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? boards = null,Object? currentPlayer = null,Object? nextBoardIndex = freezed,Object? status = null,Object? result = null,Object? createdAt = null,Object? lastMoveAt = freezed,Object? variant = null,Object? isOnline = null,Object? moveCount = null,Object? resets = null,Object? reason = freezed,}) {
   return _then(GameState(
 boards: null == boards ? _self.boards : boards // ignore: cast_nullable_to_non_nullable
 as List<BoardState>,currentPlayer: null == currentPlayer ? _self.currentPlayer : currentPlayer // ignore: cast_nullable_to_non_nullable
@@ -80,9 +83,12 @@ as int?,status: null == status ? _self.status : status // ignore: cast_nullable_
 as GameStatus,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as GameResult,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,lastMoveAt: freezed == lastMoveAt ? _self.lastMoveAt : lastMoveAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as GameMode,isOnline: null == isOnline ? _self.isOnline : isOnline // ignore: cast_nullable_to_non_nullable
-as bool,
+as DateTime?,variant: null == variant ? _self.variant : variant // ignore: cast_nullable_to_non_nullable
+as GameVariant,isOnline: null == isOnline ? _self.isOnline : isOnline // ignore: cast_nullable_to_non_nullable
+as bool,moveCount: null == moveCount ? _self.moveCount : moveCount // ignore: cast_nullable_to_non_nullable
+as int,resets: null == resets ? _self.resets : resets // ignore: cast_nullable_to_non_nullable
+as int,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as ResultReason?,
   ));
 }
 
@@ -167,10 +173,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<BoardState> boards,  Player currentPlayer,  int? nextBoardIndex,  GameStatus status,  GameResult result,  DateTime createdAt,  DateTime? lastMoveAt,  GameMode mode,  bool isOnline)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<BoardState> boards,  Player currentPlayer,  int? nextBoardIndex,  GameStatus status,  GameResult result,  DateTime createdAt,  DateTime? lastMoveAt,  GameVariant variant,  bool isOnline,  int moveCount,  int resets,  ResultReason? reason)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GameState() when $default != null:
-return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.status,_that.result,_that.createdAt,_that.lastMoveAt,_that.mode,_that.isOnline);case _:
+return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.status,_that.result,_that.createdAt,_that.lastMoveAt,_that.variant,_that.isOnline,_that.moveCount,_that.resets,_that.reason);case _:
   return orElse();
 
 }
@@ -188,10 +194,10 @@ return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.stat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<BoardState> boards,  Player currentPlayer,  int? nextBoardIndex,  GameStatus status,  GameResult result,  DateTime createdAt,  DateTime? lastMoveAt,  GameMode mode,  bool isOnline)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<BoardState> boards,  Player currentPlayer,  int? nextBoardIndex,  GameStatus status,  GameResult result,  DateTime createdAt,  DateTime? lastMoveAt,  GameVariant variant,  bool isOnline,  int moveCount,  int resets,  ResultReason? reason)  $default,) {final _that = this;
 switch (_that) {
 case _GameState():
-return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.status,_that.result,_that.createdAt,_that.lastMoveAt,_that.mode,_that.isOnline);case _:
+return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.status,_that.result,_that.createdAt,_that.lastMoveAt,_that.variant,_that.isOnline,_that.moveCount,_that.resets,_that.reason);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +214,10 @@ return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.stat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<BoardState> boards,  Player currentPlayer,  int? nextBoardIndex,  GameStatus status,  GameResult result,  DateTime createdAt,  DateTime? lastMoveAt,  GameMode mode,  bool isOnline)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<BoardState> boards,  Player currentPlayer,  int? nextBoardIndex,  GameStatus status,  GameResult result,  DateTime createdAt,  DateTime? lastMoveAt,  GameVariant variant,  bool isOnline,  int moveCount,  int resets,  ResultReason? reason)?  $default,) {final _that = this;
 switch (_that) {
 case _GameState() when $default != null:
-return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.status,_that.result,_that.createdAt,_that.lastMoveAt,_that.mode,_that.isOnline);case _:
+return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.status,_that.result,_that.createdAt,_that.lastMoveAt,_that.variant,_that.isOnline,_that.moveCount,_that.resets,_that.reason);case _:
   return null;
 
 }
@@ -223,7 +229,7 @@ return $default(_that.boards,_that.currentPlayer,_that.nextBoardIndex,_that.stat
 @JsonSerializable()
 
 class _GameState implements GameState {
-  const _GameState({required  List<BoardState> boards, required this.currentPlayer, required this.nextBoardIndex, required this.status, required this.result, required this.createdAt, required this.lastMoveAt, required this.mode, this.isOnline = false}): _boards = boards;
+  const _GameState({required  List<BoardState> boards, required this.currentPlayer, required this.nextBoardIndex, required this.status, required this.result, required this.createdAt, required this.lastMoveAt, this.variant = GameVariant.classic, this.isOnline = false, this.moveCount = 0, this.resets = 0, this.reason}): _boards = boards;
   factory _GameState.fromJson(Map<String, dynamic> json) => _$GameStateFromJson(json);
 
  final  List<BoardState> _boards;
@@ -239,8 +245,14 @@ class _GameState implements GameState {
 @override final  GameResult result;
 @override final  DateTime createdAt;
 @override final  DateTime? lastMoveAt;
-@override final  GameMode mode;
+@override@JsonKey() final  GameVariant variant;
 @override@JsonKey() final  bool isOnline;
+/// Moves played. Reset Rush clears marks, so counting marks is not the same.
+@override@JsonKey() final  int moveCount;
+/// Reset Rush: how many captures have cleared the open boards.
+@override@JsonKey() final  int resets;
+/// Set when [result] is decided on the board.
+@override final  ResultReason? reason;
 
 /// Create a copy of GameState
 /// with the given fields replaced by the non-null parameter values.
@@ -255,18 +267,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GameState&&const DeepCollectionEquality().equals(other.boards, _boards)&&(identical(other.currentPlayer, currentPlayer) || other.currentPlayer == currentPlayer)&&(identical(other.nextBoardIndex, nextBoardIndex) || other.nextBoardIndex == nextBoardIndex)&&(identical(other.status, status) || other.status == status)&&(identical(other.result, result) || other.result == result)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.lastMoveAt, lastMoveAt) || other.lastMoveAt == lastMoveAt)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.isOnline, isOnline) || other.isOnline == isOnline));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GameState&&const DeepCollectionEquality().equals(other.boards, _boards)&&(identical(other.currentPlayer, currentPlayer) || other.currentPlayer == currentPlayer)&&(identical(other.nextBoardIndex, nextBoardIndex) || other.nextBoardIndex == nextBoardIndex)&&(identical(other.status, status) || other.status == status)&&(identical(other.result, result) || other.result == result)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.lastMoveAt, lastMoveAt) || other.lastMoveAt == lastMoveAt)&&(identical(other.variant, variant) || other.variant == variant)&&(identical(other.isOnline, isOnline) || other.isOnline == isOnline)&&(identical(other.moveCount, moveCount) || other.moveCount == moveCount)&&(identical(other.resets, resets) || other.resets == resets)&&(identical(other.reason, reason) || other.reason == reason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_boards),currentPlayer,nextBoardIndex,status,result,createdAt,lastMoveAt,mode,isOnline);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_boards),currentPlayer,nextBoardIndex,status,result,createdAt,lastMoveAt,variant,isOnline,moveCount,resets,reason);
 }
 
 @override
 String toString() {
-    return 'GameState(boards: $boards, currentPlayer: $currentPlayer, nextBoardIndex: $nextBoardIndex, status: $status, result: $result, createdAt: $createdAt, lastMoveAt: $lastMoveAt, mode: $mode, isOnline: $isOnline)';
+    return 'GameState(boards: $boards, currentPlayer: $currentPlayer, nextBoardIndex: $nextBoardIndex, status: $status, result: $result, createdAt: $createdAt, lastMoveAt: $lastMoveAt, variant: $variant, isOnline: $isOnline, moveCount: $moveCount, resets: $resets, reason: $reason)';
 }
 
 
@@ -277,7 +289,7 @@ abstract mixin class _$GameStateCopyWith<$Res> implements $GameStateCopyWith<$Re
   factory _$GameStateCopyWith(_GameState value, $Res Function(_GameState) _then) = __$GameStateCopyWithImpl;
 @override @useResult
 $Res call({
- List<BoardState> boards, Player currentPlayer, int? nextBoardIndex, GameStatus status, GameResult result, DateTime createdAt, DateTime? lastMoveAt, GameMode mode, bool isOnline
+ List<BoardState> boards, Player currentPlayer, int? nextBoardIndex, GameStatus status, GameResult result, DateTime createdAt, DateTime? lastMoveAt, GameVariant variant, bool isOnline, int moveCount, int resets, ResultReason? reason
 });
 
 
@@ -294,7 +306,7 @@ class __$GameStateCopyWithImpl<$Res>
 
 /// Create a copy of GameState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? boards = null,Object? currentPlayer = null,Object? nextBoardIndex = freezed,Object? status = null,Object? result = null,Object? createdAt = null,Object? lastMoveAt = freezed,Object? mode = null,Object? isOnline = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? boards = null,Object? currentPlayer = null,Object? nextBoardIndex = freezed,Object? status = null,Object? result = null,Object? createdAt = null,Object? lastMoveAt = freezed,Object? variant = null,Object? isOnline = null,Object? moveCount = null,Object? resets = null,Object? reason = freezed,}) {
   return _then(_GameState(
 boards: null == boards ? _self._boards : boards // ignore: cast_nullable_to_non_nullable
 as List<BoardState>,currentPlayer: null == currentPlayer ? _self.currentPlayer : currentPlayer // ignore: cast_nullable_to_non_nullable
@@ -303,9 +315,12 @@ as int?,status: null == status ? _self.status : status // ignore: cast_nullable_
 as GameStatus,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as GameResult,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,lastMoveAt: freezed == lastMoveAt ? _self.lastMoveAt : lastMoveAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as GameMode,isOnline: null == isOnline ? _self.isOnline : isOnline // ignore: cast_nullable_to_non_nullable
-as bool,
+as DateTime?,variant: null == variant ? _self.variant : variant // ignore: cast_nullable_to_non_nullable
+as GameVariant,isOnline: null == isOnline ? _self.isOnline : isOnline // ignore: cast_nullable_to_non_nullable
+as bool,moveCount: null == moveCount ? _self.moveCount : moveCount // ignore: cast_nullable_to_non_nullable
+as int,resets: null == resets ? _self.resets : resets // ignore: cast_nullable_to_non_nullable
+as int,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as ResultReason?,
   ));
 }
 

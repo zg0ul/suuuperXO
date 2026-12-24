@@ -3,6 +3,7 @@ part of '../room_screen.dart';
 class _RoomLobby extends StatelessWidget {
   const _RoomLobby({
     required this.room,
+    required this.variant,
     required this.uid,
     required this.mine,
     required this.theirs,
@@ -12,6 +13,9 @@ class _RoomLobby extends StatelessWidget {
   });
 
   final RoomSnapshot room;
+
+  /// The room's rules, known to this build.
+  final GameVariant variant;
   final String uid;
 
   /// The two mascots, as this phone shows them.
@@ -33,7 +37,7 @@ class _RoomLobby extends StatelessWidget {
         children: [
           ScreenHeader(
             title: isHost ? (full ? l10n.roomGuestReady : l10n.lobbyTitle) : l10n.roomWaitingForHost,
-            subtitle: l10n.roomRulesLabel(room.turnSeconds),
+            subtitle: l10n.roomRulesLabel(room.turnSeconds, variant: variant),
             onBack: () => leaveScreen(context),
           ),
           _ConnectionStrip(

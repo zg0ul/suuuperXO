@@ -84,9 +84,29 @@ void main() {
     });
 
     test('when both picked the same mascot, mine keeps its colour and the friend\'s changes', () {
-      for (final c in _characters) {
+      for (final c in _characters.where((c) => c.keepsColorOnBoard)) {
         expect(matchColors(_default, mine: c.id, theirs: c.id).marks, (x: c.color, o: c.rivalColor));
       }
+    });
+
+    // The default board can only keep colours for the mascots the colour-blind pairing test below covers. A newer
+    // mascot, or one this build does not know, hands both players the board's own two colours.
+    test('a mascot that does not keep its colour dresses both players in the board\'s', () {
+      final newer = _characters.where((c) => !c.keepsColorOnBoard);
+      expect(newer.map((c) => c.id), containsAll([CosmeticIds.characterZig, CosmeticIds.characterPuff]));
+      for (final c in newer) {
+        for (final other in [_exo, _ola, _bloo, c.id]) {
+          for (final (mine, theirs) in [(c.id, other), (other, c.id)]) {
+            final colors = matchColors(_default, mine: mine, theirs: theirs);
+            expect(colors.marks, (x: _default.you, o: _default.them), reason: '$mine vs $theirs');
+            expect(colors.accents, colors.marks, reason: '$mine vs $theirs');
+          }
+        }
+      }
+      expect(matchColors(_default, mine: _bloo, theirs: 'character.from_the_future').marks, (
+        x: _default.you,
+        o: _default.them,
+      ));
     });
   });
 

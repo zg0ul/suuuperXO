@@ -1,4 +1,3 @@
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
@@ -10,11 +9,14 @@ import 'package:suuuperxo/features/cosmetics/application/opponent_character.dart
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_catalog.dart';
 import 'package:suuuperxo/features/cosmetics/domain/cosmetic_definition.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/placement_effect.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/symbol_view.dart';
+import 'package:suuuperxo/features/cosmetics/presentation/widgets/victory_celebration.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
 
 part 'locker_item_art_parts/board_swatch.dart';
 part 'locker_item_art_parts/placement_demo.dart';
+part 'locker_item_art_parts/victory_demo.dart';
 
 /// The picture of a cosmetic: the mascot, an X+O pair in the style, the board swatch, or a placement demo.
 /// Locked items render exactly like owned ones; dimming is the caller's job.
@@ -38,6 +40,7 @@ class LockerItemArt extends StatelessWidget {
         ],
       ),
       CosmeticCategory.boardTheme when theme is BoardThemeDefinition => _BoardSwatch(theme: theme, size: size),
+      CosmeticCategory.victoryCelebration => _VictoryDemo(celebrationId: item.id, size: size),
       _ => _PlacementDemo(placementId: item.id, size: size),
     };
   }

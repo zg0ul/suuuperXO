@@ -1,40 +1,44 @@
 part of '../locker_screen.dart';
 
-/// The equipped look at a glance: your character next to a small board in your symbols and theme.
+/// The preview: your look with [item] on, whether you own it or not, and what you can do about it. A board theme
+/// colours the whole card, the way it colours a match.
 class _Stage extends ConsumerWidget {
-  const _Stage();
+  const _Stage({required this.item, required this.status, required this.plays});
+
+  final CosmeticDefinition item;
+  final LockerStatus status;
+
+  /// Changes on every tap, so an effect plays again.
+  final int plays;
+
+  /// The preview cannot scroll on its own, so its text stops growing here.
+  static const _maxTextScale = 1.3;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final character = ref.watch(loadoutProvider)[CosmeticCategory.character] ?? CosmeticIds.characterExo;
-    final name = cosmeticById(character)?.name(l10n) ?? character;
-    return StickerCard(
-      padding: const EdgeInsets.all(AppSpacing.s16),
+    final item = this.item;
+    final theme = item is BoardThemeDefinition ? item : ref.watch(equippedBoardThemeProvider);
+    final card = StickerCard(
+      // The default theme's screen is the page colour itself, which would leave the card without a face.
+      color: theme.screen == AppTheme.canvas ? AppTheme.card : theme.screen,
+      padding: const EdgeInsets.all(AppSpacing.s14),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: AppSpacing.s12,
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SpeechBubble(text: l10n.lockerStageBubble),
-              const SizedBox(height: AppSpacing.s8),
-              CharacterView(
-                characterId: character,
-                state: CharacterState.happy,
-                side: Player.playerOne,
-                size: AppSpacing.s80 + AppSpacing.s16,
-              ),
-              const SizedBox(height: AppSpacing.s4),
-              Text(
-                name,
-                style: AppTypography.style(AppTypography.bodySmall, weight: FontWeight.w600, color: AppTheme.muted),
-              ),
-            ],
+          Expanded(
+            child: _StageInfo(item: item, status: status, theme: theme),
           ),
-          const SizedBox(width: AppSpacing.s16),
-          Expanded(child: MiniBoard(board: stageBoard)),
+          Expanded(
+            child: _StageBoard(item: item, plays: plays),
+          ),
         ],
+      ),
+    );
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _maxTextScale,
+      child: LockerPreviewScope(
+        item: item,
+        child: theme.screenIsLight ? LightSurface(child: card) : card,
       ),
     );
   }

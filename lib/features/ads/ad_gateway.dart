@@ -8,10 +8,14 @@ abstract interface class LoadedInterstitial {
   Future<void> show();
 }
 
+/// How starting ads ended. [postponed]: this turned out not to be the moment, so try again later.
+enum AdStart { allowed, refused, postponed }
+
 /// Thin seam over the AdMob plugin so everything above it is testable without a platform.
 abstract interface class AdGateway {
-  /// Runs UMP consent, then initializes the SDK. Returns false if ads may not be requested.
-  Future<bool> initialize();
+  /// Runs UMP consent, then initializes the SDK. Both wait on the network, so [mayStart] is asked right before the form
+  /// opens and before the SDK starts: the player may have started a match meanwhile.
+  Future<AdStart> initialize({required bool Function() mayStart});
 
   /// Returns null on load failure.
   Future<LoadedInterstitial?> loadInterstitial(String unitId);
@@ -24,8 +28,12 @@ abstract interface class AdGateway {
 }
 
 class AdMobGateway implements AdGateway {
+  AdMobGateway({required this.onInterstitialPaid});
+
+  final OnPaidEventCallback onInterstitialPaid;
+
   @override
-  Future<bool> initialize() async {
+  Future<AdStart> initialize({required bool Function() mayStart}) async {
     try {
       final info = ConsentInformation.instance;
       final updated = Completer<void>();
@@ -40,15 +48,41 @@ class AdMobGateway implements AdGateway {
         // Google's guidance: a failed update may still allow ads from previously stored consent.
         debugPrint('Ads: consent update failed: $e');
       }
-      final shown = Completer<void>();
-      await ConsentForm.loadAndShowConsentFormIfRequired((_) => shown.complete());
-      await shown.future;
-      if (!await info.canRequestAds()) return false;
+      if (await info.getConsentStatus() == ConsentStatus.required && !await _askConsent(mayStart)) {
+        return AdStart.postponed;
+      }
+      if (!await info.canRequestAds()) return AdStart.refused;
+      // Also when nothing had to be asked: the first ad request waits for a menu too.
+      if (!mayStart()) return AdStart.postponed;
       await MobileAds.instance.initialize();
-      return true;
+      return AdStart.allowed;
     } catch (e) {
       debugPrint('Ads: consent/init failed, ads disabled: $e');
-      return false;
+      return AdStart.refused;
+    }
+  }
+
+  /// `loadAndShowConsentFormIfRequired` in two steps, with [mayStart] checked in between. False when it said no.
+  /// A form that fails to load or show counts as asked: `canRequestAds` then decides.
+  Future<bool> _askConsent(bool Function() mayStart) async {
+    final loaded = Completer<ConsentForm?>();
+    ConsentForm.loadConsentForm(loaded.complete, (error) {
+      debugPrint('Ads: consent form failed to load: ${error.message}');
+      loaded.complete(null);
+    });
+    final form = await loaded.future;
+    if (form == null) return true;
+    try {
+      if (!mayStart()) return false;
+      final closed = Completer<void>();
+      form.show((error) {
+        if (error != null) debugPrint('Ads: consent form failed: ${error.message}');
+        closed.complete();
+      });
+      await closed.future;
+      return true;
+    } finally {
+      unawaited(form.dispose());
     }
   }
 
@@ -85,7 +119,7 @@ class AdMobGateway implements AdGateway {
       adUnitId: unitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) => done.complete(_Loaded(ad)),
+        onAdLoaded: (ad) => done.complete(_Loaded(ad..onPaidEvent = onInterstitialPaid)),
         onAdFailedToLoad: (e) {
           debugPrint('Ads: interstitial load failed: ${e.message}');
           done.complete(null);

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/features/ads/ad_config.dart';
 import 'package:suuuperxo/features/ads/ad_gateway.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
@@ -21,7 +22,8 @@ class _Gateway implements AdGateway {
   final ads = <_Ad>[];
   int get loads => ads.length;
   @override
-  Future<bool> initialize() async => canRequest;
+  Future<AdStart> initialize({required bool Function() mayStart}) async =>
+      canRequest ? AdStart.allowed : AdStart.refused;
   @override
   Future<LoadedInterstitial?> loadInterstitial(String unitId) async {
     attempts++;
@@ -132,29 +134,44 @@ void main() {
 
   group('InterstitialController', () {
     var clock = t0;
+    var reported = 0;
     InterstitialController make(
       _Gateway g, {
       AdConfig? cfg = const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
       bool removed = false,
-    }) => InterstitialController(gateway: g, config: cfg, adsRemoved: () => removed, now: () => clock);
+    }) => InterstitialController(
+      gateway: g,
+      config: cfg,
+      ownershipKnown: () async => true,
+      adsRemoved: () => removed,
+      now: () => clock,
+      onShown: () => reported++,
+    )..onMenu = true;
     void matches(InterstitialController c, int n) {
       for (var i = 0; i < n; i++) {
         c.onMatchFinished();
       }
     }
 
-    setUp(() => clock = t0);
+    setUp(() {
+      SharedPreferences.setMockInitialValues({InterstitialController.matchFinishedKey: true});
+      clock = t0;
+      reported = 0;
+    });
 
     test('shows after 3 matches, reloads, then waits for cap and gap', () async {
       final g = _Gateway();
       final c = make(g);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       matches(c, 2);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 0);
+      expect(reported, 0);
       matches(c, 1);
       await c.maybeShowAtBreak();
       expect(g.ads[0].shown, 1);
+      expect(reported, 1); // analytics hears of each ad actually shown
       await Future<void>.delayed(Duration.zero);
       expect(g.loads, 2); // reloaded after dismiss
       matches(c, 3);
@@ -168,7 +185,8 @@ void main() {
     test('a failed preload is retried at the next break', () async {
       final g = _Gateway(failFirstLoads: 1);
       final c = make(g);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       matches(c, 3);
       await c.maybeShowAtBreak(); // nothing loaded yet: triggers a retry instead of showing
       await Future<void>.delayed(Duration.zero);
@@ -180,7 +198,8 @@ void main() {
     test('a double-tap awaits the same ad instead of slipping past it', () async {
       final g = _Gateway();
       final c = make(g);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       matches(c, 3);
       final first = c.maybeShowAtBreak();
       final second = c.maybeShowAtBreak();
@@ -192,7 +211,8 @@ void main() {
     test('disabled config never loads', () async {
       final g = _Gateway();
       final c = make(g, cfg: null);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       matches(c, 5);
       await c.maybeShowAtBreak();
       expect(g.loads, 0);
@@ -201,37 +221,61 @@ void main() {
     test('no consent means no ads', () async {
       final g = _Gateway(canRequest: false);
       final c = make(g);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       matches(c, 3);
       await c.maybeShowAtBreak();
       expect(g.loads, 0);
     });
 
-    test('adsRemoved blocks showing', () async {
+    test('adsRemoved blocks showing, and never starts AdMob', () async {
       final g = _Gateway();
       final c = make(g, removed: true);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       matches(c, 3);
       await c.maybeShowAtBreak();
-      expect(g.ads[0].shown, 0);
+      expect(g.loads, 0);
+    });
+
+    test('buying Remove Ads stops interstitial requests, even after a failed first load', () async {
+      final g = _Gateway(failFirstLoads: 1);
+      var removed = false;
+      final c = InterstitialController(
+        gateway: g,
+        config: const AdConfig(interstitialUnitId: 'u', bannerUnitId: 'b'),
+        ownershipKnown: () async => true,
+        adsRemoved: () => removed,
+        now: () => clock,
+      )..onMenu = true;
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
+      expect(g.attempts, 1, reason: 'the first load found no ad');
+
+      removed = true; // the purchase
+      matches(c, 3);
+      await c.maybeShowAtBreak();
+      await c.maybeShowAtBreak();
+      await Future<void>.delayed(Duration.zero);
+      expect(g.attempts, 1, reason: 'a player who removed ads must cost no more ad requests');
     });
 
     test('banners are allowed only after consent, and never once ads are removed', () async {
       final allowed = make(_Gateway());
       expect(allowed.adsAllowed, isFalse, reason: 'nothing before consent and setup finish');
-      await allowed.init();
+      await allowed.start();
       expect(allowed.adsAllowed, isTrue);
 
       final refused = make(_Gateway(canRequest: false));
-      await refused.init();
+      await refused.start();
       expect(refused.adsAllowed, isFalse);
 
       final removed = make(_Gateway(), removed: true);
-      await removed.init();
+      await removed.start();
       expect(removed.adsAllowed, isFalse);
 
       final off = make(_Gateway(), cfg: null);
-      await off.init();
+      await off.start();
       expect(off.adsAllowed, isFalse);
     });
 
@@ -253,7 +297,8 @@ void main() {
     test('withdrawing consent stops ads, and granting it again brings them back', () async {
       final g = _Gateway();
       final c = make(g);
-      await c.init();
+      await c.start();
+      await pumpEventQueue(); // the first ad downloads on its own
       g.canRequest = false;
       await c.showPrivacyOptions();
       matches(c, 3);

@@ -12,6 +12,10 @@ This file is the single source for agent rules. `CLAUDE.md` only imports it. Bac
 | `docs/environments.md` | Building, running, flavors, signing, Firebase projects, ads |
 | `tasks/todo.md`, `tasks/lessons.md` | Every session: current work, and mistakes not to repeat |
 
+## App UI and FigCraft
+
+The design file is `design/screens/suuuperXO.figcraft`. Use the global `figcraft` skill and read `design/DESIGN.md`. Draw new screens and flows on Proposed designs before writing code. When an existing screen visibly changes, update its frame on Current screens in the same task, or say that you did not.
+
 ## Commands
 
 ```sh

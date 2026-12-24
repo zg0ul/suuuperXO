@@ -1,3 +1,4 @@
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 
 /// One finished online match as recorded by the server for this player.
@@ -8,6 +9,7 @@ class OnlineResult {
     required this.outcome,
     required this.turnSeconds,
     required this.moveCount,
+    this.variant = GameVariant.classic,
   });
 
   final String matchId;
@@ -17,6 +19,9 @@ class OnlineResult {
   /// The room's turn clock; null means a classic room.
   final int? turnSeconds;
   final int moveCount;
+
+  /// Classic for results stored before variants existed.
+  final GameVariant variant;
 }
 
 abstract interface class OnlineResultsSource {

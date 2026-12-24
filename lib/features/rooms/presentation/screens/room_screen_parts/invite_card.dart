@@ -22,6 +22,7 @@ class _InviteCard extends ConsumerWidget {
       final origin = box is RenderBox ? box.localToGlobal(Offset.zero) & box.size : null;
       try {
         await ref.read(inviteSharerProvider)(l10n.inviteMessage(link, code), origin: origin);
+        ref.read(appAnalyticsProvider).inviteShared();
       } on Exception {
         // No share sheet on this device: the link on the clipboard still gets the friend in.
         await copy();

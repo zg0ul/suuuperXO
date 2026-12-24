@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/leave_screen.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/core/theme/app_spacing.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/core/theme/app_typography.dart';
@@ -56,6 +57,7 @@ class JoinRoomScreen extends HookConsumerWidget {
             code: code,
             character: ref.read(loadoutProvider)[CosmeticCategory.character]!,
           );
+          ref.read(appAnalyticsProvider).roomJoined();
           if (context.mounted) await openRoom(context, client, receipt.roomId);
         } on RoomFailure {
           if (context.mounted) ownRoomId.value = client.activeRoomId;
@@ -99,7 +101,11 @@ class JoinRoomScreen extends HookConsumerWidget {
     }
 
     final preview = code == null ? null : ref.watch(roomPreviewProvider(code));
-    final blocked = code == null || failure.value != null || (preview!.hasError && !preview.isLoading);
+    final blocked =
+        code == null ||
+        failure.value != null ||
+        (preview!.hasError && !preview.isLoading) ||
+        (preview.hasValue && !preview.isLoading && preview.requireValue.variant == null);
 
     final Widget body;
     if (code == null) {
@@ -110,8 +116,13 @@ class JoinRoomScreen extends HookConsumerWidget {
       body = switch (preview!) {
         AsyncValue(isLoading: true) => RoomMessage(text: l10n.joinChecking),
         AsyncError(:final error) => failed(RoomError.from(error), onRetry: () => retryPreview(code)),
+        // The server already refuses rooms this build cannot play; this covers an answer that slipped through.
+        AsyncValue(:final value) when value!.variant == null => failed(
+          RoomError.unsupportedVariant,
+          onRetry: () => retryPreview(code),
+        ),
         AsyncValue(:final value) => _Invitation(
-          rules: l10n.roomRulesLabel(value!.turnSeconds),
+          rules: l10n.roomRulesLabel(value!.turnSeconds, variant: value.variant!),
           hostCharacter: value.hostCharacter,
           joining: joining.value,
           onJoin: () => unawaited(join(code)),

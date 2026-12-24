@@ -29,6 +29,10 @@ step 'UI conventions'
 dart run tool/check_ui.dart
 step 'Analyzer and lints'
 flutter analyze --no-pub --fatal-infos
+
+# The Claude Code Stop hook sets this; the test suite takes minutes, so it stays in the full run and CI.
+if [ "${CLAUDE_STOP_CHECK:-}" = 1 ]; then printf '\nFast checks passed. Tests still need the full tool/check.sh.\n'; exit 0; fi
+
 step 'Flutter tests'
 flutter test --no-pub
 

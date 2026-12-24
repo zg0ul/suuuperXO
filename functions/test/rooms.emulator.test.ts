@@ -125,3 +125,14 @@ void test('both mascots are stored with the room, shown by the invite and never 
   });
   assert.equal(((await roomRef.get()).data() as RoomDocument).guestCharacter, 'character.not_in_this_build');
 });
+
+void test('an invite stops previewing once the host has left the waiting room', async () => {
+  const host = await createUser();
+  const guest = await createUser();
+  const created = await createRoom(host, 'create-then-leave');
+  const room = (await db.collection('rooms').doc(created.roomId).get()).data() as RoomDocument;
+  await callFunction(guest, 'previewRoom', { code: room.inviteCode });
+
+  await callFunction<Receipt>(host, 'leaveRoom', { commandId: 'host-leaves', roomId: created.roomId });
+  assert.equal(await callableError(guest, 'previewRoom', { code: room.inviteCode }), 'expired_invite');
+});
