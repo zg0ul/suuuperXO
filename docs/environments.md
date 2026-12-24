@@ -169,7 +169,7 @@ Two one-time products, **Remove Ads** (`com.zg0ul.suuuperxo.remove_ads`, $2.99, 
 - **Where the keys live:** consts in `lib/features/store/data/store_config.dart` (public SDK keys, safe to commit). The iOS App Store key was filled in on 2026-12-16. "prod iOS has a RevenueCat key" in `test/features/store/store_config_test.dart` fails if it is ever emptied. An empty key hides the store and is logged, and is never replaced by another key.
 - **Test Store:** use it to try buying, Ask to Buy-style pending and failures without Apple. Its purchases do not appear in App Store Connect.
 - **Offline play** never waits on RevenueCat: what the player owns comes from Apple's signed record on the phone (see `docs/architecture.md`, Store).
-- **Before submitting a build with purchases:** both products need an App Store Connect review screenshot and the Paid Applications agreement; the privacy page and App Privacy answers must list purchase data (see `website/privacy/`).
+- **Before submitting a build with purchases:** both products need an App Store Connect review screenshot and the Paid Applications agreement; the privacy page and App Privacy answers must list purchase data (see `website/privacy/`). The first purchases go in the same review submission as a new app version. The version page has no section for them: add each purchase to the submission as its own item (`inAppPurchaseVersion` in the App Store Connect API).
 
 ## Ads (AdMob)
 

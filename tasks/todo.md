@@ -1,6 +1,22 @@
+# Release 1.1.0 (12) (2026-12-24)
+
+Owner: push 1.1.0 to Apple, and to Android for the testers; all five go-aheads given 2026-12-24. This section is the latest release status; the 2026-12-12 one below is history.
+
+- [x] **Functions deployed to `suuuperxo-dev`, then `suuuperxo`** (2026-12-24, code at `24d4a2a`, all 14 updated on each). Both had been running code from 2026-12-11, before variants and the closed-room fix. Live two-player check on each project: Reset Rush created, joined and played; an app without variants is refused with `unsupported_variant`; Classic still works for it; a 15 s turn times out 3 to 4 s after its deadline. On dev, the log shows Cloud Tasks ended those turns, not the one-minute sweep. Test accounts deleted.
+- [ ] **Emulator test that cannot pass reliably:** "a queued Speed turn finalizes at its stored deadline" (18 of 19 pass). Not load: the Cloud Tasks emulator in firebase-tools 15.38.1 ignores `scheduleTime` (`lib/emulator/taskQueue.js` only copies it to a header), so the task arrives before the deadline, `finalizeDeadline` rightly does nothing, and the task is used up. It passed only when a slow start delayed delivery. Rewrite it so it does not depend on the emulator's timing.
+- [x] **Privacy page live** (PRs #29 and #30): RevenueCat, purchases, on-device progress, effective December 24, 2026. The site's other pages and app link files still answer 200.
+- [x] Paid Apps agreement, bank account and both tax forms are Active (Codex, App Store Connect, 2026-12-24).
+- [x] Store image 5 of 6 replaced on the 1.1.0 draft, iPhone and iPad, with the new Locker. The Play listing still shows the old one.
+- [x] Android release APK tested on a Pixel 8 Pro emulator (API 36), installed over an older copy: four tabs, Settings, a bot match and system back, today's puzzle, a Reset Rush room on production, and the pack-only Crown without a buy button. No crashes. Not checked: a real Android phone, a second Android player, an ad on screen (none loaded).
+- [x] App Privacy: Purchases added and published (App Functionality and Analytics, linked, not tracking), seen after a reload. The nine existing types are unchanged.
+  - [ ] Later: Apple's preview lists Device ID, Coarse Location, Product Interaction, Crash Data and Other Diagnostic Data under both linked and not linked. It did before this change too.
+- [x] Play: 1.1.0 (12) released to Alpha at 100%, no warnings, status "Changes in review" (Codex, 2026-12-24). The dashboard shows 12 opted-in testers, the number production access needs for 14 days in a row.
+- [x] Apple: 1.1.0 (12), Remove Ads and Supporter Pack submitted together 2026-12-24 12:10 UTC, all Waiting for Review (submission `ca2e6384-445a-42b5-b88a-42938e4f9161`).
+- [ ] After Apple approves: release 1.1.0 by hand in App Store Connect, then check a real purchase and Restore on the store build.
+
 # Current release handoff (2026-12-12)
 
-This is the latest release status. The detailed sections below retain the evidence and earlier checkpoints.
+Replaced by the section above. The detailed sections below retain the evidence and earlier checkpoints.
 
 - **Stores:** Play's closed track (Alpha) has 1.0.0 (3) live; 1.0.0 (5) plus the Ads, Data safety, Advertising ID and "Work" tester-list changes are in review (sent 2026-12-12, owner-approved). TestFlight: build 5 is in group **Friends**, status Testing. Apple App Privacy is published with AdMob's data types and tracking (Device ID, Product Interaction, Advertising Data). Nothing has been submitted for production or App Store review.
 - **Play gate:** the lists hold 7 distinct email addresses; Play needs 12 testers opted in for 14 consecutive days.
