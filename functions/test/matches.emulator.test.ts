@@ -162,7 +162,11 @@ void test('match commands serialize versions, replay receipts, enforce deadlines
     });
     const resignation = (await staleTask.roomRef.get()).data() as RoomState;
     assert.equal(resignation.match.outcome?.reason, 'resign');
+    const staleResult = (await db.doc(`players/${host.uid}/results/${staleTask.matchId}`).get()).data();
     assert.equal((await db.doc(`players/${host.uid}/results/${staleTask.matchId}`).get()).get('outcome.winner'), 'O');
+    // Stats can show the mode and length even after the room has moved on to a rematch or been purged.
+    assert.equal(staleResult?.turnSeconds, 15);
+    assert.equal(staleResult?.moveCount, 1);
     await Promise.all([
       callFunction(host, 'voteRematch', {
         commandId: 'rematch-host',
@@ -216,7 +220,9 @@ void test('match commands serialize versions, replay receipts, enforce deadlines
     Date.now = timeoutNow;
   }
   const resultPath = `players/${timeoutState.match.xUid}/results/${timeout.matchId}`;
-  assert.equal((await db.doc(resultPath).get()).exists, true);
+  const timeoutResult = (await db.doc(resultPath).get()).data();
+  assert.equal(timeoutResult?.turnSeconds, 60);
+  assert.equal(timeoutResult?.moveCount, 0);
   assert.equal((await db.doc(`players/${outsider.uid}/results/${timeout.matchId}`).get()).exists, false);
   assert.equal((await firestoreRequest(host, resultPath)).status, 200);
   const nonOwner = timeoutState.match.xUid === host.uid ? guest : host;

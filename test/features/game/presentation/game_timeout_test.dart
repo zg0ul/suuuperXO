@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:suuuperxo/app/game_params.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
@@ -62,7 +63,7 @@ void main() {
   group('GameController.timeOut', () {
     test('the player to move loses', () {
       final c = _container(_FakeStore());
-      final ctrl = c.read(gameControllerProvider.notifier)..startGame(mode: GameMode.speed);
+      final ctrl = c.read(gameControllerProvider.notifier)..startGame(timeControl: TimeControl.speed);
       ctrl.timeOut();
       expect(c.read(gameControllerProvider).result, GameResult.wonByPlayerTwo);
       expect(ctrl.timedOut, isTrue);
@@ -71,7 +72,8 @@ void main() {
     test('bot game: recorded once as a loss, and undo cannot revive it', () async {
       final store = _FakeStore();
       final c = _container(store);
-      final ctrl = c.read(gameControllerProvider.notifier)..startGame(mode: GameMode.speed, bot: BotDifficulty.easy);
+      final ctrl = c.read(gameControllerProvider.notifier)
+        ..startGame(timeControl: TimeControl.speed, bot: BotDifficulty.easy);
       ctrl.timeOut();
       ctrl.timeOut();
       await Future<void>.delayed(Duration.zero);
@@ -94,7 +96,7 @@ void main() {
 
     test('is a no-op once the game is finished', () {
       final c = _container(_FakeStore());
-      final ctrl = c.read(gameControllerProvider.notifier)..startGame(mode: GameMode.speed);
+      final ctrl = c.read(gameControllerProvider.notifier)..startGame(timeControl: TimeControl.speed);
       ctrl.timeOut();
       ctrl.timeOut();
       expect(c.read(gameControllerProvider).result, GameResult.wonByPlayerTwo);
@@ -104,9 +106,9 @@ void main() {
   group('game screen', () {
     testWidgets('a Speed game ends by timeout after 15 seconds', (tester) async {
       final store = _FakeStore();
-      await tester.pumpWidget(_screen(store, params: const GameParams(mode: GameMode.speed)));
+      await tester.pumpWidget(_screen(store, params: const GameParams(timeControl: TimeControl.speed)));
       final container = ProviderScope.containerOf(tester.element(find.byType(GameScreen)));
-      container.read(gameControllerProvider.notifier).startGame(mode: GameMode.speed);
+      container.read(gameControllerProvider.notifier).startGame(timeControl: TimeControl.speed);
       await tester.pump();
       await tester.pump(const Duration(seconds: 16));
       expect(container.read(gameControllerProvider).result, GameResult.wonByPlayerTwo);

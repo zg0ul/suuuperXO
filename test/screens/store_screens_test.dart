@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/nav_shell.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/cosmetics/domain/character_state.dart';
 import 'package:suuuperxo/features/cosmetics/presentation/widgets/character_view.dart';
@@ -131,18 +132,7 @@ Future<void> _pump(
   final controller = _Controller();
   final client = FakeRoomClient()..previewSeconds = 30;
   addTearDown(client.close);
-  final content = tab == null
-      ? child
-      : Column(
-          children: [
-            Expanded(
-              child: Builder(
-                builder: (context) => MediaQuery.removePadding(context: context, removeBottom: true, child: child),
-              ),
-            ),
-            BottomNavWidget(active: tab),
-          ],
-        );
+  final content = tab == null ? child : NavShell(active: tab, child: child);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -216,7 +206,7 @@ void main() {
     for (final d in [_phone, _tablet]) {
       final dir = d.name;
       testWidgets('$dir home', (t) async {
-        await _pump(t, d, const HomeScreen(), tab: NavTab.home);
+        await _pump(t, d, const HomeScreen(), tab: NavTab.play);
         await _shoot(t, '$dir/home', d.ratio);
       });
       testWidgets('$dir match', (t) async {
@@ -238,11 +228,11 @@ void main() {
         await _shoot(t, '$dir/win', d.ratio);
       });
       testWidgets('$dir setup bot', (t) async {
-        await _pump(t, d, const SetupScreen(params: SetupParams(mode: GameMode.classic, vsBot: true)));
+        await _pump(t, d, const SetupScreen(params: SetupParams(vsBot: true)));
         await _shoot(t, '$dir/setup_bot', d.ratio);
       });
       testWidgets('$dir stats', (t) async {
-        await _pump(t, d, const StatsScreen(), tab: NavTab.stats);
+        await _pump(t, d, const StatsScreen(), tab: NavTab.me);
         await _shoot(t, '$dir/stats', d.ratio);
       });
       for (final (label, name) in [('Characters', 'characters'), ('Boards', 'boards'), ('Symbols', 'symbols')]) {

@@ -1,9 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/ads/interstitial_controller.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart' show GameMode;
+import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
+import 'package:suuuperxo/features/game/domain/match/match_setup.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
+import 'package:suuuperxo/features/progression/domain/match_facts.dart';
+import 'package:suuuperxo/features/progression/domain/progression_state.dart';
 import 'package:suuuperxo/features/rooms/application/room_providers.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
@@ -19,6 +28,12 @@ enum RoomError {
   tooManyAttempts,
   outOfDate,
 
+  /// The room plays a variant this build does not have: the player needs to update the app.
+  unsupportedVariant,
+
+  /// The server cannot open a room of the chosen variant yet.
+  variantUnavailable,
+
   /// The room no longer exists: the server removes closed rooms after a day.
   closed,
   unexpected;
@@ -32,6 +47,8 @@ enum RoomError {
     RoomFailure(code: 'rate_limited') => tooManyAttempts,
     RoomFailure(code: 'stale_version' || 'deadline_passed') => outOfDate,
     RoomFailure(code: 'room_gone') => closed,
+    RoomFailure(code: 'unsupported_variant') => unsupportedVariant,
+    RoomFailure(code: 'unknown_variant') => variantUnavailable,
     _ => unexpected,
   };
 }
@@ -74,6 +91,9 @@ class RoomController extends Notifier<RoomViewState> {
   int _subscriptionId = 0;
   bool _fresh = false;
   bool _sending = false;
+
+  /// Matches whose start analytics has seen on this screen.
+  final Set<String> _startsLogged = {};
 
   RoomViewState get view => state;
 
@@ -121,9 +141,11 @@ class RoomController extends Notifier<RoomViewState> {
   void _receive(RoomUpdate update) {
     if (update.snapshot.revision < (_latest?.revision ?? 0)) return;
     _latest = update.snapshot;
+    _track(update.snapshot);
     final confirmed = _latest?.match;
     if (confirmed?.id != _optimistic?.id || (confirmed?.version ?? 0) > (_optimistic?.version ?? 0)) _optimistic = null;
     _fresh = !update.fromCache;
+    _logStart(update.snapshot);
     unawaited(_recordFinishedMatch(update.snapshot));
     if (_fresh && update.snapshot.phase == RoomPhase.closed && _client.activeRoomId == _roomId) {
       unawaited(_clearActiveRoom());
@@ -146,6 +168,58 @@ class RoomController extends Notifier<RoomViewState> {
     _emit();
   }
 
+  /// Captures per match id, in the order the server's snapshots showed them (never this phone's unconfirmed move).
+  /// A room opened mid-match has no known order, and the comeback achievement is then skipped, not guessed.
+  final Map<String, CaptureTracker> _captures = {};
+
+  void _track(RoomSnapshot room) {
+    final match = room.match;
+    final uid = _client.uid;
+    if (match == null || (uid != match.xUid && uid != match.oUid)) return;
+    _captures.putIfAbsent(match.id, () => CaptureTracker(match.playerFor(uid))).observe(match.game);
+  }
+
+  /// XP, coins and achievements for a match the server finished, once per match id: re-emitted and cached snapshots,
+  /// reopening the room and the synced result doc pay nothing more, and a rematch has a new id. Never throws.
+  void _reward(RoomMatch match, stats.MatchOutcome outcome) {
+    try {
+      final facts = MatchFacts.fromPosition(
+        match.game,
+        me: match.playerFor(_client.uid),
+        opponent: OpponentKind.online,
+        outcome: outcome,
+        moveCount: match.game.moveCount,
+        captures: _captures[match.id]?.captures,
+      );
+      ref
+          .read(progressionProvider.notifier)
+          .recordMatch(matchId: match.id, facts: facts, trust: RewardTrust.verifiedOnline);
+    } on Object catch (e) {
+      debugPrint('Rewards for online match ${match.id} failed: $e');
+    }
+  }
+
+  /// A match counts as started when this player first sees it live with at most the opening move on the board,
+  /// so reopening a room mid-match does not start it again.
+  void _logStart(RoomSnapshot room) {
+    final match = room.match;
+    if (!_fresh || room.phase != RoomPhase.playing || match == null || _startsLogged.contains(match.id)) return;
+    _startsLogged.add(match.id);
+    if (match.game.moveCount > 1 || (_client.uid != match.xUid && _client.uid != match.oUid)) return;
+    // Every match after a room's first is a rematch: a new match id in the same room.
+    _matchesSeen++;
+    ref.read(appAnalyticsProvider).matchStart(_analyticsMatch(room), rematch: _matchesSeen > 1);
+  }
+
+  int _matchesSeen = 0;
+
+  static AnalyticsMatch _analyticsMatch(RoomSnapshot room) => AnalyticsMatch(
+    variant: (room.variant ?? GameVariant.classic).wire,
+    timeControl: TimeControl.fromTurnSeconds(room.turnSeconds).wire,
+    opponent: AnalyticsOpponent.online,
+    matchType: 'private',
+  );
+
   /// Records this seat's result in Stats. recordOnce is idempotent per match id, so stream re-emits,
   /// cached snapshots and reopening the room never duplicate or re-date it; a rematch has a new id.
   Future<void> _recordFinishedMatch(RoomSnapshot room) async {
@@ -159,6 +233,7 @@ class RoomController extends Notifier<RoomViewState> {
       final winner when winner == me => stats.MatchOutcome.win,
       _ => stats.MatchOutcome.loss,
     };
+    _reward(match, result);
     try {
       final isNew = await ref
           .read(matchHistoryStoreProvider)
@@ -166,21 +241,51 @@ class RoomController extends Notifier<RoomViewState> {
             stats.MatchSummary(
               matchId: match.id,
               completedAt: DateTime.now(),
-              // The wire match always decodes as Classic; the room's turn clock is the real mode.
-              mode: room.turnSeconds == null ? GameMode.classic : GameMode.speed,
+              variant: room.variant ?? GameVariant.classic,
+              timeControl: TimeControl.fromTurnSeconds(room.turnSeconds),
               bot: null,
               outcome: result,
-              moveCount: match.game.boards.fold(0, (n, b) => n + b.cells.where((c) => c.owner != null).length),
+              moveCount: match.game.moveCount,
               online: true,
             ),
           );
       if (!ref.mounted) return;
       ref.invalidate(matchHistoryProvider);
-      // Counted once per match (recordOnce dedups re-emitted snapshots) toward the interstitial cap.
-      if (isNew) ref.read(interstitialControllerProvider).onMatchFinished();
+      // Counted once per match (recordOnce dedups re-emitted snapshots) toward the interstitial cap and analytics.
+      if (!isNew) return;
+      ref.read(interstitialControllerProvider).onMatchFinished();
+      ref
+          .read(appAnalyticsProvider)
+          .matchEnd(
+            _analyticsMatch(room),
+            outcome: switch (result) {
+              stats.MatchOutcome.win => AnalyticsOutcome.win,
+              stats.MatchOutcome.loss => AnalyticsOutcome.loss,
+              stats.MatchOutcome.draw => AnalyticsOutcome.draw,
+            },
+            moves: match.game.moveCount,
+            resets: room.variant == GameVariant.resetRush ? match.game.resets : null,
+            boardsWon: _boards(match, mine: true),
+            boardsLost: _boards(match, mine: false),
+            reason: switch (outcome.reason) {
+              MatchEndReason.boardWin => AnalyticsEndReason.boardWin,
+              MatchEndReason.majority => AnalyticsEndReason.majority,
+              MatchEndReason.mostBoards => AnalyticsEndReason.mostBoards,
+              MatchEndReason.draw => AnalyticsEndReason.draw,
+              MatchEndReason.timeout => AnalyticsEndReason.timeout,
+              MatchEndReason.resign => AnalyticsEndReason.resign,
+              MatchEndReason.expired => null, // never reached: expired matches return above
+            },
+          );
     } on Exception {
       // Stats are best-effort and must never disturb the live room.
     }
+  }
+
+  int _boards(RoomMatch match, {required bool mine}) {
+    final me = match.playerFor(_client.uid);
+    final mark = (me == Player.playerOne) == mine ? BoardStatus.wonByPlayerOne : BoardStatus.wonByPlayerTwo;
+    return match.game.boards.where((board) => board.status == mark).length;
   }
 
   Future<void> _clearActiveRoom() async {
@@ -242,7 +347,9 @@ class RoomController extends Notifier<RoomViewState> {
 
   Future<void> voteRematch({required bool accept}) async {
     final match = _latest?.match;
-    if (match == null) return;
+    final room = _latest;
+    if (match == null || room == null) return;
+    ref.read(appAnalyticsProvider).rematchVote(_analyticsMatch(room), accept: accept);
     await _run((id) => _client.voteRematch(commandId: id, roomId: _roomId, matchId: match.id, accept: accept));
   }
 

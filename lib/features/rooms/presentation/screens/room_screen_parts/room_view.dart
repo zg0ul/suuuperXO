@@ -40,6 +40,22 @@ class _RoomView extends HookConsumerWidget {
       );
     }
 
+    // A newer app made this room with rules this build does not have. Its board is never read, let alone played as
+    // Classic: the player is told to update, and may still leave a room that is not mid-match.
+    final variant = room.variant;
+    if (variant == null) {
+      if (room.phase == RoomPhase.closed) {
+        return RoomMessage(mascot: CharacterState.surprised, text: l10n.roomClosed, action: home);
+      }
+      final canLeave = room.phase != RoomPhase.playing && state.canAct;
+      return RoomMessage(
+        mascot: CharacterState.surprised,
+        text: l10n.roomUnsupportedVariant,
+        action: home,
+        secondary: canLeave ? (label: l10n.roomLeave, onPressed: leave) : null,
+      );
+    }
+
     // The room remembers the mascot each player brought, so both phones keep showing the same pair.
     final String mine =
         characterById(room.characterOf(uid))?.id ??
@@ -61,6 +77,7 @@ class _RoomView extends HookConsumerWidget {
         _RoomMatchView(
           key: ValueKey(match.id),
           room: room,
+          variant: variant,
           match: match,
           uid: uid,
           mine: mine,
@@ -80,6 +97,7 @@ class _RoomView extends HookConsumerWidget {
       uid == room.hostUid ? Player.playerOne : Player.playerTwo,
       _RoomLobby(
         room: room,
+        variant: variant,
         uid: uid,
         mine: mine,
         theirs: theirs,

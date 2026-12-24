@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 
 class RoomFailure implements Exception {
@@ -23,10 +24,20 @@ abstract interface class RoomClient {
   Future<void> deleteOnlineData();
   Stream<RoomUpdate> watchRoom(String roomId);
   Future<int> getRoomClock(String roomId);
+
+  /// Fails with `unsupported_variant` when the room plays a variant this build does not have.
   Future<RoomPreview> previewRoom(String code);
 
-  /// [character] is the mascot the friend will see.
-  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds, required String character});
+  /// [character] is the mascot the friend will see. Fails with `unknown_variant` when the server cannot open a room
+  /// of [variant], rather than opening a Classic one in its place.
+  Future<RoomReceipt> createRoom({
+    required String commandId,
+    required int? turnSeconds,
+    required String character,
+    required GameVariant variant,
+  });
+
+  /// Fails with `unsupported_variant` when the room plays a variant this build does not have.
   Future<RoomReceipt> joinRoom({required String commandId, required String code, required String character});
   Future<RoomReceipt> startMatch({required String commandId, required String roomId});
   Future<RoomReceipt> submitMove({

@@ -57,3 +57,6 @@ ui-debug.log
 
 # Android Gradle build output
 /android/build/
+
+# Local store assets, release builds and post drafts
+/work/

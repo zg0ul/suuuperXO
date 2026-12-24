@@ -121,6 +121,9 @@ String? _externalRule(String path, _Location from, String uri) {
     return 'firebase_in_data_only';
   }
   if (package == 'google_mobile_ads' && from.feature != 'ads') return 'ads_sdk_in_ads_only';
+  if (package == 'purchases_flutter' && !path.startsWith('features/store/data/')) {
+    return 'purchases_sdk_in_store_data_only';
+  }
   return null;
 }
 

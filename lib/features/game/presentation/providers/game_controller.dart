@@ -1,11 +1,17 @@
 import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:suuuperxo/core/telemetry/app_analytics.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/bot/bot_engine.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/match_setup.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
+import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/progression/application/progression_controller.dart';
+import 'package:suuuperxo/features/progression/domain/progression_state.dart';
 import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/providers/match_history_provider.dart';
 
@@ -20,12 +26,17 @@ const botPlayer = Player.playerTwo;
 class GameController extends _$GameController {
   final List<({int boardIdx, int cellIdx})> _moveHistory = [];
   BotDifficulty? _bot;
+  TimeControl _timeControl = const TimeControl.untimed();
+  DateTime _startedAt = DateTime.now();
   Duration _botPause = _botMinDelay;
   bool _botWaits = false;
   bool _countsInStats = true;
   int _playerMoves = 0;
   String _matchId = _newMatchId();
   bool _timedOut = false;
+
+  /// The match whose end analytics has seen, so an undo and a second finish never count twice.
+  String? _endLogged;
 
   static String _newMatchId() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -41,21 +52,34 @@ class GameController extends _$GameController {
   /// [letBotPlay], so the practice game can let the player read the coach first. A game that is not
   /// [countsInStats], like practice, is never recorded.
   void startGame({
-    GameMode mode = GameMode.classic,
+    GameVariant variant = GameVariant.classic,
+    TimeControl timeControl = const TimeControl.untimed(),
     BotDifficulty? bot,
     Duration botPause = _botMinDelay,
     bool botWaits = false,
     bool countsInStats = true,
   }) {
     _bot = bot;
+    _timeControl = timeControl;
     _botPause = botPause;
     _botWaits = botWaits;
     _countsInStats = countsInStats;
     _matchId = _newMatchId();
     _moveHistory.clear();
     _timedOut = false;
-    state = GameState.initial().copyWith(mode: mode);
+    _startedAt = DateTime.now();
+    state = GameState.initial(variant: variant);
+    _logStart();
   }
+
+  /// The choices this match was started with.
+  MatchSetup get setup => MatchSetup(
+    variant: state.variant,
+    timeControl: _timeControl,
+    opponent: _bot == null ? OpponentKind.sameDevice : OpponentKind.bot,
+    matchType: _countsInStats ? MatchType.casual : MatchType.practice,
+    bot: _bot,
+  );
 
   bool get vsBot => _bot != null;
 
@@ -68,7 +92,10 @@ class GameController extends _$GameController {
     if (!isBotTurn) _playerMoves++;
     _moveHistory.add((boardIdx: boardIndex, cellIdx: cellIndex));
     state = repo.makeMove(state, boardIndex, cellIndex);
-    if (state.result != GameResult.inProgress) unawaited(_recordResult());
+    if (state.result != GameResult.inProgress) {
+      _logEnd();
+      unawaited(_recordResult());
+    }
     if (isBotTurn && !_botWaits) unawaited(_playBotTurn());
   }
 
@@ -106,6 +133,7 @@ class GameController extends _$GameController {
     _timedOut = true;
     final winner = state.currentPlayer == Player.playerOne ? GameResult.wonByPlayerTwo : GameResult.wonByPlayerOne;
     state = state.copyWith(result: winner);
+    _logEnd();
     unawaited(_recordResult());
   }
 
@@ -117,39 +145,126 @@ class GameController extends _$GameController {
     if (state.result != GameResult.inProgress) unawaited(_forgetResult());
     _moveHistory.removeRange(_moveHistory.length - steps, _moveHistory.length);
     final repo = ref.read(gameRepositoryProvider);
-    var g = GameState.initial().copyWith(mode: state.mode);
+    var g = GameState.initial(variant: state.variant);
     for (final m in _moveHistory) {
       g = repo.makeMove(g, m.boardIdx, m.cellIdx);
     }
     state = g;
   }
 
+  /// A new game with the same setup: Play again after a result, or Restart from the menu (which abandons a
+  /// game in progress).
   void resetGame() {
+    abandon();
     _matchId = _newMatchId();
     _moveHistory.clear();
     _timedOut = false;
-    state = GameState.initial().copyWith(mode: state.mode);
+    _startedAt = DateTime.now();
+    state = GameState.initial(variant: state.variant);
+    _logStart(rematch: true);
+  }
+
+  /// Records that the player left this game unfinished (Quit or Restart). Does nothing for a finished game or
+  /// one with no moves yet.
+  void abandon() {
+    if (state.result != GameResult.inProgress || _moveHistory.isEmpty || _endLogged == _matchId) return;
+    _endLogged = _matchId;
+    ref.read(appAnalyticsProvider).matchAbandon(_analyticsMatch, moves: state.moveCount);
+  }
+
+  AnalyticsMatch get _analyticsMatch => AnalyticsMatch(
+    variant: state.variant.wire,
+    timeControl: _timeControl.wire,
+    opponent: _bot == null ? AnalyticsOpponent.sameDevice : AnalyticsOpponent.bot,
+    matchType: setup.matchType.name,
+    difficulty: _bot?.name,
+  );
+
+  void _logStart({bool rematch = false}) =>
+      ref.read(appAnalyticsProvider).matchStart(_analyticsMatch, rematch: rematch);
+
+  void _logEnd() {
+    if (_endLogged == _matchId) return;
+    _endLogged = _matchId;
+    final result = state.result;
+    int boards(BoardStatus status) => state.boards.where((b) => b.status == status).length;
+    ref
+        .read(appAnalyticsProvider)
+        .matchEnd(
+          _analyticsMatch,
+          outcome: switch (result) {
+            GameResult.tied => AnalyticsOutcome.draw,
+            _ when _bot == null => result == GameResult.wonByPlayerOne ? AnalyticsOutcome.xWon : AnalyticsOutcome.oWon,
+            GameResult.wonByPlayerOne => AnalyticsOutcome.win,
+            _ => AnalyticsOutcome.loss,
+          },
+          moves: _moveHistory.length,
+          reason: _timedOut
+              ? AnalyticsEndReason.timeout
+              : switch (state.reason) {
+                  ResultReason.majority => AnalyticsEndReason.majority,
+                  ResultReason.mostBoards => AnalyticsEndReason.mostBoards,
+                  _ when result == GameResult.tied => AnalyticsEndReason.draw,
+                  _ => AnalyticsEndReason.boardWin,
+                },
+          durationSeconds: DateTime.now().difference(_startedAt).inSeconds,
+          resets: state.variant == GameVariant.resetRush ? state.resets : null,
+          // From player one's side: the person against the bot, or X on a shared phone.
+          boardsWon: boards(BoardStatus.wonByPlayerOne),
+          boardsLost: boards(BoardStatus.wonByPlayerTwo),
+        );
   }
 
   Future<void> _recordResult() async {
-    // Stats are the player's record vs the bot; a same-device game has no single "you" to credit, and
-    // practice is not a real match.
-    if (_bot == null || !_countsInStats) return;
-    final outcome = switch (state.result) {
+    // Practice is not a real match: no Stats, no rewards.
+    if (!_countsInStats) return;
+    // Taken now: an undo or a new game may change them while the history is saved.
+    final matchId = _matchId;
+    final bot = _bot;
+    final finalPosition = state;
+    final moves = [..._moveHistory];
+    try {
+      // Stats are the player's record vs the bot; a same-device game has no single "you" to credit.
+      if (bot != null) await _recordHistory(matchId, bot, finalPosition, moves.length);
+    } finally {
+      if (ref.mounted) _reward(matchId, moves, finalPosition, bot);
+    }
+  }
+
+  Future<void> _recordHistory(String matchId, BotDifficulty bot, GameState finalPosition, int moveCount) async {
+    final outcome = switch (finalPosition.result) {
       GameResult.wonByPlayerOne => MatchOutcome.win,
       GameResult.wonByPlayerTwo => MatchOutcome.loss,
       _ => MatchOutcome.draw,
     };
     final summary = MatchSummary(
-      matchId: _matchId,
+      matchId: matchId,
       completedAt: DateTime.now(),
-      mode: state.mode,
-      bot: _bot,
+      variant: finalPosition.variant,
+      timeControl: _timeControl,
+      bot: bot,
       outcome: outcome,
-      moveCount: _moveHistory.length,
+      moveCount: moveCount,
     );
     await ref.read(matchHistoryStoreProvider).record(summary);
     if (ref.mounted) ref.invalidate(matchHistoryProvider);
+  }
+
+  /// XP, coins and achievements, once per match id: finishing again after an undo pays nothing more. Never throws.
+  void _reward(String matchId, List<({int boardIdx, int cellIdx})> moves, GameState finalPosition, BotDifficulty? bot) {
+    try {
+      ref
+          .read(progressionProvider.notifier)
+          .recordLocalMatch(
+            matchId: matchId,
+            moves: moves,
+            finalPosition: finalPosition,
+            bot: bot,
+            rules: ref.read(gameRepositoryProvider),
+          );
+    } on Object {
+      // recordLocalMatch logs its own failures; nothing about rewards may reach the match.
+    }
   }
 
   Future<void> _forgetResult() async {
@@ -159,6 +274,9 @@ class GameController extends _$GameController {
 
   /// Changes on every new game (start, restart, play again).
   String get matchId => _matchId;
+
+  /// The key its rewards are paid under (see `rewardReportProvider`).
+  String get rewardEventId => matchEventId(_matchId);
 
   bool get canUndo => _moveHistory.isNotEmpty && !_timedOut;
 

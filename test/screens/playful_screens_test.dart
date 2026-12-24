@@ -10,13 +10,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
 import 'package:suuuperxo/app/game_params.dart';
+import 'package:suuuperxo/app/nav_shell.dart';
 import 'package:suuuperxo/core/theme/app_theme.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
-import 'package:suuuperxo/features/game/domain/models/game_state.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/home/presentation/screens/home_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_item_screen.dart';
 import 'package:suuuperxo/features/locker/presentation/screens/locker_screen.dart';
 import 'package:suuuperxo/features/mode/presentation/screens/mode_screen.dart';
+import 'package:suuuperxo/features/puzzles/presentation/screens/puzzles_screen.dart';
 import 'package:suuuperxo/features/settings/presentation/screens/settings_screen.dart';
 import 'package:suuuperxo/features/setup/presentation/screens/setup_screen.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
@@ -28,14 +30,15 @@ import 'package:suuuperxo/shared/widgets/bottom_nav_widget.dart';
 import '../fixtures/seeded_history.dart';
 
 final _screens = <String, (Widget, NavTab?)>{
-  'home': (const HomeScreen(), NavTab.home),
-  'stats': (const StatsScreen(), NavTab.stats),
-  'settings': (const SettingsScreen(), NavTab.settings),
-  'mode': (const ModeScreen(), NavTab.play),
+  'home': (const HomeScreen(), NavTab.play),
+  'stats': (const StatsScreen(), NavTab.me),
+  'settings': (const SettingsScreen(), null),
+  'mode': (const ModeScreen(), null),
+  'puzzles': (const PuzzlesScreen(), NavTab.puzzles),
   'locker': (const LockerScreen(), NavTab.locker),
   'locker_item': (const LockerItemScreen(itemId: 'symbol.pixel'), null),
-  'setup_bot': (const SetupScreen(params: SetupParams(mode: GameMode.classic, vsBot: true)), null),
-  'setup_pass': (const SetupScreen(params: SetupParams(mode: GameMode.speed)), null),
+  'setup_bot': (const SetupScreen(params: SetupParams(vsBot: true)), null),
+  'setup_pass': (const SetupScreen(params: SetupParams(timeControl: TimeControl.speed)), null),
 };
 
 Future<void> _loadBundledFonts() async {
@@ -53,7 +56,6 @@ String _seedHistory() {
   MatchSummary m(int i, MatchOutcome o, {BotDifficulty? bot, bool online = false, int moves = 40}) => MatchSummary(
     matchId: 'm$i',
     completedAt: DateTime(2026, 12, 8 - i),
-    mode: GameMode.classic,
     bot: bot,
     outcome: o,
     moveCount: moves,
@@ -107,17 +109,7 @@ Future<void> _pump(
             key: const ValueKey('shot'),
             child: ColoredBox(
               color: AppTheme.canvas,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Builder(
-                      builder: (context) =>
-                          MediaQuery.removePadding(context: context, removeBottom: true, child: screen),
-                    ),
-                  ),
-                  if (tab != null) MediaQuery.withNoTextScaling(child: BottomNavWidget(active: tab)),
-                ],
-              ),
+              child: tab == null ? screen : NavShell(active: tab, child: screen),
             ),
           ),
         ),

@@ -37,6 +37,10 @@ BoardState miniBoardState(MiniCells cells) {
 /// The small board shown in the stage: a few marks of both sides, nothing playable.
 final stageBoard = miniBoardState(_cells([1, 2, 0, 1, 0, 2, 0, 0, 1]));
 
+/// [stageBoard] before its last X, so a placement effect has a mark to land.
+final stageBoardBeforeLastMove = miniBoardState(_cells([1, 2, 0, 1, 0, 2, 0, 0, 0]));
+const stageBoardLastMove = (boardIdx: 0, cellIdx: 8);
+
 BoardState _board(List<int> marks, BoardStatus status) => miniBoardState(_cells(marks)).copyWith(status: status);
 
 /// A fixed mid-game position for the "Full board" preview: two boards taken, one tied, the centre board live.
@@ -58,7 +62,6 @@ final fullBoardFixture = GameState(
   result: GameResult.inProgress,
   createdAt: DateTime(2026),
   lastMoveAt: DateTime(2026),
-  mode: GameMode.classic,
 );
 
 /// The O placed last in [fullBoardFixture] (board 8, centre cell).

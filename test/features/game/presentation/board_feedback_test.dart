@@ -6,13 +6,17 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/app/sounds_provider.dart';
 import 'package:suuuperxo/core/feedback/haptics.dart';
+import 'package:suuuperxo/core/feedback/sound_effects.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/feedback/move_feedback.dart';
 import 'package:suuuperxo/features/game/presentation/widgets/meta_board.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
+
+import '../../../support/recording_sound_player.dart';
 
 class _FakeHaptics implements Haptics {
   final calls = <String>[];
@@ -22,6 +26,8 @@ class _FakeHaptics implements Haptics {
   void capture() => calls.add('capture');
   @override
   void select() => calls.add('select');
+  @override
+  void reset() => calls.add('reset');
 }
 
 late SharedPreferences _prefs;
@@ -125,18 +131,21 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('haptics: silent on first build, place on a new move, capture on a capture', (tester) async {
+    testWidgets('haptics and sound: silent on first build, place on a new move, capture on a capture', (tester) async {
       final haptics = _FakeHaptics();
+      final sounds = RecordingSoundPlayer();
       final first = repo.makeMove(initial, 0, 0);
       const firstMove = (boardIdx: 0, cellIdx: 0);
 
-      await tester.pumpWidget(_board(first, lastMove: firstMove, haptics: haptics));
+      await tester.pumpWidget(_board(first, lastMove: firstMove, haptics: haptics, sounds: sounds));
       expect(haptics.calls, isEmpty);
+      expect(sounds.played, isEmpty);
 
       final second = repo.makeMove(first, 0, 4);
-      await tester.pumpWidget(_board(second, lastMove: (boardIdx: 0, cellIdx: 4), haptics: haptics));
+      await tester.pumpWidget(_board(second, lastMove: (boardIdx: 0, cellIdx: 4), haptics: haptics, sounds: sounds));
       await tester.pumpAndSettle();
       expect(haptics.calls, ['place']);
+      expect(sounds.played, [SoundEffect.place]);
 
       // A real placement (4,0) whose board we then mark captured.
       final third = repo.makeMove(second, 4, 0);
@@ -147,10 +156,12 @@ void main() {
           third.copyWith(boards: boards),
           lastMove: (boardIdx: 4, cellIdx: 0),
           haptics: haptics,
+          sounds: sounds,
         ),
       );
       await tester.pumpAndSettle();
       expect(haptics.calls, ['place', 'capture']);
+      expect(sounds.played, [SoundEffect.place, SoundEffect.capture]);
     });
   });
 }
@@ -160,10 +171,12 @@ Widget _board(
   ({int boardIdx, int cellIdx})? lastMove,
   void Function(int board, int cell)? onMove,
   Haptics? haptics,
+  SoundPlayer? sounds,
 }) => ProviderScope(
   overrides: [
     sharedPreferencesProvider.overrideWithValue(_prefs),
     if (haptics != null) hapticsProvider.overrideWithValue(haptics),
+    if (sounds != null) soundPlayerProvider.overrideWithValue(sounds),
   ],
   child: MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,

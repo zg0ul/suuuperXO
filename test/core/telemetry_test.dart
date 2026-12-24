@@ -34,7 +34,15 @@ void main() {
     addTearDown(container.dispose);
     final analytics = container.read(appAnalyticsProvider);
     expect(analytics, isA<NoopAnalytics>());
-    analytics.matchStart(mode: 'classic', opponent: AnalyticsOpponent.bot, difficulty: 'hard');
+    analytics.matchStart(
+      const AnalyticsMatch(
+        variant: 'classic',
+        timeControl: 'untimed',
+        opponent: AnalyticsOpponent.bot,
+        matchType: 'casual',
+        difficulty: 'hard',
+      ),
+    );
   });
 
   test('Firebase options reject unsupported native platforms', () {

@@ -4,14 +4,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/enums/player_enum.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/game/domain/models/board_state.dart';
 import 'package:suuuperxo/features/game/domain/models/cell_state.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 
 void main() {
   final fixtures = jsonDecode(File('test/fixtures/game_rules.json').readAsStringSync()) as List<dynamic>;
-  final repository = GameRepository();
-
   for (final raw in fixtures) {
     final fixture = raw as Map<String, dynamic>;
     test(fixture['name'] as String, () {
@@ -19,6 +18,12 @@ void main() {
       final move = fixture['move'] as Map<String, dynamic>;
       final boardIndex = move['board'] as int;
       final cellIndex = move['cell'] as int;
+      final repository = GameRepository(resetRush: _rules(fixture['rules']));
+      // The app cannot even hold a board of a variant it does not know: it is never played as Classic.
+      if (GameVariant.fromWire(before['variant']) == null) {
+        expect(fixture['illegal'], isTrue);
+        return;
+      }
       final state = _fromWire(before);
 
       final isLegal = repository.isValidMove(state, boardIndex, cellIndex);
@@ -58,6 +63,7 @@ GameState _fromWire(Map<String, dynamic> wire) {
     );
   });
   final winner = wire['winner'];
+  final variant = GameVariant.fromWire(wire['variant'])!;
   return GameState(
     boards: boards,
     currentPlayer: wire['turn'] == 'X' ? Player.playerOne : Player.playerTwo,
@@ -71,7 +77,18 @@ GameState _fromWire(Map<String, dynamic> wire) {
     },
     createdAt: DateTime.utc(2026),
     lastMoveAt: null,
-    mode: GameMode.classic,
+    variant: variant,
+    moveCount: wire['moves'] as int? ?? 0,
+    resets: wire['resets'] as int? ?? 0,
+  );
+}
+
+ResetRushRules _rules(Object? wire) {
+  if (wire == null) return ResetRushRules.standard;
+  final rules = wire as Map<String, dynamic>;
+  return ResetRushRules(
+    routing: rules['routing'] == 'forced' ? ResetRouting.forced : ResetRouting.free,
+    majority: rules['majority'] as int?,
   );
 }
 
@@ -108,5 +125,18 @@ Map<String, dynamic> _toWire(GameState state, int boardIndex, int cellIndex) {
       GameResult.inProgress => null,
     },
     'lastMove': {'board': boardIndex, 'cell': cellIndex},
+    // Classic's wire never carries these; Reset Rush's always does.
+    if (state.variant != GameVariant.classic) ...{
+      'variant': state.variant.wire,
+      'moves': state.moveCount,
+      'resets': state.resets,
+      'decidedBy': switch (state.reason) {
+        null => null,
+        ResultReason.line => 'line',
+        ResultReason.majority => 'majority',
+        ResultReason.mostBoards => 'most_boards',
+        ResultReason.boardsFull => 'boards_full',
+      },
+    },
   };
 }

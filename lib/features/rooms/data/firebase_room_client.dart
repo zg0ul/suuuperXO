@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/core/telemetry/firebase_bootstrap.dart';
+import 'package:suuuperxo/features/game/domain/match/game_variant.dart';
 import 'package:suuuperxo/features/rooms/domain/room_client.dart';
 import 'package:suuuperxo/features/rooms/domain/room_models.dart';
 import 'package:suuuperxo/firebase_options.dart';
@@ -64,6 +66,7 @@ class FirebaseRoomClient implements RoomClient {
     if (emulator.isEmpty) {
       await ensureFirebaseInitialized(cloudOptionsFor(appFlavor));
       app = Firebase.app();
+      await _activateAppCheck(app);
     } else {
       // A named app: the native Crashlytics config already claims the default one with the cloud project.
       app = await Firebase.initializeApp(name: 'emulator', options: _demoOptions);
@@ -75,6 +78,25 @@ class FirebaseRoomClient implements RoomClient {
       firestore.useFirestoreEmulator(_hostOnly(emulator), 8080);
     }
     return (auth, firestore);
+  }
+
+  /// Debug providers in debug builds; DeviceCheck on iOS (App Attest would need a new entitlement
+  /// and a regenerated provisioning profile) and Play Integrity on Android otherwise.
+  @visibleForTesting
+  static ({AppleAppCheckProvider apple, AndroidAppCheckProvider android}) appCheckProviders({required bool debug}) =>
+      debug
+      ? (apple: const AppleDebugProvider(), android: const AndroidDebugProvider())
+      : (apple: const AppleDeviceCheckProvider(), android: const AndroidPlayIntegrityProvider());
+
+  /// Enforcement is off server-side, so a failure here must not stop online play.
+  static Future<void> _activateAppCheck(FirebaseApp app) async {
+    final providers = appCheckProviders(debug: kDebugMode);
+    try {
+      await FirebaseAppCheck.instanceFor(app: app)
+          .activate(providerApple: providers.apple, providerAndroid: providers.android);
+    } on Object catch (error) {
+      debugPrint('App Check activation failed: $error');
+    }
   }
 
   /// True when this device has played online before, so a Firebase user may already be stored.
@@ -233,25 +255,66 @@ class FirebaseRoomClient implements RoomClient {
     return serverNowMs;
   }
 
+  /// Every variant this build can play. The server refuses a room of any other, so an older app never plays a newer
+  /// variant under the wrong rules. Apps from before variants send nothing, which the server reads as Classic only.
+  @visibleForTesting
+  static final supportedVariants = List<String>.unmodifiable(GameVariant.values.map((variant) => variant.wire));
+
   @override
   Future<RoomPreview> previewRoom(String code) async {
-    final result = await _call('previewRoom', {'code': code});
+    final result = await _call('previewRoom', {'code': code, 'supportedVariants': supportedVariants});
     final hostCharacter = characterFromWire(result['hostCharacter']);
-    if (result['mode'] == 'classic') return (turnSeconds: null, hostCharacter: hostCharacter);
+    // Absent before variants existed, which means Classic; an unknown id stays null so the invitation asks to update.
+    final variant = GameVariant.fromWire(result['variant']);
+    if (result['mode'] == 'classic') return (turnSeconds: null, hostCharacter: hostCharacter, variant: variant);
     final turnSeconds = result['turnSeconds'];
     if (result['mode'] != 'speed' || turnSeconds is! int) {
       throw const FormatException('Invalid room preview response');
     }
-    return (turnSeconds: turnSeconds, hostCharacter: hostCharacter);
+    return (turnSeconds: turnSeconds, hostCharacter: hostCharacter, variant: variant);
   }
 
   @override
-  Future<RoomReceipt> createRoom({required String commandId, required int? turnSeconds, required String character}) =>
-      _receipt('createRoom', {'commandId': commandId, 'turnSeconds': turnSeconds, 'character': character});
+  Future<RoomReceipt> createRoom({
+    required String commandId,
+    required int? turnSeconds,
+    required String character,
+    required GameVariant variant,
+  }) async {
+    final result = await _call('createRoom', {
+      'commandId': commandId,
+      'turnSeconds': turnSeconds,
+      'character': character,
+      'variant': variant.wire,
+    });
+    final receipt = RoomReceipt.fromWire(result);
+    if (!appliedVariant(result, variant)) {
+      // A server from before variants ignored the field and opened a Classic room. Close it so nobody joins a match
+      // under rules the host did not pick; it would expire unseen anyway.
+      try {
+        await leaveRoom(commandId: newRoomCommandId(), roomId: receipt.roomId);
+      } on Exception {
+        // Best-effort: the server closes unused rooms after a day.
+      }
+      throw const RoomFailure('unknown_variant');
+    }
+    return receipt;
+  }
+
+  /// Whether the server opened the room as [requested]. Servers from before variants do not echo one, and their
+  /// rooms are Classic, so only a Classic request is satisfied by that silence.
+  @visibleForTesting
+  static bool appliedVariant(Map<String, Object?> result, GameVariant requested) =>
+      GameVariant.fromWire(result['variant']) == requested;
 
   @override
   Future<RoomReceipt> joinRoom({required String commandId, required String code, required String character}) =>
-      _receipt('joinRoom', {'commandId': commandId, 'code': code, 'character': character});
+      _receipt('joinRoom', {
+        'commandId': commandId,
+        'code': code,
+        'character': character,
+        'supportedVariants': supportedVariants,
+      });
 
   @override
   Future<RoomReceipt> startMatch({required String commandId, required String roomId}) =>

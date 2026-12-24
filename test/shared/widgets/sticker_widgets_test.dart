@@ -3,8 +3,10 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/app/app_settings_provider.dart';
+import 'package:suuuperxo/core/theme/app_sticker.dart';
 import 'package:suuuperxo/shared/widgets/status_tag.dart';
 import 'package:suuuperxo/shared/widgets/sticker_button.dart';
+import 'package:suuuperxo/shared/widgets/sticker_card.dart';
 import 'package:suuuperxo/shared/widgets/sticker_progress_bar.dart';
 import 'package:suuuperxo/shared/widgets/sticker_toggle.dart';
 
@@ -42,6 +44,31 @@ void main() {
     expect(taps, 1);
     expect(tester.getTopLeft(face).dy, restTop);
     semantics.dispose();
+  });
+
+  testWidgets('pressing a card moves only its face, with or without a fixed height', (tester) async {
+    for (final height in [null, 60.0]) {
+      await _pump(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            StickerCard(height: height, onTap: () {}, child: const Text('Press me')),
+            const Text('Below'),
+          ],
+        ),
+      );
+      final face = find.descendant(of: find.byType(StickerCard), matching: find.byType(DecoratedBox)).first;
+      final restFace = tester.getRect(face);
+      final restBelow = tester.getTopLeft(find.text('Below'));
+      final gesture = await tester.startGesture(tester.getCenter(find.text('Press me')));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(face), restFace.translate(0, AppSticker.pressDrop), reason: 'height $height');
+      expect(tester.getTopLeft(find.text('Below')), restBelow, reason: 'height $height');
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(face), restFace, reason: 'height $height');
+    }
   });
 
   testWidgets('StickerButton without onPressed is inert', (tester) async {

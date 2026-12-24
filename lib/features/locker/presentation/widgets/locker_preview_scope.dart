@@ -26,7 +26,9 @@ class LockerPreviewScope extends ConsumerWidget {
     final placement = candidate.category == CosmeticCategory.placementAnimation
         ? candidate.id
         : ref.watch(equippedPlacementProvider);
-    final mine = ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
+    final mine = candidate.category == CosmeticCategory.character
+        ? candidate.id
+        : ref.watch(loadoutProvider.select((l) => l[CosmeticCategory.character]!));
     final colors = matchColors(theme, mine: mine, theirs: opponentCharacterFor(mine));
     return ProviderScope(
       overrides: [

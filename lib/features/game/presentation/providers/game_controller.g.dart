@@ -37,7 +37,7 @@ final class GameControllerProvider extends $NotifierProvider<GameController, Gam
   }
 }
 
-String _$gameControllerHash() => r'6f462a750deb15b1eccaf2eeb291157f7a432566';
+String _$gameControllerHash() => r'c0b308cfe163bc36c3edf2fa1211e8b3927c2454';
 
 abstract class _$GameController extends $Notifier<GameState> {
   GameState build();

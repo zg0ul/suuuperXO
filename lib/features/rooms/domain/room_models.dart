@@ -5,10 +5,23 @@ import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 
 enum RoomPhase { waiting, playing, finished, closed }
 
-enum MatchEndReason { boardWin, draw, timeout, resign, expired }
+enum MatchEndReason {
+  boardWin,
 
-/// What an invite code shows before joining. A null [turnSeconds] means untimed.
-typedef RoomPreview = ({int? turnSeconds, String? hostCharacter});
+  /// Reset Rush: five captured boards.
+  majority,
+
+  /// Reset Rush: no open board left, more captured boards.
+  mostBoards,
+  draw,
+  timeout,
+  resign,
+  expired,
+}
+
+/// What an invite code shows before joining. A null [turnSeconds] means untimed. A null [variant] is one this build
+/// does not know: the invitation says to update instead of offering to join.
+typedef RoomPreview = ({int? turnSeconds, String? hostCharacter, GameVariant? variant});
 
 class RoomSnapshot {
   const RoomSnapshot({
@@ -25,7 +38,12 @@ class RoomSnapshot {
     this.rematchDeclinedBy,
     this.hostCharacter,
     this.guestCharacter,
+    this.variant = GameVariant.classic,
   });
+
+  /// The rules this room plays. Null when a newer app created it with a variant this build does not know: the room
+  /// is shown as needing an update and never played as Classic.
+  final GameVariant? variant;
 
   final String id;
   final int revision;
@@ -62,14 +80,19 @@ class RoomSnapshot {
     rematchDeclinedBy: rematchDeclinedBy,
     hostCharacter: hostCharacter,
     guestCharacter: guestCharacter,
+    variant: variant,
   );
 
   factory RoomSnapshot.fromWire(Map<String, Object?> wire) {
     final phase = _enumValue(wire['phase'], RoomPhase.values, 'phase');
+    final variant = GameVariant.fromWire(wire['variant']);
     final matchWire = wire['match'];
     if (matchWire != null && matchWire is! Map) _invalid('match');
-    final match = matchWire == null ? null : RoomMatch.fromWire(Map<String, Object?>.from(matchWire as Map));
-    if ((phase == RoomPhase.playing || phase == RoomPhase.finished) && match == null) {
+    // An unknown variant's board may not even have a shape this build understands, so it is not read at all.
+    final match = matchWire == null || variant == null
+        ? null
+        : RoomMatch.fromWire(Map<String, Object?>.from(matchWire as Map));
+    if ((phase == RoomPhase.playing || phase == RoomPhase.finished) && match == null && variant != null) {
       _invalid('match');
     }
     final turnSeconds = wire['turnSeconds'];
@@ -94,6 +117,7 @@ class RoomSnapshot {
           : _string(wire['rematchDeclinedBy'], 'rematchDeclinedBy'),
       hostCharacter: characterFromWire(wire['hostCharacter']),
       guestCharacter: characterFromWire(wire['guestCharacter']),
+      variant: variant,
     );
   }
 }
@@ -170,6 +194,22 @@ class RoomMatch {
       }
       lastMove = (boardIdx: boardIdx, cellIdx: cellIdx);
     }
+    // Classic boards carry none of these; Reset Rush boards carry all of them.
+    final boardVariant = GameVariant.fromWire(boardWire['variant']);
+    if (boardVariant == null) _invalid('board.variant');
+    final moves = boardWire['moves'];
+    final resets = boardWire['resets'];
+    if (boardVariant != GameVariant.classic && (moves is! int || moves < 0 || resets is! int || resets < 0)) {
+      _invalid('board.moves');
+    }
+    final decidedBy = switch (boardWire['decidedBy']) {
+      null => null,
+      'line' => ResultReason.line,
+      'majority' => ResultReason.majority,
+      'most_boards' => ResultReason.mostBoards,
+      'boards_full' => ResultReason.boardsFull,
+      _ => _invalid('board.decidedBy'),
+    };
     final deadline = wire['deadlineMs'];
     if (deadline != null && (deadline is! int || deadline < 0)) _invalid('deadlineMs');
     final outcomeWire = wire['outcome'];
@@ -179,6 +219,8 @@ class RoomMatch {
       final data = Map<String, Object?>.from(outcomeWire as Map);
       final reason = switch (data['reason']) {
         'board_win' => MatchEndReason.boardWin,
+        'majority' => MatchEndReason.majority,
+        'most_boards' => MatchEndReason.mostBoards,
         'draw' => MatchEndReason.draw,
         'timeout' => MatchEndReason.timeout,
         'resign' => MatchEndReason.resign,
@@ -221,8 +263,11 @@ class RoomMatch {
         result: gameResult,
         createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
         lastMoveAt: null,
-        mode: GameMode.classic,
         isOnline: true,
+        variant: boardVariant,
+        moveCount: moves is int ? moves : cellOwners.where((owner) => owner != null).length,
+        resets: resets is int ? resets : 0,
+        reason: decidedBy,
       ),
       lastMove: lastMove,
     );

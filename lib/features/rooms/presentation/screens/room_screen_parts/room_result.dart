@@ -6,6 +6,7 @@ class _RoomResult extends ConsumerWidget {
     required this.room,
     required this.match,
     required this.outcome,
+    required this.jingle,
     required this.uid,
     required this.mine,
     required this.theirs,
@@ -17,6 +18,9 @@ class _RoomResult extends ConsumerWidget {
   final RoomSnapshot room;
   final RoomMatch match;
   final MatchOutcome outcome;
+
+  /// Whether to play the win, lose or draw sound: only for a match that ended while the room was open.
+  final bool jingle;
   final String uid;
 
   /// The two mascots, as this phone shows them.
@@ -83,11 +87,18 @@ class _RoomResult extends ConsumerWidget {
 
     return MatchResultView(
       celebrate: won,
+      jingle: !jingle
+          ? null
+          : winner == null
+          ? SoundEffect.draw
+          : (won ? SoundEffect.win : SoundEffect.lose),
       headline: copy.headline,
       subline: copy.subline,
       left: mascot(mine, me),
       right: mascot(theirs, me == Player.playerOne ? Player.playerTwo : Player.playerOne),
       bubble: bubble,
+      // Paid only for a match the server finished; shows once this phone has seen that.
+      rewards: outcome.reason == MatchEndReason.expired ? null : RewardSummaryView(eventId: matchEventId(match.id)),
       playAgainLabel: state.canRetry
           ? l10n.roomRetry
           : friendVoted

@@ -46,6 +46,16 @@ Future<void> _pumpBoard(WidgetTester tester, Locale phone, {Widget? child}) asyn
 }
 
 void main() {
+  test('Settings shows the version this build ships as', () {
+    final version = RegExp(
+      r'^version: ([\d.]+)',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
+    for (final locale in ['en', 'ar']) {
+      expect(_arb(locale)['prototypeVersion'], version, reason: 'lib/l10n/app_$locale.arb');
+    }
+  });
+
   test('every English message has an Arabic one with the same placeholders', () {
     final en = _arb('en');
     final ar = _arb('ar');

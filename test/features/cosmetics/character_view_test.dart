@@ -15,7 +15,7 @@ import 'package:suuuperxo/l10n/l10n.dart';
 
 const MarkColors _marks = (x: Color(0xFF112233), o: Color(0xFFAABBCC));
 
-const _ids = ['character.exo', 'character.ola', 'character.bloo'];
+const _ids = ['character.exo', 'character.ola', 'character.bloo', 'character.zig', 'character.puff', 'character.crown'];
 
 Widget _host(Widget child, {bool disableAnimations = false}) => ProviderScope(
   overrides: [accentColorsProvider.overrideWithValue(_marks)],

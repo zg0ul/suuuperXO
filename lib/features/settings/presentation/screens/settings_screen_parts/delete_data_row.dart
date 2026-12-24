@@ -14,6 +14,8 @@ class _DeleteDataRow extends HookConsumerWidget {
         context: context,
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
+        // Stops below the ad banner, however tall it gets.
+        useSafeArea: true,
         builder: (_) => const _DeleteDataSheet(),
       );
       if (confirmed != true || !context.mounted) return;

@@ -19,7 +19,8 @@ enum Rarity { common, rare, epic, legendary }
 
 enum Availability { available, comingSoon, retired }
 
-/// How an item is obtained. [Free] and [MatchesCompleted] are satisfiable today; the rest let a locked item explain itself.
+/// How an item is obtained. [Free], [MatchesCompleted], [Level], [Achievement] and [Coins] are satisfiable today; the
+/// rest let a locked item explain itself.
 sealed class UnlockCondition {
   const UnlockCondition();
 }
@@ -34,14 +35,23 @@ class MatchesCompleted extends UnlockCondition {
   const MatchesCompleted(this.count);
 }
 
+/// Reach player level [level] (see `features/progression`).
 class Level extends UnlockCondition {
   final int level;
   const Level(this.level);
 }
 
+/// Unlock the achievement [id] (see `achievementCatalog`).
 class Achievement extends UnlockCondition {
   final String id;
   const Achievement(this.id);
+}
+
+/// Bought in the Locker with coins earned by playing. [price] always equals `coinPrice` of the item's rarity (the
+/// cosmetics test checks it). Coins cannot be bought with money, and an item never changes how the game plays.
+class Coins extends UnlockCondition {
+  final int price;
+  const Coins(this.price);
 }
 
 class RankedMilestone extends UnlockCondition {
@@ -59,9 +69,11 @@ class SeasonalEvent extends UnlockCondition {
   const SeasonalEvent(this.id);
 }
 
+/// Sold for money. Owned while the player holds the store [entitlement] (a `StoreIds` value); the Locker names
+/// the Supporter Pack as the way to get it.
 class Purchase extends UnlockCondition {
-  final String productId;
-  const Purchase(this.productId);
+  final String entitlement;
+  const Purchase(this.entitlement);
 }
 
 /// Presentation-only item. Gameplay always runs on canonical X/O (`Player`); this never feeds game rules.
@@ -104,19 +116,33 @@ class CosmeticDefinition {
     'character.exo' => l10n.cosmeticExo,
     'character.ola' => l10n.cosmeticOla,
     'character.bloo' => l10n.cosmeticBloo,
+    'character.zig' => l10n.cosmeticZig,
+    'character.puff' => l10n.cosmeticPuff,
+    'character.crown' => l10n.cosmeticCrown,
     'symbol.neon' => l10n.symbolNeon,
     'symbol.chunky' => l10n.symbolChunky,
     'symbol.doodle' => l10n.symbolDoodle,
     'symbol.pixel' => l10n.symbolPixel,
+    'symbol.brush' => l10n.cosmeticSymbolBrush,
+    'symbol.gilded' => l10n.cosmeticSymbolGilded,
     'board.default_dark' => l10n.defaultDark,
     'board.arctic_white' => l10n.arcticWhite,
     'board.forest' => l10n.forest,
     'board.neon_arcade' => l10n.neonArcade,
     'board.midnight_sakura' => l10n.midnightSakura,
     'board.obsidian_gold' => l10n.obsidianGold,
+    'board.sunset' => l10n.cosmeticBoardSunset,
+    'board.ocean_deep' => l10n.cosmeticBoardOceanDeep,
+    'board.candy_pop' => l10n.cosmeticBoardCandyPop,
+    'board.lava' => l10n.cosmeticBoardLava,
+    'board.aurora' => l10n.cosmeticBoardAurora,
+    'board.synthwave' => l10n.cosmeticBoardSynthwave,
     'place.pop' => l10n.placePop,
     'place.stamp' => l10n.placeStamp,
+    'place.splash' => l10n.cosmeticPlaceSplash,
+    'place.sparkle' => l10n.cosmeticPlaceSparkle,
     'victory.confetti' => l10n.victoryConfetti,
+    'victory.fireworks' => l10n.cosmeticVictoryFireworks,
     'victory.mascot_dance' => l10n.victoryMascotDance,
     _ => id,
   };
@@ -129,8 +155,19 @@ class CharacterDefinition extends CosmeticDefinition {
   /// Worn by the other player when both picked this mascot.
   final Color rivalColor;
 
-  const CharacterDefinition({required super.id, required this.color, required this.rivalColor, super.unlock})
-    : super(category: CosmeticCategory.character, supportedStates: const {...CharacterState.values});
+  /// False for a mascot that wears the board's two colours even on a board that lets mascots keep their own. The
+  /// colour-blind pairing test covers every pair of mascots that keep theirs, and the palette that stays readable
+  /// has no room for more than the first three.
+  final bool keepsColorOnBoard;
+
+  const CharacterDefinition({
+    required super.id,
+    required this.color,
+    required this.rivalColor,
+    super.rarity,
+    super.unlock,
+    this.keepsColorOnBoard = true,
+  }) : super(category: CosmeticCategory.character, supportedStates: const {...CharacterState.values});
 }
 
 /// A board theme: the two players' palette plus every surface of the board they are drawn on.
@@ -182,6 +219,8 @@ class BoardThemeDefinition extends CosmeticDefinition {
 
   const BoardThemeDefinition({
     required super.id,
+    super.rarity,
+    super.unlock,
     required this.preview,
     required this.you,
     required this.them,

@@ -15,16 +15,16 @@ void main() {
     _prefs = await SharedPreferences.getInstance();
   });
 
-  Future<GoRouter> pumpNav(WidgetTester tester) async {
+  Future<GoRouter> pumpNav(WidgetTester tester, {bool puzzleWaiting = false}) async {
     final router = GoRouter(
-      initialLocation: '/stats',
+      initialLocation: '/me',
       routes: [
-        for (final path in ['/home', '/stats', '/modes', '/locker', '/settings'])
+        for (final tab in NavTab.values)
           GoRoute(
-            path: path,
+            path: tab.path,
             builder: (_, _) => Scaffold(
-              body: Center(child: Text(path)),
-              bottomNavigationBar: BottomNavWidget(active: path == '/stats' ? NavTab.stats : NavTab.home),
+              body: Center(child: Text(tab.path)),
+              bottomNavigationBar: BottomNavWidget(active: tab, puzzleWaiting: puzzleWaiting),
             ),
           ),
       ],
@@ -43,16 +43,16 @@ void main() {
     return router;
   }
 
-  testWidgets('renders five tabs, marks the active one selected, and navigates on tap', (tester) async {
+  testWidgets('renders four tabs, marks the active one selected, and navigates on tap', (tester) async {
     final semantics = tester.ensureSemantics();
     final router = await pumpNav(tester);
 
-    for (final label in ['Home', 'Stats', 'Play', 'Locker', 'Settings']) {
+    for (final label in ['Play', 'Puzzles', 'Locker', 'Me']) {
       expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Stats')),
-      matchesSemantics(label: 'Stats', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true),
+      tester.getSemantics(find.bySemanticsLabel('Me')),
+      matchesSemantics(label: 'Me', isButton: true, isSelected: true, hasSelectedState: true, hasTapAction: true),
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Locker')),
@@ -60,27 +60,22 @@ void main() {
     );
 
     // Tapping the active tab is a no-op.
-    await tester.tap(find.bySemanticsLabel('Stats'));
+    await tester.tap(find.bySemanticsLabel('Me'));
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/stats');
+    expect(router.state.uri.path, '/me');
 
     await tester.tap(find.bySemanticsLabel('Play'));
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, '/modes');
+    expect(router.state.uri.path, '/home');
 
     semantics.dispose();
   });
 
-  testWidgets('every label stays visible and Play is a 64pt sticker raised above the bar', (tester) async {
-    await pumpNav(tester);
-    for (final label in ['Home', 'Stats', 'Locker', 'Settings']) {
-      expect(find.text(label), findsOneWidget);
-    }
-    final play = tester.getRect(find.text('Play'));
-    final stats = tester.getRect(find.text('Stats'));
-    // The Play sticker rises above the side tabs.
-    expect(play.top, lessThan(stats.top));
-    final square = tester.getRect(find.ancestor(of: find.text('Play'), matching: find.byType(AnimatedContainer)).first);
-    expect(square.width, greaterThanOrEqualTo(64));
+  testWidgets('a waiting puzzle is announced on the Puzzles tab', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpNav(tester, puzzleWaiting: true);
+    expect(find.bySemanticsLabel('Puzzles, new puzzle today'), findsOneWidget);
+    expect(find.text('Puzzles'), findsOneWidget, reason: 'the visible label stays short');
+    semantics.dispose();
   });
 }

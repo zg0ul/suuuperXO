@@ -21,6 +21,8 @@ class StickerButton extends StatelessWidget {
     this.size = StickerSize.large,
     this.icon,
     this.expand = true,
+    this.trailing,
+    this.semanticLabel,
   });
 
   final String label;
@@ -29,6 +31,10 @@ class StickerButton extends StatelessWidget {
   final StickerSize size;
   final IconData? icon;
   final bool expand;
+
+  /// Follows the label in its text style, such as a price. Give a [semanticLabel] that says it in words.
+  final Widget? trailing;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +56,9 @@ class StickerButton extends StatelessWidget {
       StickerSize.small => (44.0, AppSticker.radiusSm, AppSticker.shadowSm, AppTypography.bodySmall, 18.0),
     };
 
-    return StickerCard(
+    final style = AppTypography.style(fontSize, weight: FontWeight.w700, color: ink);
+
+    final button = StickerCard(
       color: fill,
       borderColor: disabled ? disabledFill : AppTheme.ink,
       radius: radius,
@@ -59,7 +67,7 @@ class StickerButton extends StatelessWidget {
       width: expand ? double.infinity : null,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s20),
       onTap: onPressed,
-      semanticLabel: label,
+      semanticLabel: semanticLabel ?? label,
       child: Center(
         // Shrinks instead of wrapping so long translations and large text scales never overflow.
         child: FittedBox(
@@ -68,15 +76,24 @@ class StickerButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[Icon(icon, color: ink, size: iconSize), const SizedBox(width: AppSpacing.s8)],
-              Text(
-                label,
-                maxLines: 1,
-                style: AppTypography.style(fontSize, weight: FontWeight.w700, color: ink),
-              ),
+              Text(label, maxLines: 1, style: style),
+              if (trailing case final trailing?) ...[
+                const SizedBox(width: AppSpacing.s10),
+                DefaultTextStyle.merge(style: style, child: trailing),
+              ],
             ],
           ),
         ),
       ),
+    );
+    if (!disabled) return button;
+    // The card only labels itself when it can be tapped.
+    return Semantics(
+      button: true,
+      enabled: false,
+      label: semanticLabel ?? label,
+      excludeSemantics: true,
+      child: button,
     );
   }
 }

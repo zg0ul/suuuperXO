@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:suuuperxo/features/game/data/repositories/game_repository.dart';
 import 'package:suuuperxo/features/game/domain/enums/bot_difficulty.dart';
+import 'package:suuuperxo/features/game/domain/match/time_control.dart';
 import 'package:suuuperxo/features/game/domain/models/game_state.dart';
 import 'package:suuuperxo/features/game/presentation/providers/game_controller.dart';
 import 'package:suuuperxo/features/stats/data/match_history_store.dart';
@@ -13,14 +14,8 @@ import 'package:suuuperxo/features/stats/domain/match_summary.dart';
 import 'package:suuuperxo/features/stats/presentation/screens/stats_screen.dart';
 import 'package:suuuperxo/l10n/l10n.dart';
 
-MatchSummary summary(String id, MatchOutcome outcome, {BotDifficulty? bot}) => MatchSummary(
-  matchId: id,
-  completedAt: DateTime(2026, 12, 1),
-  mode: GameMode.classic,
-  bot: bot,
-  outcome: outcome,
-  moveCount: 20,
-);
+MatchSummary summary(String id, MatchOutcome outcome, {BotDifficulty? bot}) =>
+    MatchSummary(matchId: id, completedAt: DateTime(2026, 12, 1), bot: bot, outcome: outcome, moveCount: 20);
 
 /// Plays the first valid move for whoever is on turn until the game ends (or [stopAfter] moves).
 void play(ProviderContainer c, {int? stopAfter}) {
@@ -68,6 +63,43 @@ void main() {
       });
       expect(old.online, isFalse);
       expect(MatchSummary.fromJson(old.toJson()).online, isFalse);
+    });
+
+    test('reads entries stored before variants: mode speed means Classic with a 15 s clock', () {
+      final old = MatchSummary.fromJson({
+        'matchId': 'a',
+        'completedAt': '2026-12-01T00:00:00.000',
+        'mode': 'speed',
+        'bot': null,
+        'outcome': 'win',
+        'moveCount': 30,
+      });
+      expect(old.variant, GameVariant.classic);
+      expect(old.timeControl, TimeControl.speed);
+    });
+
+    test('writes the old mode name too, so an older build can still read the entry', () {
+      final json = MatchSummary(
+        matchId: 'r',
+        completedAt: DateTime.utc(2026, 12, 2),
+        variant: GameVariant.resetRush,
+        bot: null,
+        outcome: MatchOutcome.draw,
+        moveCount: 90,
+      ).toJson();
+      expect(json['mode'], 'classic');
+      expect(json['variant'], 'reset_rush');
+      expect(MatchSummary.fromJson(json).variant, GameVariant.resetRush);
+    });
+
+    test('an entry from a newer app is skipped, not the whole history', () async {
+      SharedPreferences.setMockInitialValues({
+        MatchHistoryStore.key: jsonEncode([
+          summary('kept', MatchOutcome.win).toJson(),
+          {...summary('future', MatchOutcome.win).toJson(), 'variant': 'vanishing_xo'},
+        ]),
+      });
+      expect((await MatchHistoryStore().load()).map((m) => m.matchId), ['kept']);
     });
 
     test('recordOnce keeps the first entry for a matchId', () async {
@@ -174,7 +206,6 @@ void main() {
           MatchSummary(
             matchId: 'o',
             completedAt: DateTime(2026, 12, 1),
-            mode: GameMode.classic,
             bot: null,
             outcome: MatchOutcome.win,
             moveCount: 12,
@@ -206,9 +237,11 @@ void main() {
       expect(find.text('No games yet'), findsNothing);
       expect(find.text('50%'), findsOneWidget); // 2 wins of 4
       // games 4, wins 2, losses 1, draws 1
-      expect(find.text('4'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('1'), findsNWidgets(2));
+      // Losses, draws, and the level badge at the top of the list.
+      Finder inList(String text) => find.descendant(of: find.byType(ListView), matching: find.text(text));
+      expect(inList('4'), findsOneWidget);
+      expect(inList('2'), findsOneWidget);
+      expect(inList('1'), findsNWidgets(3));
       expect(find.text('Bot (Hard)'), findsOneWidget);
       expect(find.text('Bot (Easy)'), findsOneWidget);
       expect(find.text('Same Device'), findsNWidgets(2));
