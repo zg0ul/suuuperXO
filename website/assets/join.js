@@ -8,6 +8,10 @@ if (invite) {
   document.getElementById("invite").hidden = false;
   document.getElementById("broken").hidden = true;
 
+  // Test invites only open in their own test app, so the App Store version would be the wrong one to install.
+  document.getElementById("get").hidden = Boolean(flavor);
+  document.getElementById("get-test").hidden = !flavor;
+
   const copy = document.getElementById("copy");
   copy.addEventListener("click", async () => {
     try {
@@ -26,5 +30,6 @@ if (invite) {
     const here = encodeURIComponent(location.href + "#no-app");
     open.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=${app};S.browser_fallback_url=${here};end`;
     open.hidden = false;
+    document.getElementById("store").hidden = true;
   }
 }

@@ -1,3 +1,13 @@
+# Website: the game is out (2026-12-24)
+
+Owner approved the text and link fix, then the publish (2026-12-24). Checked in headless Chrome: home, prod, staging, Android and broken invite links.
+
+- [x] Invite page: App Store button first, for friends without the game. Android visitors see only "still in testing"; dev and staging invites say it is a test version, because the App Store build cannot open their rooms.
+- [x] The steps for pasting a code fit both 1.0.0 ("With a friend") and 1.1.0 ("Friend online").
+- [x] Home page: App Store button in the hero and at the bottom, "Get the game" in the header.
+- [ ] After the deploy: check the live home page and the prod, staging and broken invite links.
+- [ ] When Android goes public: add the Play link (`website/README.md`).
+
 # Release 1.1.0 (12) (2026-12-24)
 
 Owner: push 1.1.0 to Apple, and to Android for the testers; all five go-aheads given 2026-12-24. This section is the latest release status; the 2026-12-12 one below is history.
