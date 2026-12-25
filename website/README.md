@@ -1,6 +1,12 @@
 # suuuperXO website
 
-Static HTML, CSS and JavaScript; no frontend build step, application runtime or trackers. Nginx serves the files in the deployment container. The Fredoka font files and their OFL license are in `assets/fonts/`. The confirmed canonical host is `https://suuuperxo.zg0ul.com`. The social sharing image in `assets/social-card.png` is rendered from the landing page header and hero using the same game branding. Regenerate it if that design changes.
+Static HTML, CSS and JavaScript; no frontend build step, application runtime or trackers. Nginx serves the files in the deployment container. The Fredoka font files and their OFL license are in `assets/fonts/`. The confirmed canonical host is `https://suuuperxo.zg0ul.com`. Home and room invitations use distinct, static 1200 × 630 PNGs for Open Graph and large Twitter cards. Neither image contains a room code. Keep the old social-card.png available for policy pages and existing links.
+
+## Social cards
+
+After changing the hero, run `node website/tools/render-social.mjs` from the repository root with Chrome installed (set `CHROME` to the executable path outside macOS). Run `node website/tools/check-social.mjs` to validate both pages and inspect the PNGs in `website/assets/`. Commit the rendered images with the pages. The tools stay outside the public Docker image.
+
+Invite pages deliberately omit a fixed canonical URL and og:url so each shared URL keeps its own room path. Test a fresh link in Instagram after deployment. If it stays in the in-app browser, the page explains how to open an external browser or copy the code. A blocked clipboard selects the code for manual copying. Reset Rush requires 1.1.0 or later, even when the link opens the app successfully.
 
 ## Local preview
 

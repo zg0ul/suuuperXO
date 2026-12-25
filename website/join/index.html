@@ -3,16 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>You’re invited — suuuperXO</title>
+    <title>Join my suuuperXO room</title>
     <meta name="robots" content="noindex" />
-    <meta name="description" content="A friend wants to play suuuperXO with you." />
-    <meta property="og:title" content="Play suuuperXO with me!" />
-    <meta property="og:description" content="Tap to join my room. Nine little boards, one big game." />
+    <meta name="description" content="Open the invitation to find your room code and play Ultimate Tic-Tac-Toe with a friend." />
+    <meta property="og:site_name" content="suuuperXO" />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://suuuperxo.zg0ul.com/assets/social-card.png" />
+    <meta property="og:title" content="Join my suuuperXO room" />
+    <meta property="og:description" content="Open the invitation to find your room code and play Ultimate Tic-Tac-Toe with a friend." />
+    <meta property="og:image" content="https://suuuperxo.zg0ul.com/assets/invite-card.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Exo and Ola invite you to join a suuuperXO room." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Join my suuuperXO room" />
+    <meta name="twitter:description" content="Open the invitation to find your room code and play Ultimate Tic-Tac-Toe with a friend." />
+    <meta name="twitter:image" content="https://suuuperxo.zg0ul.com/assets/invite-card.png" />
+    <meta name="twitter:image:alt" content="Exo and Ola invite you to join a suuuperXO room." />
     <link rel="icon" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/assets/style.css" />
-    <script src="/assets/join.js" defer></script>
+    <link rel="stylesheet" href="/assets/style.css?v=6f3c5bec25" />
+    <script src="/assets/join.js?v=24815bea41" defer></script>
   </head>
   <body>
     <header class="site-header wrap">
@@ -23,26 +33,36 @@
     <main class="wrap join" id="main">
       <div id="invite" hidden>
         <h1>You’re <em>invited!</em></h1>
-        <p>A friend is waiting for you in suuuperXO.</p>
+        <p id="instagram" hidden>
+          In Instagram, tap <b>•••</b> and look for <b>Open in external browser</b>,
+          or copy the room code below.
+        </p>
+        <p id="get-test" hidden>
+          This room needs <b id="test-app"></b>. Ask your friend for access to that test version.
+        </p>
         <div class="join-card">
+          <img class="exo" src="/assets/hero-exo.webp" alt="" width="400" height="400" />
+          <img class="ola" src="/assets/hero-ola.webp" alt="" width="400" height="400" />
           <span class="join-label">Room code</span>
           <strong id="code"></strong>
           <button class="button yellow" id="copy" type="button">Copy code</button>
+          <span id="copy-status" role="status"></span>
         </div>
-        <a class="button yellow" id="open" hidden>Open in suuuperXO</a>
-        <h2>Don’t have the game yet?</h2>
+        <a class="button" id="open" hidden>Open in suuuperXO</a>
+        <h2>Join with the code</h2>
+        <ol>
+          <li>Open suuuperXO and tap <b>Friend online</b>.</li>
+          <li>Under <b>Got an invite?</b> paste the code into <b>Code or link</b>.</li>
+          <li>Tap <b>Join Room</b>, then <b>Join Game</b>.</li>
+        </ol>
         <div id="get">
+          <h2>Trouble joining?</h2>
+          <p><b>Reset Rush</b> needs version 1.1.0 or later. Update the app or ask your friend to start a Classic room.</p>
           <div id="store">
-            <p>It’s free on iPhone and iPad. Install it, then tap your friend’s link again.</p>
-            <a class="button yellow" href="https://apps.apple.com/app/id6846118685">Get it on the App Store</a>
+            <a class="button yellow" href="https://apps.apple.com/app/id6846118685">Get or update on the App Store ↗</a>
           </div>
-          <p class="join-note">On Android it’s still in testing. Ask your friend for access.</p>
+          <p class="join-note">Android is in testing. Ask your friend for access.</p>
         </div>
-        <p id="get-test" hidden>
-          This invite is for a test version. Ask the friend who sent it for access, install it, then tap their link again.
-        </p>
-        <h2>Already have it?</h2>
-        <p>Open it, choose to play a friend online, and paste the code under <b>Enter a Code</b>.</p>
       </div>
       <div id="broken">
         <h1>Check that <em>link</em></h1>
