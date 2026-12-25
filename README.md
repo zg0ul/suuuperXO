@@ -15,15 +15,28 @@ The app has `dev`, `staging` and `prod` flavors, so every `flutter run` and `flu
 
 ## Quality checks
 
-Use Flutter 3.50.2 (see `.fvmrc`) and Node.js 22 to match CI. From the repository root, run:
+Use Flutter 3.50.2 (see `.fvmrc`), Chrome and Node.js 22 to match CI. From the repository root, run:
 
 ```sh
-tool/check.sh          # formatting, architecture, UI conventions, analyzer, tests, functions
+tool/check.sh          # routing, website, formatting, architecture, UI conventions, analyzer, tests, functions
 tool/check.sh --fix    # apply lint fixes and formatting first
 ```
 
-GitHub Actions runs the same script, plus the emulator tests below, for pull requests and pushes to `main`, `staging` and `dev`.
-The Dart and TypeScript rules suites share fixtures in `test/fixtures/`.
+GitHub Actions selects checks on every pull request and on pushes to `dev`, `staging` and `main`. The required status is **Quality gate**. It passes only if selection succeeded, the selected jobs passed and the other jobs were skipped. Keep this name stable when editing branch rules.
+
+| Changed files | Checks |
+| --- | --- |
+| Flutter app, native projects, assets, Flutter tests | Flutter |
+| Functions, Firebase configuration, Firestore rules | Functions including emulator tests |
+| Dart game domain and repositories, server game rules, parity tests, shared fixtures | Flutter and Functions |
+| Website or website check | Social metadata, local links, App Store targets, invite states and mobile/desktop layout in Chrome |
+| Website app-link association files | Website and Flutter |
+| Documentation, design, tasks only | Selection tests and gate |
+| Workflow, shared check script, unknown paths or unavailable comparison | All jobs |
+
+Mixed changes run the union. A pull request compares the base commit to the proposed merge. A push compares the previous branch tip to the pushed commit. Renames count as deletion and addition.
+
+Run `node --test tool/ci/changes.test.mjs` for routing tests and `node tool/ci/website.mjs` for the website (Chrome required, set `CHROME` for a custom executable). The website check serves local files on loopback. It does not contact the App Store or exercise production Nginx. Run `tool/check.sh` for the full local checks regardless of paths.
 
 ## Flutter UI conventions
 

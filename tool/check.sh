@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The fast checks CI runs, in the same order. Usage: tool/check.sh [--fix]
+# Run the local checks for all parts of the project. Usage: tool/check.sh [--fix]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,6 +17,12 @@ if [ "${1:-}" = "--fix" ]; then
 fi
 
 step() { printf '\n▸ %s\n' "$1"; }
+
+if [ "${SKIP_WEBSITE:-}" != 1 ]; then
+  step 'CI routing and website'
+  node --test tool/ci/changes.test.mjs
+  node tool/ci/website.mjs
+fi
 
 step 'Packages and translations'
 flutter pub get --enforce-lockfile
