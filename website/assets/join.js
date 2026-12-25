@@ -12,14 +12,22 @@ if (invite) {
   document.getElementById("get").hidden = Boolean(flavor);
   document.getElementById("get-test").hidden = !flavor;
 
+  if (flavor) {
+    document.getElementById("test-app").textContent =
+      flavor.toLowerCase() === "dev" ? "suuuperXO Dev" : "suuuperXO Staging";
+  }
+  document.getElementById("instagram").hidden = !/instagram/i.test(navigator.userAgent);
+
+  const feedback = document.getElementById("copy-status");
   const copy = document.getElementById("copy");
   copy.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(code);
-      copy.textContent = "Copied!";
+      feedback.textContent = "Copied! Now open suuuperXO.";
     } catch {
       // Clipboard access can be blocked inside chat apps; the code is selectable.
-      getSelection().selectAllChildren(document.getElementById("code"));
+      feedback.textContent = "Can’t copy automatically. Select the code above and choose Copy.";
+      getSelection()?.selectAllChildren(document.getElementById("code"));
     }
   });
 
@@ -27,7 +35,7 @@ if (invite) {
   if (/android/i.test(navigator.userAgent)) {
     const open = document.getElementById("open");
     const app = "com.zg0ul.suuuperxo" + (flavor ? "." + flavor.toLowerCase() : "");
-    const here = encodeURIComponent(location.href + "#no-app");
+    const here = encodeURIComponent(location.origin + location.pathname + "#no-app");
     open.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=${app};S.browser_fallback_url=${here};end`;
     open.hidden = false;
     document.getElementById("store").hidden = true;
