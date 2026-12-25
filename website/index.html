@@ -3,25 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>suuuperXO — Small boards. Big moves.</title>
-    <meta
-      name="description"
-      content="Meet suuuperXO: a playful twist on tic-tac-toe where every move changes the next board."
-    />
+    <title>suuuperXO — Ultimate Tic-Tac-Toe</title>
     <link rel="canonical" href="https://suuuperxo.zg0ul.com/" />
-    <meta property="og:title" content="suuuperXO — Small boards. Big moves." />
-    <meta
-      property="og:description"
-      content="Nine little boards. One big game. Discover the twist on tic-tac-toe."
-    />
-    <meta property="og:type" content="website" />
     <meta property="og:url" content="https://suuuperxo.zg0ul.com/" />
-    <meta
-      property="og:image"
-      content="https://suuuperxo.zg0ul.com/assets/social-card.png"
-    />
+    <meta name="description" content="Nine boards. One game. Each move picks your opponent’s next board. Play online with a friend, share a device or challenge a bot." />
+    <meta property="og:site_name" content="suuuperXO" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="suuuperXO — Ultimate Tic-Tac-Toe" />
+    <meta property="og:description" content="Nine boards. One game. Each move picks your opponent’s next board. Play online with a friend, share a device or challenge a bot." />
+    <meta property="og:image" content="https://suuuperxo.zg0ul.com/assets/game-card.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Exo and Ola beside nine small boards in suuuperXO, an Ultimate Tic-Tac-Toe game." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="suuuperXO — Ultimate Tic-Tac-Toe" />
+    <meta name="twitter:description" content="Nine boards. One game. Each move picks your opponent’s next board. Play online with a friend, share a device or challenge a bot." />
+    <meta name="twitter:image" content="https://suuuperxo.zg0ul.com/assets/game-card.png" />
+    <meta name="twitter:image:alt" content="Exo and Ola beside nine small boards in suuuperXO, an Ultimate Tic-Tac-Toe game." />
     <link rel="icon" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/assets/style.css" />
+    <link rel="stylesheet" href="/assets/style.css?v=6f3c5bec25" />
     <script src="/assets/site.js" defer></script>
   </head>
   <body>
@@ -42,12 +43,12 @@
       <section class="hero wrap">
         <div class="hero-copy">
           <div class="eyebrow">
-            <span class="spark">✦</span> TIC-TAC-TOE, TIMES NINE
+            <span class="spark">✦</span> ULTIMATE TIC-TAC-TOE
           </div>
-          <h1>Small boards.<br /><em>Big moves.</em></h1>
+          <h1>Nine boards.<br /><em>One game.</em></h1>
           <p>
-            Nine little boards. One big game. Every move makes a mark—and
-            decides where your opponent plays next.
+            Each move sends your opponent to a little board. Win three
+            boards in a row to take the game.
           </p>
           <div class="hero-actions">
             <a class="button yellow" href="https://apps.apple.com/app/id6846118685"
@@ -59,71 +60,54 @@
           </div>
         </div>
         <div class="hero-art">
-          <div class="orbit orbit-one">✳</div>
-          <div class="orbit orbit-two">✦</div>
-          <div class="board-label">THE BIG BOARD <span>↘</span></div>
+          <img class="exo" src="/assets/hero-exo.webp" alt="" width="400" height="400" />
+          <img class="ola" src="/assets/hero-ola.webp" alt="" width="400" height="400" />
           <div
             class="big-board"
             role="img"
-            aria-label="Illustration of nine tic-tac-toe boards"
+            aria-label="X has won the center board. O has won the bottom middle board and plays next in the top middle."
           >
-            <div aria-hidden="true" class="board-inner">
-              <div class="mini">
-                <span class="mark-x">X</span><span class="mark-o">O</span
-                ><span class="mark-empty"></span><span class="mark-empty"></span
-                ><span class="mark-x">X</span><span class="mark-empty"></span
-                ><span class="mark-o">O</span><span class="mark-empty"></span
-                ><span class="mark-empty"></span>
-              </div>
-              <div class="mini pink-board">O</div>
-              <div class="mini">
-                <span class="mark-o">O</span><span class="mark-x">X</span
-                ><span class="mark-empty"></span><span class="mark-x">X</span
-                ><span class="mark-o">O</span><span class="mark-empty"></span
-                ><span class="mark-empty"></span><span class="mark-x">X</span
-                ><span class="mark-empty"></span>
-              </div>
-              <div class="mini">
-                <span class="mark-empty"></span><span class="mark-x">X</span
-                ><span class="mark-o">O</span><span class="mark-o">O</span
-                ><span class="mark-x">X</span><span class="mark-empty"></span
-                ><span class="mark-x">X</span><span class="mark-empty"></span
-                ><span class="mark-o">O</span>
-              </div>
-              <div class="mini teal-board">X</div>
-              <div class="mini">
-                <span class="mark-x">X</span><span class="mark-empty"></span
-                ><span class="mark-o">O</span><span class="mark-empty"></span
-                ><span class="mark-o">O</span><span class="mark-x">X</span
-                ><span class="mark-x">X</span><span class="mark-empty"></span
-                ><span class="mark-empty"></span>
-              </div>
-              <div class="mini">
-                <span class="mark-o">O</span><span class="mark-x">X</span
-                ><span class="mark-empty"></span><span class="mark-empty"></span
-                ><span class="mark-x">X</span><span class="mark-o">O</span
-                ><span class="mark-x">X</span><span class="mark-o">O</span
-                ><span class="mark-empty"></span>
-              </div>
-              <div class="mini">
-                <span class="mark-x">X</span><span class="mark-o">O</span
-                ><span class="mark-empty"></span><span class="mark-o">O</span
-                ><span class="mark-empty"></span><span class="mark-x">X</span
-                ><span class="mark-empty"></span><span class="mark-x">X</span
-                ><span class="mark-o">O</span>
-              </div>
-              <div class="mini">
-                <span class="mark-empty"></span><span class="mark-empty"></span
-                ><span class="mark-empty"></span><span class="mark-empty"></span
-                ><span class="mark-empty"></span><span class="mark-empty"></span
-                ><span class="mark-empty"></span><span class="mark-empty"></span
-                ><span class="mark-empty"></span>
-              </div>
+            <!-- Starting on board 4, alternating from X, row-major cells 0–8:
+                 401712687374660315348084727655005620611 -->
+            <div class="mini">
+              <span class="o">O</span><span class="x">X</span><span></span>
+              <span class="o">O</span><span></span><span class="x">X</span>
+              <span class="x">X</span><span></span><span class="x">X</span>
+            </div>
+            <div class="mini">
+              <span></span><span class="x">X</span><span class="o">O</span>
+              <span></span><span></span><span class="o">O</span>
+              <span></span><span class="o">O</span><span></span>
+            </div>
+            <div class="mini">
+              <span class="o">O</span><span></span><span></span>
+              <span></span><span></span><span></span>
+              <span class="x">X</span><span class="x">X</span><span></span>
+            </div>
+            <div class="mini">
+              <span></span><span class="x">X</span><span></span>
+              <span></span><span class="o">O</span><span></span>
+              <span></span><span class="x">X</span><span></span>
+            </div>
+            <div class="mini teal-board">X</div>
+            <div class="mini">
+              <span class="x">X</span><span></span><span></span>
+              <span class="x">X</span><span></span><span class="o">O</span>
+              <span class="o">O</span><span></span><span></span>
+            </div>
+            <div class="mini">
+              <span class="x">X</span><span class="o">O</span><span class="x">X</span>
+              <span></span><span></span><span class="x">X</span>
+              <span class="o">O</span><span></span><span class="o">O</span>
+            </div>
+            <div class="mini pink-board">O</div>
+            <div class="mini">
+              <span class="o">O</span><span></span><span></span>
+              <span></span><span class="o">O</span><span></span>
+              <span></span><span class="x">X</span><span></span>
             </div>
           </div>
-          <div class="art-caption">
-            <span>9 BOARDS</span><span>∞ POSSIBILITIES</span>
-          </div>
+          <div class="art-caption" aria-hidden="true">O plays next ↓</div>
         </div>
       </section>
       <div class="ticker" aria-hidden="true">
@@ -135,11 +119,11 @@
       <section class="intro wrap" id="how-to-play">
         <div>
           <div class="eyebrow pink-text">✦ THE BASICS</div>
-          <h2>A little familiar.<br /><em>A lot more fun.</em></h2>
+          <h2>How to play<br /><em>suuuperXO.</em></h2>
         </div>
         <p>
-          Think tic-tac-toe, with a twist. Win the little boards to take over
-          the big one—but pay attention to where you play.
+          Play in the top right and your opponent goes to the top-right board.
+          Before you move, check what they could win there.
         </p>
       </section>
       <section class="rules wrap" aria-label="How to play">
@@ -230,8 +214,8 @@
           <article>
             <span>03</span>
             <div>
-              <h3>Make a friend room</h3>
-              <p>Bring a friend into an online game.</p>
+              <h3>Friend online</h3>
+              <p>Share a room link or join with a code.</p>
             </div>
             <b>✦</b>
           </article>
@@ -243,7 +227,6 @@
         <h2>Play it on<br /><em>iPhone &amp; iPad.</em></h2>
         <p>
           suuuperXO is free on the App Store. The Android version is in testing.
-          Accounts and rankings are planned for a future release.
         </p>
         <a class="button" href="https://apps.apple.com/app/id6846118685"
           >Get it on the App Store <span aria-hidden="true">↗</span></a
