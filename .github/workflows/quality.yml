@@ -9,7 +9,47 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Select checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      flutter: ${{ steps.select.outputs.flutter }}
+      functions: ${{ steps.select.outputs.functions }}
+      website: ${{ steps.select.outputs.website }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - run: node --test tool/ci/changes.test.mjs
+      - id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node tool/ci/changes.mjs | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+
+  website:
+    name: Website checks
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - run: node tool/ci/website.mjs
+
   flutter:
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
     name: Flutter checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -21,12 +61,15 @@ jobs:
         with:
           flutter-version: '3.50.2'
           cache: true
-      # Same script as local runs, so CI and laptops cannot drift apart. The functions job covers the rest.
+      # Selection, website and backend checks have separate jobs.
       - run: tool/check.sh
         env:
           SKIP_FUNCTIONS: '1'
+          SKIP_WEBSITE: '1'
 
   functions:
+    needs: changes
+    if: needs.changes.outputs.functions == 'true'
     name: Functions checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -55,3 +98,25 @@ jobs:
           npm exec --yes --package=firebase-tools@15.38.1 -- firebase emulators:exec
           --project demo-suuuperxo --only auth,firestore,functions
           'npm --prefix functions run test:emulator'
+
+  quality:
+    name: Quality gate
+    if: always()
+    needs: [changes, flutter, functions, website]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require success from every selected job
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          jq -e '
+            . as $jobs |
+            .changes.result == "success" and
+            all(["flutter", "functions", "website"][];
+              . as $job |
+              ($jobs.changes.outputs[$job] == "true" and $jobs[$job].result == "success") or
+              ($jobs.changes.outputs[$job] == "false" and $jobs[$job].result == "skipped")
+            )
+          ' <<< "$JOBS"
